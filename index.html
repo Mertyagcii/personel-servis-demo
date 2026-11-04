@@ -1,0 +1,1850 @@
+<title>Servis Yönetim Paneli</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Yerleşim: solda koyu gezinme çubuğu (dar ekranda üstte kaydırmalı sekmeler), sağda sayfa; her sayfa bir yardım kartıyla açılır. */
+  :root {
+    --bg: #eef1f4; --surface: #ffffff; --panel: #f4f6f8; --fg: #17212b; --muted: #627080; --line: #dde3e9;
+    --side: #151b22; --side-fg: #e8edf2; --side-muted: #8a98a6; --side-active: #26303a;
+    --accent: #1f5fbf; --accent-bg: #e3edfb; --c1: #0072b2; --c2: #c97800; --c3: #00805c; --c4: #7b3fa0; --c5: #b0306a; --c6: #566573;
+    --ok: #0b7a4b; --ok-bg: #dff3e8; --wait: #8a5a00; --wait-bg: #fdebc8; --done: #4b5a69; --done-bg: #e3e8ed; --bad: #a8321f; --bad-bg: #fbe3de;
+    --map: #e6ecf1; --grid: #cfd9e2; --bar-soft: #cfd8e1;
+    --font-ui: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+    --font-data: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1319; --surface: #19212a; --panel: #1f2832; --fg: #e6ecf1; --muted: #93a2b0; --line: #2a3541;
+      --side: #0a0e13; --side-active: #1c2530; --accent: #6aa3ff; --accent-bg: #1a2c4a; --c1: #56b4e9; --c2: #f0a830; --c3: #35c79a; --c4: #c08be6; --c5: #ee86b4; --c6: #9fb0c0;
+      --ok: #5fd8a0; --ok-bg: #123826; --wait: #f1c46b; --wait-bg: #3a2f10; --done: #a9b6c2; --done-bg: #26303a; --bad: #ff9c8a; --bad-bg: #44201a;
+      --map: #151c23; --grid: #243039; --bar-soft: #34414d; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1319; --surface: #19212a; --panel: #1f2832; --fg: #e6ecf1; --muted: #93a2b0; --line: #2a3541;
+    --side: #0a0e13; --side-active: #1c2530; --accent: #6aa3ff; --accent-bg: #1a2c4a; --c1: #56b4e9; --c2: #f0a830; --c3: #35c79a; --c4: #c08be6; --c5: #ee86b4; --c6: #9fb0c0;
+    --ok: #5fd8a0; --ok-bg: #123826; --wait: #f1c46b; --wait-bg: #3a2f10; --done: #a9b6c2; --done-bg: #26303a; --bad: #ff9c8a; --bad-bg: #44201a;
+    --map: #151c23; --grid: #243039; --bar-soft: #34414d; color-scheme: dark;
+  }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; line-height: 1.5;
+    padding-block: 16px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .app { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .app { grid-template-columns: minmax(0, 1fr); } }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  nav { background: var(--side); color: var(--side-fg); border-radius: 10px; padding: 14px 10px; position: sticky; top: 16px; }
+  nav .brand { padding: 4px 10px 8px; font-weight: 600; font-size: 15px; line-height: 1.3; }
+  nav label { display: block; padding: 0 10px 10px; color: var(--side-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+  nav select { margin-top: 4px; width: 100%; background: var(--side-active); color: var(--side-fg); border: 1px solid transparent; border-radius: 6px; padding: 7px 8px; font: inherit; text-transform: none; letter-spacing: 0; font-size: 13px; }
+  nav .links { display: flex; flex-direction: column; gap: 2px; }
+  nav .grp { padding: 10px 10px 4px; color: var(--side-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+  nav button { text-align: left; background: transparent; border: 0; border-radius: 8px; padding: 9px 10px; color: var(--side-fg); }
+  nav button:hover, nav button[aria-current="page"] { background: var(--side-active); }
+  nav button[aria-current="page"] { font-weight: 600; }
+  @media (max-width: 860px) {
+    nav { position: static; padding: 8px; }
+    nav .brand { display: none; }
+    nav label { padding-bottom: 6px; }
+    nav .links { flex-direction: row; overflow-x: auto; align-items: center; }
+    nav .grp { display: none; }
+    nav button { white-space: nowrap; }
+  }
+
+  main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .card h3 small { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+  details.help { background: var(--accent-bg); border-radius: 10px; padding: 12px 16px; }
+  details.help summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.help summary::-webkit-details-marker { display: none; }
+  details.help summary::after { content: "Gizle"; font-weight: 400; font-size: 12px; color: var(--muted); }
+  details.help:not([open]) summary::after { content: "Göster"; }
+  .help-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 28px; margin-top: 10px; }
+  @media (max-width: 760px) { .help-body { grid-template-columns: minmax(0, 1fr); } }
+  .help-body h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; }
+  .help-body p { margin: 0 0 8px; }
+  .help-body ol { margin: 0; padding-left: 20px; }
+  .help-body li { padding: 1px 0; }
+  .help-note { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+
+  .pill { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.wait { background: var(--wait-bg); color: var(--wait); }
+  .pill.done { background: var(--done-bg); color: var(--done); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12px; color: #fff; flex: none; }
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 12px; font-weight: 500; text-decoration: none; color: var(--fg); display: inline-block; }
+  .btn:hover:not(:disabled) { background: var(--panel); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.bad { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--bad); }
+  .btn.sm { padding: 3px 8px; font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .msg { font-size: 13px; color: var(--muted); }
+  .msg.err { color: var(--bad); }
+  .assume { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+  .notice { background: var(--wait-bg); color: var(--wait); padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+  .empty { text-align: center; padding: 40px 20px; }
+  .empty h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+  .empty p { margin: 0 auto; max-width: 52ch; color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile span { display: block; color: var(--muted); font-size: 12px; }
+  .tile b { font-family: var(--font-data); font-weight: 500; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .tile small { color: var(--muted); font-size: 12px; display: block; }
+  ul.alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  ul.alerts li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.n, th.n { text-align: right; font-family: var(--font-data); white-space: nowrap; }
+  td small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--panel); }
+  tr.hl td { background: var(--accent-bg); }
+  tfoot td { font-weight: 600; border-bottom: 0; }
+  .duty { margin-top: 12px; display: grid; gap: 6px; font-size: 13px; }
+  .duty > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .duty span.v { font-family: var(--font-data); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+  .chip .avatar { width: 28px; height: 28px; font-size: 11px; }
+  .chip b { font-weight: 500; }
+  .chain { list-style: none; margin: 0; padding: 0; }
+  .chain li.trip { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; align-items: center; border: 1px solid transparent; }
+  .chain li.trip:hover { background: var(--panel); }
+  .chain li.trip[aria-current="true"] { background: var(--accent-bg); border-color: var(--accent); }
+  .chain .tm { font-family: var(--font-data); font-size: 13px; }
+  .chain li.dh { margin: 0 0 0 18px; padding: 3px 0 3px 14px; border-left: 2px dashed var(--line); color: var(--muted); font-size: 12px; }
+  .chain li.dh.bad { color: var(--bad); border-left-color: var(--bad); }
+  .vehicle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; background: var(--panel); border-radius: 10px; padding: 18px; }
+  @media (max-width: 640px) { .vehicle { grid-template-columns: minmax(0, 1fr); } }
+  .vehicle h2 { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .facts span { display: block; color: var(--muted); font-size: 12px; }
+  .facts b { font-family: var(--font-data); font-weight: 500; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .toolbar input, .toolbar select, .field textarea, .form input, .form select, .form textarea { font: inherit; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .plate { display: inline-block; margin-top: 14px; border: 2px solid var(--fg); border-radius: 4px; padding: 1px 10px; font-family: var(--font-data); font-weight: 500; letter-spacing: .06em; }
+  .seats-wrap span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .seats { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; max-width: 280px; }
+  .seat { aspect-ratio: 1; border-radius: 6px; background: var(--bar-soft); }
+  .seat.on { background: var(--seat); }
+  .mapbox { background: var(--map); border-radius: 8px; padding: 4px; }
+  .mapbox svg, .chart svg { display: block; width: 100%; height: auto; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .metrics span { display: block; color: var(--muted); font-size: 11px; }
+  .metrics b { font-family: var(--font-data); font-weight: 500; font-size: 14px; }
+  ol.stops { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+  ol.stops li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 48px 52px; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  ol.stops li:first-child { border-top: 0; }
+  ol.stops .edit { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  ol.stops .edit select { font: inherit; font-size: 12px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; max-width: 170px; }
+  .seq { font-family: var(--font-data); color: var(--muted); font-size: 12px; text-align: right; }
+  .who small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .km, .clock { font-family: var(--font-data); font-size: 12px; text-align: right; }
+  .clock { font-weight: 500; }
+  .split { display: flex; height: 40px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .split div { display: flex; align-items: center; padding: 0 10px; font-family: var(--font-data); font-size: 12px; color: #fff; }
+  .rows { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 16px; margin-bottom: 18px; }
+  .rows span:nth-child(3n+2), .rows span:nth-child(3n) { font-family: var(--font-data); text-align: right; }
+  .readout { min-height: 20px; font-family: var(--font-data); font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .toolbar input { flex: 1 1 200px; min-width: 0; }
+  .soon { border: 1px dashed var(--line); border-radius: 8px; padding: 12px 14px; color: var(--muted); }
+  .soon b { color: var(--fg); }
+
+  .driver { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .driver { grid-template-columns: minmax(0, 1fr); } }
+  .phone { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+  .phone header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress { height: 8px; border-radius: 4px; background: var(--bar-soft); overflow: hidden; margin: 6px 0 12px; }
+  .progress div { height: 100%; background: var(--c3); }
+  .next { background: var(--panel); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .next small { color: var(--muted); }
+  .next h2 { margin: 2px 0 2px; font-size: 18px; font-weight: 600; }
+  .next p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .link-card { background: var(--accent-bg); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .link-card.bad { background: var(--bad-bg); color: var(--bad); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .big { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 11px 8px; font-weight: 600; text-align: center; text-decoration: none; color: var(--fg); display: block; }
+  .big.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .big.ok { background: var(--ok-bg); border-color: var(--ok-bg); color: var(--ok); }
+  .big.bad { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--bad); }
+  .big.full { grid-column: 1 / -1; }
+  .stack { display: contents; }
+  .app.driver { grid-template-columns: minmax(0, 1fr); max-width: 720px; margin: 0 auto; }
+  .app.driver nav { display: none; }
+  details.fold > summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  details.fold[open] > summary { margin-bottom: 4px; }
+  .offline { background: var(--warn-bg, rgba(217,119,6,.14)); border: 1px solid var(--warn, #d97706); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
+  .saved { color: var(--muted); font-size: 12px; text-align: center; margin-top: 10px; }
+  #printcard { display: none; }
+  @media print { body.printing > *:not(#printcard) { display: none !important; } body.printing #printcard { display: block; white-space: pre-wrap; font: 14px/1.5 sans-serif; color: #000; background: #fff; } }
+  .waitbox { text-align: center; padding: 8px; font-family: var(--font-data); font-size: 22px; font-weight: 500; }
+  .waitbox small { display: block; font-family: var(--font-ui); font-size: 12px; font-weight: 400; color: var(--muted); }
+  ul.queue { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+  ul.queue li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); align-items: center; }
+  ul.queue li[data-state="current"] { font-weight: 600; }
+  ul.queue li[data-state="picked"] .nm, ul.queue li[data-state="missed"] .nm { color: var(--muted); text-decoration: line-through; }
+  .sum { display: flex; gap: 20px; flex-wrap: wrap; }
+  .sum div span { display: block; color: var(--muted); font-size: 12px; }
+  .sum div b { font-family: var(--font-data); font-weight: 500; font-size: 20px; }
+
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 14px; align-items: end; }
+  .form label, .field label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  .form .wide { grid-column: 1 / -1; }
+  .form textarea, .field textarea { width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical; }
+  .msglist { list-style: none; margin: 0; padding: 0; }
+  .msglist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+  .msglist li:first-child { border-top: 0; }
+  .msglist b { display: block; font-weight: 500; }
+  .msglist b span { color: var(--muted); font-weight: 400; }
+  .bubble { background: var(--panel); border-radius: 10px; padding: 8px 12px; margin-top: 4px; overflow-wrap: anywhere; }
+</style>
+
+<div class="app" id="app">
+  <nav aria-label="Sayfalar">
+    <div class="brand">Servis Yönetimi</div>
+    <label>Hesap<select id="tenant"></select></label>
+    <div class="links" id="nav"></div>
+  </nav>
+  <main id="page"></main>
+</div>
+
+<script>"use strict";var Planner=(()=>{var D=Object.defineProperty;var B=Object.getOwnPropertyDescriptor;var H=Object.getOwnPropertyNames;var U=Object.prototype.hasOwnProperty;var j=(e,n)=>{for(var r in n)D(e,r,{get:n[r],enumerable:!0})},q=(e,n,r,t)=>{if(n&&typeof n=="object"||typeof n=="function")for(let i of H(n))!U.call(e,i)&&i!==r&&D(e,i,{get:()=>n[i],enumerable:!(t=B(n,i))||t.enumerable});return e};var G=e=>q(D({},"__esModule",{value:!0}),e);var ie={};j(ie,{DEFAULT_CONFIG:()=>v,HEADER_ALIASES:()=>z,assignResources:()=>_,clockStr:()=>$,isInTurkey:()=>W,nominatimQueries:()=>V,norm:()=>F,normalizePhoneTR:()=>O,normalizeShift:()=>K,planDay:()=>N,toMin:()=>y});var P=e=>e*Math.PI/180;function T(e,n){let r=P(n.lat-e.lat),t=P(n.lng-e.lng),i=Math.sin(r/2)**2+Math.cos(P(e.lat))*Math.cos(P(n.lat))*Math.sin(t/2)**2;return 2*6371e3*Math.asin(Math.sqrt(i))}function W(e){return e.lat>=35.8&&e.lat<=42.2&&e.lng>=25.6&&e.lng<=44.9}function C(e,n,r=T){if(e.length===0)return{stops:[],totalDistanceM:0};let t=[...e],i=0;for(let u=1;u<t.length;u++)r(t[u],n)>r(t[i],n)&&(i=u);let c=[t.splice(i,1)[0]];for(;t.length>0;){let u=c[c.length-1],a=r(u,n),s=0,o=1/0;for(let m=0;m<t.length;m++){let b=r(u,t[m]),h=Math.max(0,r(t[m],n)-a),l=b+.5*h;l<o&&(o=l,s=m)}c.push(t.splice(s,1)[0])}return J(c,n,r),{stops:c,totalDistanceM:Q(c,n,r)}}function Q(e,n,r){let t=0;for(let i=0;i<e.length-1;i++)t+=r(e[i],e[i+1]);return t+r(e[e.length-1],n)}function J(e,n,r){let t=e.length;if(t<3)return;let i=a=>a+1<t?e[a+1]:n,c=!0,u=0;for(;c&&u++<100;){c=!1;for(let a=-1;a<t-1;a++)for(let s=a+1;s<t;s++){let o=a>=0?r(e[a],e[a+1]):0,m=a>=0?r(e[a],e[s]):0,b=r(e[s],i(s)),h=r(e[a+1],i(s));m+h<o+b-1e-6&&(X(e,a+1,s),c=!0)}}}function X(e,n,r){for(;n<r;)[e[n],e[r]]=[e[r],e[n]],n++,r--}function R(e,n,r){if(r<1)throw new Error("Ara\xE7 kapasitesi en az 1 olmal\u0131");let t=[...e],i=[];for(;t.length>0;){let c=0;for(let a=1;a<t.length;a++)T(t[a],n)>T(t[c],n)&&(c=a);let u=t.splice(c,1)[0];t.sort((a,s)=>T(a,u)-T(s,u)),i.push([u,...t.splice(0,r-1)])}return i}var v={capacity:14,speedKmh:35,roadFactor:1.3,dwellMin:2,dropMin:1,bufferMin:10,maxTripMin:90,shiftLenMin:540,includeReturn:!0,enforceLimits:!0,maxDriveMin:540,maxSpanMin:720,maxContinuousDriveMin:270,breakMin:45};function y(e){let[n,r]=e.split(":").map(Number);return n*60+r}function $(e){let n=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`}function Y(e,n){let r=y(e.shift);if(!e.exit)return r+n.shiftLenMin;let t=y(e.exit);return t<=r?t+1440:t}var Z=(e,n,r)=>T(e,n)*r.roadFactor,ee=(e,n)=>e/1e3/n.speedKmh*60,I=(e,n,r)=>{let t=r.travel?.(e,n);if(t)return t;let i=Z(e,n,r);return{meters:i,minutes:ee(i,r)}},w=e=>e.reduce((n,r)=>n+r,0);function ne(e,n,r,t){let i=[...e,n],c=e.map((o,m)=>I(i[m],i[m+1],t)),u=y(r)-t.bufferMin,a=new Array(e.length),s=0;for(let o=e.length-1;o>=0;o--)s+=c[o].minutes+t.dwellMin,a[o]=u-s;return{kind:"in",workplaceId:n.id,shift:r,atMin:y(r),stops:e,stopMin:a,startMin:a[0],endMin:u,distanceM:w(c.map(o=>o.meters)),driveMin:w(c.map(o=>o.minutes)),startLoc:e[0],endLoc:n}}function E(e,n,r,t){let i=[n,...e],c=e.map((s,o)=>I(i[o],i[o+1],t)),u=new Array(e.length),a=r;for(let s=0;s<e.length;s++)a+=c[s].minutes,u[s]=a,a+=t.dropMin;return{kind:"out",workplaceId:n.id,shift:$(r),atMin:r,stops:e,stopMin:u,startMin:r,endMin:a,distanceM:w(c.map(s=>s.meters)),driveMin:w(c.map(s=>s.minutes)),startLoc:n,endLoc:e[e.length-1]}}function te(e,n=v){let r=0,t=0,i=0;e.trips.forEach((a,s)=>{t+=a.driveMin,r+=a.driveMin,i=Math.max(i,t);let o=e.deadheads[s];o&&(t+=o.minutes,r+=o.minutes,i=Math.max(i,t),o.slackMin>=n.breakMin&&(t=0))});let c=e.trips[0].startMin,u=e.trips[e.trips.length-1].endMin;return{driveMin:r,spanMin:u-c,startMin:c,endMin:u,maxContinuousMin:i}}var re=(e,n=v)=>e.driveMin<=n.maxDriveMin&&e.spanMin<=n.maxSpanMin&&e.maxContinuousMin<=n.maxContinuousDriveMin;function N(e,n,r={}){let t={...v,...r},i=new Map(n.map(s=>[s.id,s])),c=new Map;for(let s of e){let o=`${s.workplaceId}|${s.shift}|${Y(s,t)}`;(c.get(o)??c.set(o,[]).get(o)).push(s)}let u=[];for(let[s,o]of c){let[m,b,h]=s.split("|"),l=i.get(m);if(!l)throw new Error(`Firma bulunamad\u0131: ${m}`);let d=o.filter(f=>!f.noIn),p=t.includeReturn?o.filter(f=>!f.noOut):[],g=(f,M)=>R(f,l,Math.ceil(f.length/M)).map(L=>ne(C(L,l).stops,l,b,t)),k=f=>f.every(M=>M.endMin-M.startMin<=t.maxTripMin),x=[];if(d.length){let f=Math.ceil(d.length/t.capacity);x=g(d,f);for(let M=f+1;!k(x)&&M<=Math.min(d.length,f+3);M++){let L=g(d,M);k(L)&&(x=L)}}if(u.push(...x),p.length===o.length&&d.length===o.length)for(let f of x)u.push(E([...f.stops].reverse(),l,Number(h),t));else if(p.length){let f=Math.ceil(p.length/t.capacity);for(let M of R(p,l,Math.ceil(p.length/f)))u.push(E(C(M,l).stops.reverse(),l,Number(h),t))}}u.sort((s,o)=>s.startMin-o.startMin);let a=[];for(let s of u){let o=null;for(let m of a){let b=m.trips[m.trips.length-1],{meters:h,minutes:l}=I(b.endLoc,s.startLoc,t),d=s.startMin-(b.endMin+l);if(d<0)continue;let p={minutes:l,distanceM:h,slackMin:d};if(t.enforceLimits){let g={id:m.id,trips:[...m.trips,s],deadheads:[...m.deadheads,p]};if(!re(te(g,t),t))continue}(!o||d<o.dh.slackMin)&&(o={v:m,dh:p})}o?(o.v.trips.push(s),o.v.deadheads.push(o.dh)):a.push({id:`Ara\xE7 ${a.length+1}`,trips:[s],deadheads:[]})}return{vehicles:a}}var S=e=>{let n=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`};function _(e,n,r){let t=[],i=e.map(()=>null),c=e.map(l=>l.trips.map(()=>null)),u=n.filter(l=>!l.off),a=new Set,s=e.map((l,d)=>d).sort((l,d)=>e[l].startMin-e[d].startMin);for(let l of s){let d=e[l],p=u.filter(g=>!a.has(g.id)&&(g.earliestMin==null||d.startMin>=g.earliestMin)&&(g.latestMin==null||d.endMin<=g.latestMin));p.sort((g,k)=>+(g.earliestMin==null&&g.latestMin==null)-+(k.earliestMin==null&&k.latestMin==null)),p.length?(i[l]=p[0].id,a.add(p[0].id)):t.push(`${S(d.startMin)}\u2013${S(d.endMin)} aras\u0131 \xE7al\u0131\u015Facak uygun \u015Fof\xF6r yok.`)}let o=r.filter(l=>!l.off),m=new Map(o.map(l=>[l.id,-1/0])),b=e.flatMap((l,d)=>l.trips.map((p,g)=>({ci:d,ti:g,t:p}))).sort((l,d)=>l.t.startMin-d.t.startMin||l.ci-d.ci),h=new Map;for(let{ci:l,ti:d,t:p}of b){let g=M=>M.capacity>=p.load&&(m.get(M.id)??-1/0)<=p.startMin,k=h.get(l),x=k?o.find(M=>M.id===k):void 0,f=x&&g(x)?x:void 0;if(f||(f=o.filter(g).sort((L,A)=>L.capacity-A.capacity||m.get(A.id)-m.get(L.id))[0]),f)c[l][d]=f.id,m.set(f.id,p.endMin),h.set(l,f.id);else{let M=o.some(L=>L.capacity>=p.load);t.push(M?`${S(p.startMin)} seferi i\xE7in bo\u015F ara\xE7 yok.`:`${S(p.startMin)} seferi ${p.load} yolcu ta\u015F\u0131yor; kapasitesi yeten ara\xE7 yok.`)}}return{drivers:i,vehicles:c,issues:t}}function V(e){let[n,...r]=e.split(","),t=r.join(",").replace("/",", ").trim(),i=n.replace(/\bno\s*:?\s*\d+.*$/i,"").trim(),c=i.match(/^(.*?)\s+(mahallesi|mah\.?)\s+(.*)$/i),u=[e];return c?u.push(`${c[3]}, ${t}`,`${c[1]}, ${t}`):i&&u.push(`${i}, ${t}`),u}var z={workplace:["firma","\u015Firket","sirket","i\u015Fyeri","isyeri","workplace"],exit:["\xE7\u0131k\u0131\u015F saati","cikis saati","\xE7\u0131k\u0131\u015F","cikis","exit"],shift:["giri\u015F saati","giris saati","giri\u015F","giris","vardiya","vardiya saati","shift"],firstName:["ad","ad\u0131","isim","first name","firstname"],lastName:["soyad","soyad\u0131","last name","lastname"],address:["adres","ev adresi","address"],phone:["telefon","tel","cep","cep telefonu","gsm","phone"]},F=e=>String(e??"").toLocaleLowerCase("tr-TR").trim();function O(e){let n=String(e??"").replace(/\D/g,"");return n.startsWith("90")&&n.length===12?n=n.slice(2):n.startsWith("0")&&n.length===11&&(n=n.slice(1)),/^5\d{9}$/.test(n)?`+90${n}`:null}function K(e){let n=String(e??"").trim(),r=n.match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/)??n.match(/^(\d{2})(\d{2})$/);if(!r)return null;let t=Number(r[1]),i=Number(r[2]);return t>23||i>59?null:`${String(t).padStart(2,"0")}:${String(i).padStart(2,"0")}`}return G(ie);})();
+</script>
+<script>
+const DATA = {"workplaces":[{"name":"Alfa Gıda","address":"Gebze Organize Sanayi Bölgesi, Gebze/Kocaeli","lat":40.85046,"lng":29.4253533},{"name":"Beta Plastik","address":"Dilovası OSB, Kocaeli","lat":40.8035371,"lng":29.5843011},{"name":"Gama Tekstil","address":"Aydınlı OSB, Tuzla","lat":40.8777499,"lng":29.3990553}],"workers":[{"name":"İrem Yılmaz","address":"Cevizli Mahallesi Ankara Caddesi No:47, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Hakan Şahin","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:69, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Can Erdoğan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:34, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Öztürk","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:75, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Merve Arslan","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:34, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Emre Kaya","address":"Altayçeşme Mahallesi Bağdat Caddesi No:2, Maltepe/İstanbul","lat":40.9471709,"lng":29.1076392,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Elif Yılmaz","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:69, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Erdoğan","address":"Barbaros Mahallesi Halk Caddesi No:51, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Murat Çelik","address":"Kaynarca Mahallesi Ankara Caddesi No:65, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Mehmet Şimşek","address":"İçmeler Mahallesi Tuzla Caddesi No:55, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Zeynep Kaya","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:89, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Emre Polat","address":"Şekerpınar Mahallesi Atatürk Caddesi No:27, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Zeynep Çetin","address":"Barbaros Mahallesi Halk Caddesi No:70, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Mehmet Kılıç","address":"Cevizli Mahallesi Ankara Caddesi No:9, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Murat Özkan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:3, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Can Kılıç","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:35, Kadıköy/İstanbul","lat":40.9738998,"lng":29.0554666,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Fatma Öztürk","address":"Şekerpınar Mahallesi Atatürk Caddesi No:83, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Güneş","address":"Caferağa Mahallesi Moda Caddesi No:37, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Kemal Erdoğan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:64, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Murat Aydın","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:54, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Emre Çelik","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:84, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Büşra Demir","address":"Kaynarca Mahallesi Ankara Caddesi No:7, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Hakan Doğan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:78, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Mustafa Kılıç","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:50, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Murat Özkan","address":"Cevizli Mahallesi Ankara Caddesi No:30, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Merve Kılıç","address":"Şekerpınar Mahallesi Atatürk Caddesi No:50, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Ayşe Yılmaz","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:69, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Ozan Demir","address":"Şekerpınar Mahallesi Atatürk Caddesi No:83, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Hakan Kılıç","address":"Şekerpınar Mahallesi Atatürk Caddesi No:62, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Elif Kılıç","address":"Altayçeşme Mahallesi Bağdat Caddesi No:54, Maltepe/İstanbul","lat":40.9471709,"lng":29.1076392,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Merve Erdoğan","address":"Cevizli Mahallesi Ankara Caddesi No:34, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Ayşe Aslan","address":"Cevizli Mahallesi Ankara Caddesi No:73, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Burak Doğan","address":"Şekerpınar Mahallesi Atatürk Caddesi No:85, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Fatma Aslan","address":"Kaynarca Mahallesi Ankara Caddesi No:44, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Deniz Çelik","address":"Kaynarca Mahallesi Ankara Caddesi No:62, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Murat Aslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:4, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Mehmet Erdoğan","address":"Kaynarca Mahallesi Ankara Caddesi No:65, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"İrem Çetin","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:37, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Elif Özkan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:1, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Güneş","address":"Barbaros Mahallesi Halk Caddesi No:43, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Can Aslan","address":"İçmeler Mahallesi Tuzla Caddesi No:56, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Hakan Öztürk","address":"Caferağa Mahallesi Moda Caddesi No:67, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Kemal Polat","address":"İçmeler Mahallesi Tuzla Caddesi No:30, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ahmet Arslan","address":"Kaynarca Mahallesi Ankara Caddesi No:29, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Polat","address":"Cevizli Mahallesi Ankara Caddesi No:50, Kartal/İstanbul","lat":40.8840957,"lng":29.2060915,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Mustafa Çetin","address":"Caferağa Mahallesi Moda Caddesi No:30, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ahmet Çetin","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:50, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Kemal Aslan","address":"Şekerpınar Mahallesi Atatürk Caddesi No:41, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Mustafa Demir","address":"İçmeler Mahallesi Tuzla Caddesi No:3, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ozan Arslan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:81, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ayşe Şimşek","address":"İçmeler Mahallesi Tuzla Caddesi No:80, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ozan Öztürk","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:64, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Fatma Arslan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:45, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Murat Özkan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:23, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Büşra Polat","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:10, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Hakan Şahin","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:19, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Zeynep Kaya","address":"Barbaros Mahallesi Halk Caddesi No:60, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Selin Öztürk","address":"Barbaros Mahallesi Halk Caddesi No:60, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ahmet Arslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:81, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Murat Koç","address":"Kaynarca Mahallesi Ankara Caddesi No:63, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Zeynep Şimşek","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:68, Gebze/Kocaeli","lat":40.8079796,"lng":29.5182476,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"İrem Aslan","address":"Kaynarca Mahallesi Ankara Caddesi No:14, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Burak Yıldız","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:11, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Ozan Yıldız","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:72, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Deniz Öztürk","address":"Barbaros Mahallesi Halk Caddesi No:78, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Selin Demir","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:71, Gebze/Kocaeli","lat":40.8079796,"lng":29.5182476,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Hakan Yıldız","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:17, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Kemal Aydın","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:35, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Mustafa Yıldız","address":"İçmeler Mahallesi Tuzla Caddesi No:25, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Hakan Polat","address":"Barbaros Mahallesi Halk Caddesi No:6, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Ozan Yılmaz","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:30, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Esra Özkan","address":"Caferağa Mahallesi Moda Caddesi No:77, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Deniz Polat","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:70, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Hakan Kurt","address":"İçmeler Mahallesi Tuzla Caddesi No:10, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Ayşe Kurt","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:84, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Mehmet Erdoğan","address":"Caferağa Mahallesi Moda Caddesi No:41, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Esra Polat","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:83, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Mustafa Doğan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:11, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Büşra Şimşek","address":"Kaynarca Mahallesi Ankara Caddesi No:76, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Ozan Kılıç","address":"Kaynarca Mahallesi Ankara Caddesi No:53, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"İrem Arslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:35, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"16:00","exit":"01:00"}]};
+// "sofor" derlemesi (npm run sofor-app): yalnızca şoför ekranı, menü yok, çevrimdışı çalışır (service worker + manifest).
+const DRIVER_MODE = "panel" === "sofor";
+let WAIT_MS = 2 * 60 * 1000;
+// Plan ayarları sunucudaki planlayıcının (Planner) varsayılanlarıyla başlar; Planlayıcı sayfasından değişir.
+let cfg = { ...Planner.DEFAULT_CONFIG };
+let SPEED_KMH, DWELL_MIN, DROP_MIN, ROAD, BUFFER_MIN, MAX_TRIP, MAX_DRIVE, MAX_SPAN, BREAK_MIN, MAX_CONT;
+function applyCfg() {
+  SPEED_KMH = cfg.speedKmh; DWELL_MIN = cfg.dwellMin; DROP_MIN = cfg.dropMin; ROAD = cfg.roadFactor; BUFFER_MIN = cfg.bufferMin;
+  MAX_TRIP = cfg.maxTripMin; MAX_DRIVE = cfg.maxDriveMin; MAX_SPAN = cfg.maxSpanMin; BREAK_MIN = cfg.breakMin; MAX_CONT = cfg.maxContinuousDriveMin; WAIT_MS = cfg.dwellMin * 60 * 1000;
+}
+applyCfg();
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
+// Örnek şoför/araç bilgisi (sistemde henüz gerçek kaydı yok)
+const FLEET = [
+  ["Ahmet Karaca", "Mercedes-Benz Sprinter"], ["Veli Toprak", "Ford Transit"], ["Hasan Demirci", "Volkswagen Crafter"], ["Kemal Aksoy", "Mercedes-Benz Sprinter"],
+  ["Murat Çiftçi", "Ford Transit"], ["Osman Bulut", "Volkswagen Crafter"], ["Yusuf Er", "Fiat Ducato"], ["Selim Tekin", "Ford Transit"], ["Cemal Uçar", "Mercedes-Benz Sprinter"], ["Recep Aydın", "Ford Transit"], ["Bülent Özer", "Volkswagen Crafter"], ["Tuncay Sezer", "Fiat Ducato"], ["Ferhat Kaplan", "Ford Transit"], ["Mehmet Ali Sönmez", "Mercedes-Benz Sprinter"],
+].map(([driver, model], i) => ({ driver, model, plate: `41 DEMO ${String(i + 1).padStart(2, "0")}` }));
+const NOFLEET = (i) => ({ driver: "Atanmamış", model: "Araç tipi seçilmedi", plate: `41 DEMO ${String(i + 1).padStart(2, "0")}` });
+const TENANTS = [
+  { id: "a", name: "Test Servis İşletmesi", data: true },
+  { id: "b", name: "Örnek Hesap B (boş)", data: false },
+  { id: "c", name: "Örnek Hesap C (boş)", data: false },
+];
+const PAGES = [["hazirla", "Günü hazırla", "Günlük iş"], ["genel", "Genel Bakış", "Günlük iş"], ["planla", "Planlayıcı", "Günlük iş"], ["araclar", "Araçlar ve Rotalar", "Günlük iş"], ["sofor", "Şoför Ekranı", "Günlük iş"], ["sorun", "Sorunlar", "Günlük iş"], ["personel", "Personel", "Veri"], ["firma", "Firmalar", "Veri"], ["filo", "Şoförler ve Araçlar", "Veri"], ["bildirim", "Bildirimler", "Veri"], ["simulasyon", "Simülasyon", "Analiz"], ["maliyet", "Maliyet", "Analiz"]];
+const ISSUE_TYPES = ["Yolcu gelmedi", "Yolcu binmedi (dönüş)", "Yanlış adres", "Geç kalma", "Araç arızası", "Diğer"];
+const CAPS = [8, 14, 16, 19, 27];
+const NS = "http://www.w3.org/2000/svg", R = 6371;
+/* ---------- Veri: firmalar ve personel (tarayıcıda saklanır, ekle/çıkar/yükle ile değişir) ---------- */
+let WP = DATA.workplaces.map((w) => ({ ...w }));
+let W = DATA.workers.map((w, i) => ({ ...w, id: i })); // off: true → bugün yok (planlanmaz ama listede kalır)
+let nextId = W.length;
+try {
+  const s = JSON.parse(localStorage.getItem("veri-v1") || "null");
+  if (s && Array.isArray(s.W) && Array.isArray(s.WP) && s.WP.length) { WP = s.WP; W = s.W; nextId = Math.max(0, ...W.map((w) => w.id)) + 1; if (s.cfg) { cfg = { ...cfg, ...s.cfg }; applyCfg(); } }
+} catch (e) {}
+const saveData = () => { try { localStorage.setItem("veri-v1", JSON.stringify({ W, WP, cfg })); } catch (e) {} };
+const activeW = () => W.filter((w) => !w.off);
+let dataVer = 0;
+const planCache = new Map();
+/** Sunucudaki planlayıcının aynı kodu: aktif personel + firmalar + ayarlar → araç başına sefer listesi. */
+function planFor(cap) {
+  const key = dataVer + ":" + cap;
+  if (!planCache.has(key)) {
+    const ws = activeW().map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined }));
+    const wps = WP.map((w, i) => ({ id: String(i), name: w.name, lat: w.lat, lng: w.lng }));
+    const plan = Planner.planDay(ws, wps, { ...cfg, capacity: cap, travel: TRAVEL });
+    planCache.set(key, plan.vehicles.map((v) => v.trips.map((t) => ({ kind: t.kind, wid: Number(t.workplaceId), shift: t.shift, at: t.atMin, ids: t.stops.map((s) => Number(s.id)) }))));
+  }
+  return planCache.get(key);
+}
+
+const rad = (d) => d * Math.PI / 180;
+const hav = (a, b) => { const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fmtMin = (m) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`; };
+const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const clock = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const initials = (n) => n.split(" ").map((w) => w[0]).join("");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ptKey = (p) => p.lat.toFixed(5) + "," + p.lng.toFixed(5);
+const tl = (n) => Math.round(n).toLocaleString("tr-TR") + " TL";
+const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+/* ---------- Rota algoritması (src/modules/routing ile aynı mantık, varış noktası = firma) ---------- */
+function pathLen(path, co) { let t = 0; for (let i = 0; i < path.length - 1; i++) t += hav(path[i], path[i + 1]); return path.length ? t + hav(path[path.length - 1], co) : 0; }
+function twoOpt(path, co) {
+  const n = path.length; if (n < 3) return;
+  const nx = (i) => (i + 1 < n ? path[i + 1] : co);
+  let imp = true, g = 0;
+  while (imp && g++ < 100) {
+    imp = false;
+    for (let i = -1; i < n - 1; i++) for (let j = i + 1; j < n; j++) {
+      const before = i >= 0 ? hav(path[i], path[i + 1]) : 0, after = i >= 0 ? hav(path[i], path[j]) : 0;
+      if (after + hav(path[i + 1], nx(j)) < before + hav(path[j], nx(j)) - 1e-6) { let a = i + 1, b = j; while (a < b) { [path[a], path[b]] = [path[b], path[a]]; a++; b--; } imp = true; }
+    }
+  }
+}
+function optimize(list, co) {
+  if (!list.length) return [];
+  const rem = [...list]; let s = 0;
+  for (let i = 1; i < rem.length; i++) if (hav(rem[i], co) > hav(rem[s], co)) s = i;
+  const path = [rem.splice(s, 1)[0]];
+  while (rem.length) {
+    const cur = path[path.length - 1], cc = hav(cur, co); let b = 0, bs = Infinity;
+    rem.forEach((p, i) => { const sc = hav(cur, p) + 0.5 * Math.max(0, hav(p, co) - cc); if (sc < bs) { bs = sc; b = i; } });
+    path.push(rem.splice(b, 1)[0]);
+  }
+  twoOpt(path, co); return path;
+}
+function cheapestInsert(path, p, co) {
+  let best = 0, bl = Infinity;
+  for (let i = 0; i <= path.length; i++) { const l = pathLen([...path.slice(0, i), p, ...path.slice(i)], co); if (l < bl) { bl = l; best = i; } }
+  const out = [...path]; out.splice(best, 0, p); return out;
+}
+
+/* ---------- Durum ---------- */
+const mkTrip = (kind, wid, shift, at, stops) => ({ kind, wid, shift, at, stops, ds: stops.map(() => "todo"), done: false, boarded: false });
+const fromPlan = (cap) => { const by = new Map(W.map((w) => [w.id, w])); return planFor(cap).map((trips) => ({ trips: trips.map((x) => mkTrip(x.kind, x.wid, x.shift, x.at, x.ids.map((i) => by.get(i)))), undo: [] })); };
+let capacity = cfg.capacity;
+let groups = [];
+let page = "genel", sel = 0, tsel = 0, pq = "", pf = "all", pv = "all", editMode = false, flash = "", tenant = "a", timer = null;
+let msgTemplateOut = "Merhaba {ad}, dönüş servisi {firma} çıkışından {kalkis} saatinde kalkacak, evinize yaklaşık {saat} saatinde varır. Araç: {plaka}, şoför: {sofor}.";
+let msgTemplate = "Merhaba {ad}, bugünkü servisiniz yaklaşık {saat} saatinde {adres} adresinden sizi alacak ({firma} girişiniz {giris}). Araç: {plaka}, şoför: {sofor}. İyi yolculuklar.";
+const cost = { fuel: 45, lper100: 12, days: 22, fixed: 0, driver: 0 };
+const waits = {}; // personel kimliği → bekleme başlangıcı (ms)
+let issues = [];
+try { issues = JSON.parse(localStorage.getItem("issues-v1") || "[]"); } catch (e) {}
+const saveIssues = () => { try { localStorage.setItem("issues-v1", JSON.stringify(issues)); } catch (e) {} };
+
+/* ---------- Gerçek yol süresi: harita servisinden alınan çiftler önbellekte tutulur, yoksa tahmin kullanılır ---------- */
+let ROUTES = { m: {}, at: "" }; // "lat,lng>lat,lng" → [metre, saniye]; [-1, 0] = Google rota bulamadı (tekrar ücretlendirilmesin)
+try { const s = JSON.parse(localStorage.getItem("yol-v1") || "null"); if (s && s.m) ROUTES = s; } catch (e) {}
+let useRoutes = true;
+try { const s = JSON.parse(localStorage.getItem("yol-ayar") || "null"); if (s && s.on === false) useRoutes = false; } catch (e) {}
+const saveRoutes = () => { try { localStorage.setItem("yol-v1", JSON.stringify(ROUTES)); localStorage.setItem("yol-ayar", JSON.stringify({ on: useRoutes })); } catch (e) {} };
+const gkey = () => { try { return localStorage.getItem("gkey-v1") || ""; } catch (e) { return ""; } };
+/** Planlayıcıya verilen süre kaynağı: kayıtlı gerçek çift varsa o, yoksa null (planlayıcı tahmine döner). */
+const TRAVEL = (a, b) => {
+  if (!useRoutes) return null;
+  const v = ROUTES.m[ptKey(a) + ">" + ptKey(b)];
+  return v && v[0] >= 0 ? { meters: v[0], minutes: v[1] / 60 } : null;
+};
+/** Bir ayağın km ve dakikası: gerçek varsa gerçek, yoksa kuş uçuşu × yol çarpanı / hız. */
+const leg = (a, b) => {
+  const r = TRAVEL(a, b);
+  if (r) return { km: r.meters / 1000, min: r.minutes, real: true };
+  const km = hav(a, b) * ROAD;
+  return { km, min: km / SPEED_KMH * 60, real: false };
+};
+const routeKm = (order, wp, out) => { const pts = out ? [wp, ...order] : [...order, wp]; return order.reduce((a, _, n) => a + leg(pts[n], pts[n + 1]).km, 0); };
+
+function routePoints() {
+  const seen = new Map();
+  [...WP, ...activeW()].forEach((p) => { const k = ptKey(p); if (!seen.has(k)) seen.set(k, { lat: p.lat, lng: p.lng, k }); });
+  return [...seen.values()];
+}
+/** Hangi çiftler eksik, kaç Google isteği ve kaç eleman (ücretlendirilen birim) gerekir. İstekler en çok 25×25 bloktur. */
+function routeInfo() {
+  const pts = routePoints(), CH = 25, blocks = [], miss = (a, b) => a.k !== b.k && !((a.k + ">" + b.k) in ROUTES.m);
+  let total = 0, have = 0, missing = 0;
+  for (const a of pts) for (const b of pts) if (a.k !== b.k) { total++; if (!miss(a, b)) have++; }
+  // İstekler yalnızca eksik çiftleri kapsar (ücretlendirilen eleman = origins × destinations). Her 25×25 blokta:
+  // eksiği yoğun olan satırlar tek istekte (satır × eksik sütunlar), kalan seyrek çiftler sütun sütun (eksik satırlar × tek sütun).
+  for (let i = 0; i < pts.length; i += CH) for (let j = 0; j < pts.length; j += CH) {
+    const O = pts.slice(i, i + CH), D = pts.slice(j, j + CH);
+    const rows = O.map((a) => ({ a, m: D.filter((b) => miss(a, b)) })).filter((r) => r.m.length);
+    if (!rows.length) continue;
+    const dense = rows.filter((r) => r.m.length * 2 >= D.length), sparse = rows.filter((r) => r.m.length * 2 < D.length);
+    if (dense.length) blocks.push({ O: dense.map((r) => r.a), D: D.filter((b) => dense.some((r) => r.m.includes(b))) });
+    const cols = new Map();
+    sparse.forEach((r) => r.m.forEach((b) => (cols.get(b) || cols.set(b, []).get(b)).push(r.a)));
+    cols.forEach((os, b) => blocks.push({ O: os, D: [b] }));
+  }
+  missing = blocks.reduce((a, b) => a + b.O.length * b.D.length, 0);
+  return { points: pts.length, total, have, coverage: total ? have / total : 1, missing, blocks, requests: blocks.length };
+}
+const ROUTES_URL = "https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix";
+async function postBlock(key, b) {
+  const wp = (p) => ({ waypoint: { location: { latLng: { latitude: p.lat, longitude: p.lng } } } });
+  let res;
+  const init = { method: "POST", headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "originIndex,destinationIndex,duration,distanceMeters,status,condition" },
+    body: JSON.stringify({ origins: b.O.map(wp), destinations: b.D.map(wp), travelMode: "DRIVE", routingPreference: "TRAFFIC_UNAWARE" }) };
+  for (let attempt = 0; ; attempt++) {
+    try { res = await fetch(ROUTES_URL, init); } catch (e) { throw new Error("Tarayıcı Google'a ulaşamadı (ağ erişimi veya tarayıcı kısıtı). Bu sayfadan doğrudan istek yapılamıyor olabilir."); }
+    if (res.status === 429 && attempt < 3) { await new Promise((r) => setTimeout(r, 20000)); continue; } // dakikalık kota: bekleyip yeniden dene
+    break;
+  }
+  if (!res.ok) { let m = ""; try { m = (await res.json()).error.message; } catch (e) {} throw new Error(`Google ${res.status}${m ? ": " + m : ""}`); }
+  const data = await res.json();
+  (Array.isArray(data) ? data : [data]).forEach((e) => {
+    if (e.originIndex == null || e.destinationIndex == null) return;
+    const a = b.O[e.originIndex], d = b.D[e.destinationIndex];
+    if (!a || !d || a.k === d.k) return;
+    ROUTES.m[a.k + ">" + d.k] = e.condition === "ROUTE_EXISTS" && e.distanceMeters != null && e.duration ? [e.distanceMeters, parseFloat(e.duration)] : [-1, 0];
+  });
+}
+let routeBusy = false;
+async function fetchRoutes() {
+  if (routeBusy) return;
+  const say = (t) => { const el = document.getElementById("r-msg"); if (el) el.textContent = t; }, key = gkey(), ri = routeInfo();
+  pconf = null;
+  if (!key) { planflash = "Önce Google API anahtarını kaydet."; return render(); }
+  if (!ri.missing) { planflash = "Eksik yol verisi yok."; return render(); }
+  if (ri.missing > 50000) { planflash = `${ri.missing.toLocaleString("tr-TR")} eleman çok fazla; bu boyutta tam matris pahalıdır. Daha az nokta ile dene.`; return render(); }
+  routeBusy = true;
+  let done = 0, err = "";
+  for (const b of ri.blocks) {
+    say(`${done} / ${ri.blocks.length} istek…`);
+    try { await postBlock(key, b); } catch (e) { err = e.message; break; }
+    done++;
+  }
+  routeBusy = false;
+  if (done) { ROUTES.at = new Date().toISOString(); saveRoutes(); useRoutes = true; saveRoutes(); replan(); }
+  planflash = done ? `${done} / ${ri.blocks.length} istek tamamlandı${err ? ". Durdu: " + err : ""}. Plan gerçek sürelerle yeniden hesaplandı: ${planLine()}.` : `Yol süreleri alınamadı. ${err}`;
+  render();
+}
+/** Kayıtlı gerçek çiftlerden yol çarpanı ve ortalama hızı çıkarıp tahmin modelini ayarlar (kaydı olmayan çiftler için). */
+function calibrateRoutes() {
+  const ratios = []; let meters = 0, secs = 0;
+  for (const [k, v] of Object.entries(ROUTES.m)) {
+    if (v[0] <= 0) continue;
+    const [a, b] = k.split(">").map((s) => s.split(",").map(Number)), straight = hav({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] }) * 1000;
+    if (straight < 200) continue;
+    ratios.push(v[0] / straight); meters += v[0]; secs += v[1];
+  }
+  if (ratios.length < 5) return null;
+  ratios.sort((x, y) => x - y);
+  const road = Math.min(3, Math.max(1, Math.round(ratios[Math.floor(ratios.length / 2)] * 100) / 100)), speed = Math.min(90, Math.max(10, Math.round(meters / secs * 3.6 * 10) / 10));
+  cfg = { ...cfg, roadFactor: road, speedKmh: speed }; applyCfg();
+  return { road, speed, n: ratios.length };
+}
+function routeCard() {
+  const ri = routeInfo(), key = gkey(), have = Object.keys(ROUTES.m).length;
+  const free = Math.min(ri.missing, 10000), paid = Math.max(0, ri.missing - 10000), usd = paid * 5 / 1000;
+  return `<div class="card"><h3>Gerçek yol süresi <small>Google Routes API</small></h3>
+    <p class="assume" style="margin-top:0">${have ? `${have.toLocaleString("tr-TR")} nokta çifti için gerçek sürüş süresi kayıtlı${ROUTES.at ? ` (${ROUTES.at.slice(0, 10)})` : ""}; mevcut noktaların %${Math.round(ri.coverage * 100)}'i kapsanıyor.` : "Süreler tahmindir (kuş uçuşu × yol çarpanı, sabit hız)."} Kaydı olmayan çiftlerde tahmin kullanılır. Trafik dahil değildir.</p>
+    <div class="form">
+      <label>Google API anahtarı<input id="r-key" type="password" autocomplete="off" placeholder="${key ? `Kayıtlı (…${esc(key.slice(-4))})` : "AIza…"}"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input id="r-use" type="checkbox" ${useRoutes ? "checked" : ""}> Gerçek yol sürelerini kullan</label></div>
+    <p class="assume">${ri.points} nokta (firmalar + aktif personel) için ${ri.missing.toLocaleString("tr-TR")} yeni eleman çekilecek (${ri.requests} istek). Google bu çağrıyı eleman başına ücretlendirir: ayda ilk 10.000 eleman ücretsiz, sonrası 1.000 eleman için 5 USD (güncel fiyatı Google'ın sayfasından doğrula). Bu çekim için en çok ${paid ? `yaklaşık ${usd.toFixed(2)} USD` : "ücret çıkmaz (ücretsiz kotanın içinde, başka kullanımın yoksa)"}. Çekilen çiftler saklanır ve tekrar ücretlendirilmez; yeni kişi eklenince yalnızca yeni çiftler çekilir.${free < ri.missing ? "" : ""}</p>
+    <div class="row"><button type="button" class="btn" id="r-savekey">Anahtarı kaydet</button><button type="button" class="btn ${pconf === "routes" ? "bad" : "primary"}" id="r-go" ${ri.missing && key ? "" : "disabled"}>${pconf === "routes" ? `${ri.missing.toLocaleString("tr-TR")} eleman çekilecek. Onayla` : "Yol sürelerini al"}</button><button type="button" class="btn" id="r-cal" ${have ? "" : "disabled"}>Tahmini bu verilere göre ayarla</button><button type="button" class="btn" id="r-clear" ${have ? "" : "disabled"}>Kayıtlı yolları sil</button><span class="msg" id="r-msg" role="status"></span></div>
+    <p class="assume">Anahtar yalnızca bu tarayıcıda saklanır; çalışma dosyasına ve sayfaya yazılmaz. Google Cloud'da anahtarı yalnızca Routes API ile sınırla ve bütçe uyarısı koy. Tarayıcıdan Google'a doğrudan istek bu ortamda engellenirse hata açıkça gösterilir ve tahmin kullanılmaya devam eder.</p></div>`;
+}
+function afterRoutes() {
+  const g = (id) => document.getElementById(id), on = (id, ev, fn) => { const el = g(id); if (el) el.addEventListener(ev, fn); };
+  on("r-savekey", "click", () => { const v = g("r-key").value.trim(); if (!v) return; try { localStorage.setItem("gkey-v1", v); } catch (e) {} planflash = "Anahtar bu tarayıcıda kaydedildi."; render(); });
+  on("r-go", "click", () => { if (pconf !== "routes") { pconf = "routes"; return render(); } fetchRoutes(); });
+  on("r-use", "change", (e) => { useRoutes = e.target.checked; saveRoutes(); replan(); planflash = `${useRoutes ? "Gerçek yol süreleri kullanılıyor" : "Tahmin kullanılıyor"}: ${planLine()}.`; render(); });
+  on("r-cal", "click", () => { const r = calibrateRoutes(); replan(); planflash = r ? `Tahmin modeli ${r.n} gerçek çiftten ayarlandı: yol çarpanı ${r.road}, ortalama hız ${r.speed} km/sa. ${planLine()}.` : "Ayarlamak için en az 5 gerçek çift gerekir."; render(); });
+  on("r-clear", "click", () => { if (pconf !== "rclear") { pconf = "rclear"; planflash = "Kayıtlı tüm yol verileri silinecek (tekrar çekmek yeniden ücretlendirilebilir). Onaylamak için tekrar bas."; return render(); } ROUTES = { m: {}, at: "" }; saveRoutes(); pconf = null; replan(); planflash = `Kayıtlı yollar silindi, tahmine dönüldü: ${planLine()}.`; render(); });
+}
+
+/* Plan cihazda saklanır: sayfa yenilense veya bağlantı kopsa seferlerin yapısı ve şoför işaretleri kaybolmaz.
+   Kayıt, personel/firma verisinin özetiyle (imza) birlikte yazılır; veri değiştiyse eski plan kullanılmaz. */
+const wsig = () => {
+  const s = JSON.stringify([W.map((w) => [w.id, w.name, w.wid, w.shift, w.exit || "", !!w.off, w.lat, w.lng]), WP.map((w) => [w.name, w.lat, w.lng]), useRoutes, Object.keys(ROUTES.m).length]);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return h;
+};
+function saveProgress() {
+  const wt = {};
+  groups.forEach((g) => g.trips.forEach((t) => t.stops.forEach((s) => { if (waits[s.id]) wt[s.id] = waits[s.id]; })));
+  const gs = groups.map((g) => g.trips.map((t) => ({ kind: t.kind, wid: t.wid, shift: t.shift, at: t.at, ids: t.stops.map((s) => s.id), ds: t.ds, done: t.done, boarded: t.boarded })));
+  try { localStorage.setItem("plan-v2", JSON.stringify({ sig: wsig(), gs, wt })); } catch (e) {}
+}
+function restoreGroups() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("plan-v2") || "null"); } catch (e) {}
+  if (!s || s.sig !== wsig() || !Array.isArray(s.gs)) return null;
+  const by = new Map(W.map((w) => [w.id, w]));
+  const out = s.gs.map((trips) => ({
+    trips: trips.map((x) => {
+      const stops = x.ids.map((i) => by.get(i));
+      if (!stops.length || stops.some((w) => !w)) return null;
+      const t = mkTrip(x.kind, x.wid, x.shift, x.at, stops);
+      if (Array.isArray(x.ds) && x.ds.length === stops.length) { t.ds = x.ds; t.done = !!x.done; t.boarded = !!x.boarded; }
+      return t;
+    }).filter(Boolean),
+    undo: [],
+  })).filter((g) => g.trips.length);
+  if (!out.length && activeW().length) return null;
+  Object.assign(waits, s.wt || {});
+  return out;
+}
+
+/* Gönderilmeyi bekleyen işlemler: çevrimdışıyken şoförün yaptıkları sırayla tutulur. Gerçek sistemde bağlantı gelince
+   sunucuya iletilir; bu panelde gönderim yoktur, yalnızca kuyruk tutulur. */
+let outbox = [];
+try { outbox = JSON.parse(localStorage.getItem("outbox-v1") || "[]"); } catch (e) {}
+const logOutbox = (rec) => { outbox.push({ t: Date.now(), ...rec }); if (outbox.length > 200) outbox.shift(); try { localStorage.setItem("outbox-v1", JSON.stringify(outbox)); } catch (e) {} };
+
+/* Şoför ve araç kayıtları. Kayıt yoksa (null) her şoför birimine örnek isim/plaka verilir. */
+let FL = null;
+try { const s = JSON.parse(localStorage.getItem("filo-v1") || "null"); if (s && Array.isArray(s.drivers) && Array.isArray(s.vehicles)) FL = s; } catch (e) {}
+const saveFleet = () => { try { if (FL) localStorage.setItem("filo-v1", JSON.stringify(FL)); else localStorage.removeItem("filo-v1"); } catch (e) {} };
+
+groups = restoreGroups() || fromPlan(capacity);
+
+/** Zincirleri şoför ve araç kayıtlarına bağlar (sunucudaki assignResources). Kayıt yoksa örnek isimler. */
+function fleetAssign(base) {
+  const sample = (i) => FLEET[i] || { driver: `Şoför ${i + 1}`, model: "Servis aracı", plate: `41 DEMO ${String(i + 1).padStart(2, "0")}` };
+  if (!FL) {
+    return { issues: [], drivers: base.map((_, i) => ({ id: null, name: sample(i).driver })), trips: base.map((b, i) => b.trips.map(() => ({ id: null, plate: sample(i).plate, model: sample(i).model, cap: null }))) };
+  }
+  const chains = base.map((b) => ({
+    startMin: b.trips[0].start, endMin: b.trips[b.trips.length - 1].arrive,
+    trips: b.trips.map((t, n) => ({ startMin: t.start - (n > 0 ? b.dh[n - 1].min : 0), endMin: t.arrive, load: t.stops.length })),
+  }));
+  const hm = (t) => (t ? toMin(t) : null);
+  const r = Planner.assignResources(chains,
+    FL.drivers.map((d) => ({ id: String(d.id), name: d.name, earliestMin: hm(d.from), latestMin: hm(d.to), off: !!d.off })),
+    FL.vehicles.map((v) => ({ id: String(v.id), plate: v.plate, model: v.model, capacity: v.cap, off: !!v.off })));
+  const dById = new Map(FL.drivers.map((d) => [String(d.id), d])), vById = new Map(FL.vehicles.map((v) => [String(v.id), v]));
+  return {
+    issues: r.issues,
+    drivers: r.drivers.map((id) => ({ id, name: id ? dById.get(id).name : "Atanmamış (şoför yok)" })),
+    trips: r.vehicles.map((row) => row.map((id) => (id ? { id, plate: vById.get(id).plate, model: vById.get(id).model, cap: vById.get(id).cap } : { id: null, plate: "Araç yok", model: "Uygun araç bulunamadı", cap: null }))),
+  };
+}
+
+function buildFrom(gs) {
+  const base = gs.map((g, i) => {
+    const trips = g.trips.map((t, k) => {
+      const wp = WP[t.wid], out = t.kind === "out";
+      const pts = out ? [wp, ...t.stops] : [...t.stops, wp];
+      const L = t.stops.map((_, n) => leg(pts[n], pts[n + 1])), legs = L.map((x) => x.km);
+      const km = legs.reduce((a, b) => a + b, 0), pick = new Array(t.stops.length);
+      let start, end;
+      if (!out) {
+        // Giriş: alış saatleri firmaya varıştan (giriş - tampon) geriye doğru hesaplanır
+        end = t.at - BUFFER_MIN; let rest = 0;
+        for (let n = t.stops.length - 1; n >= 0; n--) { rest += L[n].min + DWELL_MIN; pick[n] = end - rest; }
+        start = pick[0];
+      } else {
+        // Çıkış: firmadan çıkış saatinde kalkılır, yolcular sırayla bırakılır
+        start = t.at; let c = t.at;
+        for (let n = 0; n < t.stops.length; n++) { c += L[n].min; pick[n] = c; c += DROP_MIN; }
+        end = c;
+      }
+      const drive = L.reduce((a, x) => a + x.min, 0), dwell = t.stops.length * (out ? DROP_MIN : DWELL_MIN);
+      return { ...t, wp, out, legs, km, pick, arrive: end, start, drive, dwell, total: drive + dwell, long: end - start > MAX_TRIP, k };
+    });
+    const sLoc = (t) => (t.out ? t.wp : t.stops[0]), eLoc = (t) => (t.out ? t.stops[t.stops.length - 1] : t.wp);
+    const dh = trips.slice(1).map((t, k) => { const prev = trips[k], H = leg(eLoc(prev), sLoc(t)); return { km: H.km, min: H.min, slack: t.start - (prev.arrive + H.min) }; });
+    const km = trips.reduce((a, t) => a + t.km, 0) + dh.reduce((a, d) => a + d.km, 0);
+    // Şoför çalışma süresi: günlük direksiyon, mesai aralığı, moladan sonra kesintisiz sürüş (planlayıcıdaki dutyOf ile aynı mantık)
+    let cont = 0, maxC = 0, drv = 0;
+    trips.forEach((t, n) => {
+      cont += t.drive; drv += t.drive; maxC = Math.max(maxC, cont);
+      const d = dh[n];
+      if (d) { cont += d.min; drv += d.min; maxC = Math.max(maxC, cont); if (d.slack >= BREAK_MIN) cont = 0; }
+    });
+    const first = trips[0].start, last = trips[trips.length - 1].arrive, span = last - first;
+    const duty = { drive: drv, span, first, last, maxC, driveOver: drv > MAX_DRIVE, spanOver: span > MAX_SPAN, contOver: maxC > MAX_CONT };
+    duty.over = duty.driveOver || duty.spanOver || duty.contOver;
+    return { g, trips, dh, km, duty, people: new Set(trips.flatMap((t) => t.stops.map((s) => s.id))).size, color: COLORS[i % COLORS.length], idx: i };
+  });
+  const asg = fleetAssign(base);
+  const out = base.map((b, i) => {
+    b.trips.forEach((t, n) => { const a = asg.trips[i][n]; t.vid = a.id; t.plate = a.plate; t.model = a.model; });
+    const plates = [...new Set(b.trips.map((t) => t.plate))];
+    return { ...b, driver: asg.drivers[i].name, driverId: asg.drivers[i].id, driverMissing: !!FL && !asg.drivers[i].id, plate: b.trips[0].plate, model: b.trips[0].model, plateAll: plates.join(" → "), vehicleMissing: b.trips.some((t) => !t.vid) && !!FL };
+  });
+  out.fleetIssues = asg.issues;
+  return out;
+}
+
+let vehicles = buildFrom(groups);
+function status(v) {
+  if (v.trips.every((t) => t.done)) return ["done", "Tamamlandı"];
+  if (v.trips.some((t) => t.done || t.boarded || t.ds.some((x) => x !== "todo"))) return ["ok", "Yolda"];
+  return ["wait", "Bekliyor"];
+}
+const refresh = () => { if (!groups.length) { vehicles = []; return; } sel = Math.max(0, Math.min(sel, groups.length - 1)); tsel = Math.max(0, Math.min(tsel, groups[sel].trips.length - 1)); vehicles = buildFrom(groups); };
+const tripRows = () => {
+  const outOf = new Map();
+  vehicles.forEach((v) => v.trips.forEach((t) => { if (t.out) t.stops.forEach((s, n) => outOf.set(s.id, { v, t, when: t.pick[n] })); }));
+  return vehicles.flatMap((v) => v.trips.filter((t) => !t.out).flatMap((t) => t.stops.map((s, n) => ({ ...s, v, t, seq: n + 1, when: t.pick[n], toCo: hav(s, t.wp), back: outOf.get(s.id) }))));
+};
+const sharedMap = () => { const m = new Map(); activeW().forEach((p) => m.set(ptKey(p), (m.get(ptKey(p)) || 0) + 1)); return m; };
+
+/* ---------- Ortak bileşenler ---------- */
+function help(id, { title, purpose, steps, note }) {
+  let closed = false;
+  try { closed = localStorage.getItem("help-" + id) === "closed"; } catch (e) {}
+  return `<details class="help" data-help="${id}" ${closed ? "" : "open"}><summary>${esc(title)}</summary>
+    <div class="help-body"><div><h4>Ne işe yarar</h4><p>${purpose}</p></div>
+    <div><h4>Nasıl kullanılır</h4><ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol></div>
+    ${note ? `<div class="help-note">${note}</div>` : ""}</div></details>`;
+}
+const chips = () => `<div class="chips" role="group" aria-label="Araç seç">${vehicles.map((x) => { const [c, l] = status(x); return `<button type="button" class="chip" data-sel="${x.idx}" aria-pressed="${x.idx === sel}"><span class="avatar" style="background:${x.color}">${initials(x.driver)}</span><b>${esc(x.driver)}</b><span class="pill ${c}">${l}</span></button>`; }).join("")}</div>`;
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; }
+}
+const navUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
+
+function mapSvg(items, numbered) {
+  const wids = [...new Set(items.map((x) => x.trip.wid))];
+  const pts = [...items.flatMap((x) => x.trip.stops), ...wids.map((w) => WP[w])];
+  const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+  const k = Math.cos(rad((minLat + maxLat) / 2)), PAD = 40, Wd = 560;
+  const sx = (maxLng - minLng) * k || 0.01, sy = (maxLat - minLat) || 0.01;
+  const sc = (Wd - 2 * PAD) / sx, H = Math.max(180, Math.round(sy * sc + 2 * PAD));
+  const X = (lng) => PAD + (lng - minLng) * k * sc, Y = (lat) => PAD + (maxLat - lat) * sc, km5 = (5 / 111.32) * sc;
+  let s = `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Rota haritası">`;
+  for (let x = PAD; x < Wd; x += km5 * 2) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="var(--grid)"/>`;
+  for (let y = PAD; y < H; y += km5 * 2) s += `<line x1="0" y1="${y}" x2="${Wd}" y2="${y}" stroke="var(--grid)"/>`;
+  items.forEach(({ trip, color }) => {
+    const wp = WP[trip.wid];
+    s += `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" opacity="${numbered ? 1 : 0.85}" points="${(trip.out ? [wp, ...trip.stops] : [...trip.stops, wp]).map((p) => X(p.lng).toFixed(1) + "," + Y(p.lat).toFixed(1)).join(" ")}"/>`;
+    const gm = new Map();
+    trip.stops.forEach((st, n) => { const key = ptKey(st); if (!gm.has(key)) gm.set(key, { st, seqs: [] }); gm.get(key).seqs.push(n + 1); });
+    for (const { st, seqs } of gm.values()) {
+      if (!numbered) { s += `<circle cx="${X(st.lng)}" cy="${Y(st.lat)}" r="${3.5 + Math.min(seqs.length, 5)}" fill="${color}" stroke="var(--map)" stroke-width="1.2"/>`; continue; }
+      const label = seqs.length > 1 ? `${seqs[0]}–${seqs[seqs.length - 1]}` : `${seqs[0]}`, w = 10 + label.length * 5.5;
+      s += `<rect x="${X(st.lng) - w / 2}" y="${Y(st.lat) - 9}" width="${w}" height="18" rx="9" fill="${color}" stroke="var(--map)" stroke-width="1.5"/><text x="${X(st.lng)}" y="${Y(st.lat) + 4}" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#fff">${label}</text>`;
+    }
+  });
+  wids.forEach((w) => {
+    const cx = X(WP[w].lng), cy = Y(WP[w].lat);
+    s += `<rect x="${cx - 8}" y="${cy - 8}" width="16" height="16" fill="var(--fg)" stroke="var(--map)" stroke-width="2" transform="rotate(45 ${cx} ${cy})"/><text x="${cx + 13}" y="${cy + 4}" font-size="12" font-weight="600" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif">${esc(WP[w].name)}</text>`;
+  });
+  s += `<line x1="${PAD}" y1="${H - 12}" x2="${PAD + km5}" y2="${H - 12}" stroke="var(--fg)" stroke-width="2"/><text x="${PAD + km5 + 6}" y="${H - 8}" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono, monospace">5 km</text>`;
+  return s + "</svg>";
+}
+function legChart(t, color) {
+  const Wd = 520, H = 190, L = 34, B = 24, T = 10, n = t.legs.length;
+  const max = Math.max(...t.legs, 1), top = Math.ceil(max / 5) * 5 || 5;
+  const bw = (Wd - L - 6) / n, y = (val) => T + (H - T - B) * (1 - val / top);
+  let s = `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Duraklar arası mesafe">`;
+  for (let v = 0; v <= top; v += top / 2) s += `<line x1="${L}" x2="${Wd}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono, monospace">${v}</text>`;
+  t.legs.forEach((d, i) => {
+    const val = d, h = (H - T - B) - (y(val) - T);
+    s += `<rect class="bar" data-i="${i}" x="${L + i * bw + 2}" y="${y(val)}" width="${Math.max(2, bw - 4)}" height="${Math.max(0.5, h)}" fill="${color}" rx="2" style="cursor:pointer"/>`;
+    if (n <= 16 || i % 2 === 0) s += `<text x="${L + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono, monospace">${i + 1}</text>`;
+  });
+  return s + `<text x="${L}" y="${T - 1}" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono, monospace">km</text></svg>`;
+}
+/* Araç zinciri: seferler ve aralardaki boş geçişler. pick = tıklanabilir seferler */
+function chainHtml(v, pickable) {
+  const startName = (t) => (t.out ? t.wp.name : t.stops[0].name);
+  const endName = (t) => (t.out ? t.stops[t.stops.length - 1].name : t.wp.name);
+  return `<ul class="chain">${v.trips.map((t, k) => {
+    const dh = k > 0 ? v.dh[k - 1] : null;
+    const st = t.done ? '<span class="pill done">Tamamlandı</span>' : "";
+    return `${dh ? `<li class="dh ${dh.slack < 0 ? "bad" : ""}">Boş geçiş ${esc(endName(v.trips[k - 1]))} → ${esc(startName(t))}: ${fmtMin(dh.min)}, ${dh.km.toFixed(1)} km · bekleme / yetişme payı ${dh.slack >= 0 ? "+" : ""}${Math.round(dh.slack)} dk${dh.slack < 0 ? " (YETİŞEMEZ)" : dh.slack >= BREAK_MIN ? " (mola sayılır)" : ""}</li>` : ""}
+      <li class="trip" ${pickable ? `data-trip="${k}"` : ""} aria-current="${pickable && k === tsel}"><span class="tm">${clock(t.start)} → ${clock(t.arrive)}</span><span><b>${esc(t.wp.name)}</b> · ${t.out ? "çıkış" : "giriş"} ${t.shift} · ${t.stops.length} kişi · ${t.km.toFixed(0)} km</span><span><span class="pill ${t.out ? "done" : "ok"}">${t.out ? "Dönüş" : "Giriş"}</span> ${t.long ? '<span class="pill wait">Uzun sefer</span> ' : ""}${st}</span></li>`;
+  }).join("")}</ul>${dutyHtml(v)}`;
+}
+/* ---------- Sayfalar ---------- */
+function optFor(t, list) { const p = optimize(list, WP[t.wid]); return t.kind === "out" ? p.reverse() : p; }
+
+function insertFor(t, list, p) { const out = t.kind === "out", ins = cheapestInsert(out ? [...list].reverse() : list, p, WP[t.wid]); return out ? ins.reverse() : ins; }
+
+function legName(t, i) {
+  const a = t.out ? (i === 0 ? t.wp.name : t.stops[i - 1].name) : t.stops[i].name;
+  const b = t.out ? t.stops[i].name : (i + 1 < t.stops.length ? t.stops[i + 1].name : t.wp.name);
+  return `${a} → ${b}`;
+}
+
+function peakVehicles(vs) {
+  // En yoğun anda aynı anda yolda olan araç sayısı: şoförler vardiya değiştirirse fiziksel araç sayısı budur
+  const ev = [];
+  vs.forEach((v) => v.trips.forEach((t, i) => {
+    ev.push([t.start, 1], [t.arrive, -1]);
+    const d = v.dh[i];
+    if (d && d.min > 0) ev.push([t.arrive, 1], [t.arrive + d.min, -1]);
+  }));
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let c = 0, p = 0;
+  ev.forEach(([, d]) => { c += d; p = Math.max(p, c); });
+  return p;
+}
+
+function dutyHtml(v) {
+  const d = v.duty, pill = (bad) => `<span class="pill ${bad ? "bad" : "ok"}">${bad ? "Aşıyor" : "Uygun"}</span>`;
+  return `<div class="duty">
+    <div><span>Günlük direksiyon süresi</span><span><span class="v">${fmtMin(d.drive)} / ${fmtMin(MAX_DRIVE)}</span> ${pill(d.driveOver)}</span></div>
+    <div><span>Mesai aralığı (${clock(d.first)}–${clock(d.last)})</span><span><span class="v">${fmtMin(d.span)} / ${fmtMin(MAX_SPAN)}</span> ${pill(d.spanOver)}</span></div>
+    <div><span>En uzun kesintisiz sürüş</span><span><span class="v">${fmtMin(d.maxC)} / ${fmtMin(MAX_CONT)}</span> ${pill(d.contOver)}</span></div>
+    <p class="assume" style="margin:4px 0 0">${BREAK_MIN} dakika veya daha uzun bekleme mola sayılır. Sınırlar AETR/AB kurallarına benzer bir varsayımdır, geçerli mevzuatla doğrulanmalıdır.</p></div>`;
+}
+
+function pageGenel() {
+  const nTrips = vehicles.reduce((a, v) => a + v.trips.length, 0), nOut = vehicles.reduce((a, v) => a + v.trips.filter((t) => t.out).length, 0), nIn = nTrips - nOut, km = vehicles.reduce((a, v) => a + v.km, 0);
+  const longTrips = vehicles.flatMap((v) => v.trips.filter((t) => t.long).map((t) => ({ v, t })));
+  const bad = vehicles.flatMap((v) => v.dh.filter((d) => d.slack < 0));
+  const reused = vehicles.filter((v) => v.trips.length > 1).length, sm = sharedMap();
+  const sharedPeople = activeW().filter((p) => sm.get(ptKey(p)) > 1).length, openIssues = issues.filter((x) => x.status === "Açık").length;
+  const alerts = [];
+  if (bad.length) alerts.push(["bad", "Yetişme", `${bad.length} boş geçişte araç sonraki seferin ilk durağına yetişemiyor. Araçlar sayfasındaki zincirden düzelt.`]);
+  if (openIssues) alerts.push(["bad", "Sorun", `${openIssues} açık sorun kaydı var. Sorunlar sayfasından incele.`]);
+  if (longTrips.length) alerts.push(["wait", "Uzun sefer", `${longTrips.length} sefer ${MAX_TRIP} dakikayı aşıyor (en uzunu ${fmtMin(Math.max(...longTrips.map((x) => x.t.arrive - x.t.start)))}). Yolcular çok uzak adreslerden alınıyor. Personeli daha yakın gruplara bölmek veya araç eklemek gerekebilir.`]);
+  if (sharedPeople) alerts.push(["wait", "Konum", `${sharedPeople} kişinin konumu başka biriyle aynı noktada. Adresler cadde düzeyinde çözüldü, kapı numarası görünmüyor. Şoföre vermeden önce adres doğrulaması gerekir.`]);
+  const overs = vehicles.filter((v) => v.duty.over);
+  if (overs.length) alerts.push(["bad", "Süre kuralı", `${overs.length} şoför çalışma süresi sınırını aşıyor (${overs.map((v) => v.plate).join(", ")}). Araçlar sayfasında zincirin altındaki özeti incele.`]);
+  const fi = vehicles.fleetIssues || [];
+  if (fi.length) alerts.push(["bad", "Filo", `${fi.length} eksik var: ${fi.slice(0, 2).join(" ")}${fi.length > 2 ? " …" : ""} Şoförler ve Araçlar sayfasında ayrıntılar.`]);
+  alerts.push(["done", "Şoför", `${vehicles.length} şoför gerekiyor, en yoğun anda ${peakVehicles(vehicles)} araç yolda. ${reused} şoför gün içinde birden fazla sefer yapıyor. Şoför süre kuralları plana işlendi.`]);
+  const ri = routeInfo();
+  alerts.push(["wait", "Veri", `Şoför, araç ve plaka bilgileri ${FL ? "kayıtlıdır" : "örnektir"}. ${useRoutes && ROUTES.at ? `Yol süreleri Google verisinden (trafiksiz), kapsama %${Math.round(ri.coverage * 100)}${ri.coverage < 1 ? ". Yeni noktalar için Planlayıcı sayfasından yol sürelerini güncelle" : ""}.` : "Süreler tahmindir; gerçek yol süresi için Planlayıcı sayfasındaki “Gerçek yol süresi” kartına bak."}`]);
+  return `${help("genel", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Günün tüm servislerini tek bakışta gösterir: kaç personel, kaç firma, kaç araç gerekiyor ve dikkat etmen gereken noktalar. Plan, personelin firmaya giriş ve çıkış saatlerine göre kurulur: sabah evden firmaya, çıkışta firmadan eve.",
+      steps: ["Üstteki kutulardan günün özetine bak.", "“Dikkat gerekenler” listesini oku. Kırmızı etiket müdahale ister, sarı etiket kontrol ister.", "Tablodan bir araca tıkla, o aracın gün zincirini gör.", "Haritada tüm seferleri karşılaştır. Elmaslar firmalardır."],
+      note: "Her giriş saati için personel sayısına göre gerekli araç sayısı bulunur ve o saatte firmada olunacak şekilde alışlar hesaplanır. Bir araç sabah bitirdiği seferden sonra, yetişebiliyorsa başka firmanın seferine geçer. Çıkış saatlerinde aynı yolcular firmadan eve bırakılır.",
+    })}
+    <h1>Genel Bakış</h1>
+    <div class="card"><h3>Hızlı işlemler <small>sık yapılanlar</small></h3><div class="row">
+      <button type="button" class="btn primary" data-pg="hazirla">Günü hazırla (Excel yükle)</button>
+      <button type="button" class="btn" data-pg="personel" data-focus="padd">Personel ekle</button>
+      <button type="button" class="btn" data-pg="planla">Planı ayarla ve yeniden hesapla</button>
+      <button type="button" class="btn" data-pg="personel">Bugün gelmeyen</button>
+      <button type="button" class="btn" data-pg="sofor">Şoför ekranı</button>
+      <button type="button" class="btn" data-pg="bildirim">Bildirim hazırla</button></div></div>
+    <div class="tiles">
+      <div class="tile"><span>Personel</span><b>${activeW().length}</b><small>${WP.length} firmada</small></div>
+      <div class="tile"><span>Gerekli şoför</span><b>${vehicles.length}</b><small>süre kurallarına uygun</small></div>
+      <div class="tile"><span>Araç (en yoğun an)</span><b>${peakVehicles(vehicles)}</b><small>${capacity} kişilik, vardiya değişimiyle</small></div>
+      <div class="tile"><span>Sefer</span><b>${nTrips}</b><small>${nIn} giriş + ${nOut} çıkış</small></div>
+      <div class="tile"><span>Toplam yol</span><b>${km.toFixed(0)} km</b><small>boş geçişler dahil</small></div>
+    </div>
+    <div class="card"><h3>Dikkat gerekenler</h3><ul class="alerts">${alerts.map(([c, t, m]) => `<li><span class="pill ${c}">${t}</span><span>${m}</span></li>`).join("")}</ul></div>
+    <div class="grid2">
+      <div class="card"><h3>Araçlar <small>Satıra tıkla</small></h3><div class="tablewrap"><table><thead><tr><th>Araç</th><th>Şoför</th><th class="n">Sefer</th><th class="n">Yolcu</th><th class="n">Çalışma</th><th>Durum</th></tr></thead><tbody>
+        ${vehicles.map((v) => { const [c, l] = status(v); return `<tr class="click" data-go="${v.idx}"><td><span class="sw" style="background:${v.color}"></span>${v.plate}<small>${v.model}</small></td><td>${esc(v.driver)}</td><td class="n">${v.trips.length}</td><td class="n">${v.people}</td><td class="n">${clock(v.trips[0].start)}–${clock(v.trips[v.trips.length - 1].arrive)}</td><td><span class="pill ${c}">${l}</span></td></tr>`; }).join("")}</tbody></table></div></div>
+      <div class="card"><h3>Tüm seferler <small>${WP.length} firma</small></h3><div class="mapbox">${mapSvg(vehicles.flatMap((v) => v.trips.map((t) => ({ trip: t, color: v.color }))), false)}</div>
+        <div class="legend">${vehicles.map((v) => `<span><i class="sw" style="background:${v.color}"></i>${v.plate}</span>`).join("")}<span>◆ Firma</span></div></div>
+    </div>`;
+}
+
+function pageAraclar() {
+  const v = vehicles[sel], t = v.trips[tsel], out = t.out, optKm = routeKm(out ? optimize(t.stops, t.wp).reverse() : optimize(t.stops, t.wp), t.wp, out), delta = t.km - optKm;
+  const seats = Array.from({ length: capacity }, (_, i) => `<div class="seat ${i < t.stops.length ? "on" : ""}"></div>`).join("");
+  const cur = groups[sel].trips[tsel];
+  const sameTrips = groups.flatMap((g, gi) => g.trips.map((y, k) => ({ gi, y, k }))).filter(({ y }) => y !== cur && y.wid === t.wid && y.shift === t.shift && y.kind === t.kind);
+  return `${help("araclar", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Seçtiğin aracın gün boyunca yapacağı giriş ve dönüş seferlerini, aralarındaki boş geçişleri ve seçili seferin yolcu sırasını gösterir. Algoritmanın önerdiği düzeni burada elle değiştirebilirsin.",
+      steps: ["Üstten bir araç, “Günün zinciri” listesinden bir sefer seç.", "Zincirde seferler arası boş geçiş ve yetişme payı görünür. Pay negatifse araç sonraki seferin başlangıcına yetişemez.", "Giriş seferinde numaralar alış sırasıdır: 1 en uzaktaki, sonuncu firmaya en yakın olandır, saatler firmaya girişten 10 dakika önce varılacak şekilde hesaplanır. Dönüş seferinde sıra firmaya en yakından en uzağa doğrudur, saatler bırakış saatleridir.", "“Düzenle” ile yolcuyu kaydır veya aynı firma ve saatteki başka bir sefere taşı. “Otomatik sırala” sırayı yeniden hesaplar, “Başlangıç düzeni” her şeyi geri alır."],
+      note: `Şoför gelmeyen yolcuyu ${DWELL_MIN} dakika bekler, bu süre giriş seferinde her durağa eklenir. Dönüşte yolcu başına ${DROP_MIN} dakika bırakma süresi vardır. Çıkış saati verilmeyenler için giriş + 9 saat varsayılır. Süreler tahmindir (kuş uçuşu × ${ROAD}, ${SPEED_KMH} km/sa).`,
+    })}
+    <h1>Araçlar ve Rotalar</h1>${chips()}
+    <div class="card"><h3>Günün zinciri <small>${esc(v.driver)} · ${v.plate}</small></h3>${chainHtml(v, true)}</div>
+    <div class="vehicle" style="--seat:${v.color}">
+      <div><h2>${esc(t.wp.name)} · ${out ? "çıkış" : "giriş"} ${t.shift}</h2>
+        <div class="facts"><div><span>Yolcu / kapasite</span><b>${t.stops.length} / ${capacity}</b></div><div><span>${out ? "Son bırakış" : "Firmaya varış"}</span><b>${clock(t.arrive)}</b></div>
+          <div><span>${out ? "Firmadan kalkış" : "İlk alış"}</span><b>${clock(t.start)}</b></div><div><span>Sefer süresi</span><b>${fmtMin(t.arrive - t.start)} ${t.long ? '<span class="pill wait">Uzun</span>' : ""}</b></div></div>
+        <div class="plate">${v.plate}</div> <span style="color:var(--muted);margin-left:8px">${esc(v.model)}</span></div>
+      <div class="seats-wrap"><span>Koltuk doluluğu</span><div class="seats">${seats}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Rota <small>${esc(t.wp.name)} ${out ? "çıkışlı" : "varışlı"}</small></h3><div class="mapbox">${mapSvg([{ trip: t, color: v.color }], true)}</div>
+        <div class="metrics"><div><span>Mesafe</span><b>${t.km.toFixed(1)} km</b></div><div><span>Tahmini süre</span><b>${fmtMin(t.total)}</b></div><div><span>Yolcu</span><b>${t.stops.length}</b></div><div><span>Otomatik sıraya göre</span><b>${delta > 0.05 ? "+" + delta.toFixed(1) + " km" : "aynı"}</b></div></div>
+        <div class="row" style="margin-bottom:8px"><button type="button" class="btn sm ${editMode ? "primary" : ""}" data-do="edit">${editMode ? "Düzenlemeyi bitir" : "Düzenle"}</button>
+          <button type="button" class="btn sm" data-do="auto">Otomatik sırala</button><button type="button" class="btn sm" data-do="reset">Başlangıç düzeni</button>
+          ${flash ? `<span class="msg ${flash.startsWith("!") ? "err" : ""}">${esc(flash.replace(/^!/, ""))}</span>` : ""}</div>
+        <ol class="stops">${t.stops.map((s, n) => `<li><span class="seq">${n + 1}</span><span class="who">${esc(s.name)}<small>${esc(s.address)}</small></span><span class="clock">${clock(t.pick[n])}</span><span class="km">${hav(s, t.wp).toFixed(1)} km</span>
+          ${editMode ? `<div class="edit"><button type="button" class="btn sm" data-up="${n}" ${n === 0 ? "disabled" : ""} aria-label="Yukarı">↑</button><button type="button" class="btn sm" data-down="${n}" ${n === t.stops.length - 1 ? "disabled" : ""} aria-label="Aşağı">↓</button>
+            <select data-mv="${n}" aria-label="Başka sefere taşı"><option value="">Başka sefere taşı…</option>${sameTrips.map(({ gi, y, k }) => `<option value="${gi}:${k}">${vehicles[gi].plate} · ${y.stops.length} kişi${y.stops.length >= capacity ? " (dolu)" : ""}</option>`).join("")}</select></div>` : ""}</li>`).join("")}</ol></div>
+      <div class="card"><h3>Sefer istatistikleri <small>Tahmini</small></h3>
+        <div class="split"><div style="width:${t.drive / t.total * 100}%;background:var(--c1)">${Math.round(t.drive / t.total * 100)}%</div><div style="width:${t.dwell / t.total * 100}%;background:var(--c2)">${Math.round(t.dwell / t.total * 100)}%</div></div>
+        <div class="rows"><span>Sürüş</span><span>${fmtMin(t.drive)}</span><span>${Math.round(t.drive / t.total * 100)}%</span><span>${out ? "Yolcu bırakma" : "Durakta bekleme"}</span><span>${fmtMin(t.dwell)}</span><span>${Math.round(t.dwell / t.total * 100)}%</span></div>
+        <h3 style="margin-bottom:4px">Duraklar arası mesafe</h3><div class="chart">${legChart(t, v.color)}</div><div class="readout" id="readout">Çubuğun üstüne gel.</div>
+        <p class="assume">Varsayımlar: kuş uçuşu × ${ROAD}, ${SPEED_KMH} km/sa, ${out ? `yolcu başına ${DROP_MIN} dk bırakma` : `durak başına ${DWELL_MIN} dk bekleme, firmaya girişten ${BUFFER_MIN} dk önce varış`}.</p></div>
+    </div>`;
+}
+function afterAraclar() {
+  const v = vehicles[sel], t = v.trips[tsel], ro = document.getElementById("readout");
+  document.querySelectorAll(".chart rect.bar").forEach((b) => { const i = Number(b.dataset.i), show = () => { ro.textContent = `${i + 1}. ${legName(t, i)}: ${t.legs[i].toFixed(1)} km`; }; b.addEventListener("mouseenter", show); b.addEventListener("click", show); });
+  const reset = (...ts) => { ts.forEach((x) => { x.ds = x.stops.map(() => "todo"); x.boarded = false; }); groups.forEach((g) => { g.undo = []; }); };
+  const cur = () => groups[sel].trips[tsel];
+  document.querySelectorAll("[data-up],[data-down]").forEach((b) => b.onclick = () => {
+    const i = Number(b.dataset.up ?? b.dataset.down), j = b.dataset.up !== undefined ? i - 1 : i + 1, a = cur().stops;
+    [a[i], a[j]] = [a[j], a[i]]; reset(cur()); flash = ""; refresh(); render();
+  });
+  document.querySelectorAll("[data-mv]").forEach((s) => s.onchange = () => {
+    if (s.value === "") return;
+    const [vi, ti] = s.value.split(":").map(Number), target = groups[vi].trips[ti], from = cur(), i = Number(s.dataset.mv);
+    if (target.stops.length >= capacity) { flash = `!Hedef sefer dolu (${capacity} kişi). Önce oradan bir yolcu taşı.`; render(); return; }
+    const [p] = from.stops.splice(i, 1);
+    target.stops = insertFor(target, target.stops, p); reset(from, target);
+    flash = `${p.name} ${vehicles[vi].plate} aracının seferine taşındı.`;
+    if (!from.stops.length) { groups[sel].trips.splice(tsel, 1); if (!groups[sel].trips.length) groups.splice(sel, 1); }
+    groups.forEach((g, gi) => g.trips.forEach((x, xi) => { if (x === target) { sel = gi; tsel = xi; } }));
+    refresh(); render();
+  });
+}
+function actAraclar(a) {
+  const x = groups[sel].trips[tsel];
+  if (a === "edit") { editMode = !editMode; flash = ""; }
+  if (a === "auto") { x.stops = optFor(x, x.stops); x.ds = x.stops.map(() => "todo"); x.boarded = false; groups.forEach((g) => { g.undo = []; }); flash = "Sıra yeniden hesaplandı."; }
+  if (a === "reset") { groups = fromPlan(capacity); sel = 0; tsel = 0; flash = "Başlangıç düzenine dönüldü."; }
+  refresh(); render();
+}
+/* ---------- Planlama ve veri yönetimi: Planlayıcı, Personel ekle/çıkar/yükle, Firmalar ---------- */
+const NEEDS_PLAN = new Set(["genel", "araclar", "sofor", "simulasyon", "bildirim", "maliyet", "sorun"]);
+let pflash = "", pfails = [], pconf = null, pedit = null, fedit = null, fflash = "", planflash = "";
+
+/** Seferin yolda olup olmadığı: başlamış, tamamlanmış veya kapıda beklenmiş seferlere yeniden planlamada dokunulmaz. */
+const tripStarted = (t) => t.done || t.boarded || t.ds.some((x) => x !== "todo") || t.stops.some((s) => waits[s.id]);
+
+/**
+ * Veri veya ayar değişince planı sunucudaki planlayıcıyla yeniden hesaplar. keep=true iken en az bir seferi
+ * başlamış şoförlerin tüm zinciri korunur (yalnızca henüz işaretlenmemiş ve artık plan dışı kalan kişiler çıkarılır);
+ * korunan seferlerde yeri olmayan kişiler için ayrı yeni seferler kurulur. Döner: korunan şoför sayısı.
+ */
+let lastKept = 0;
+function replan(keep = true) {
+  dataVer++; saveData();
+  const by = new Map(W.map((w) => [w.id, w]));
+  const kept = keep ? groups.filter((g) => g.trips.some(tripStarted)) : [];
+  kept.forEach((g) => {
+    g.trips.forEach((t) => {
+      for (let i = t.stops.length - 1; i >= 0; i--) {
+        const w = by.get(t.stops[i].id);
+        if ((!w || w.off) && t.ds[i] === "todo") { t.stops.splice(i, 1); t.ds.splice(i, 1); } else if (w) t.stops[i] = w;
+      }
+    });
+    g.trips = g.trips.filter((t) => t.stops.length);
+    g.undo = [];
+  });
+  const live = kept.filter((g) => g.trips.length);
+  if (!live.length) { groups = fromPlan(capacity); sel = 0; tsel = 0; editMode = false; flash = ""; lastKept = 0; return 0; }
+  const covIn = new Set(), covOut = new Set();
+  live.forEach((g) => g.trips.forEach((t) => t.stops.forEach((s) => (t.kind === "out" ? covOut : covIn).add(s.id))));
+  const rest = activeW().filter((w) => !covIn.has(w.id) || (cfg.includeReturn && !covOut.has(w.id)))
+    .map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined, noIn: covIn.has(w.id), noOut: covOut.has(w.id) }));
+  const wps = WP.map((w, i) => ({ id: String(i), name: w.name, lat: w.lat, lng: w.lng }));
+  const fresh = rest.length ? Planner.planDay(rest, wps, { ...cfg, capacity, travel: TRAVEL }).vehicles : [];
+  groups = [...live, ...fresh.map((v) => ({ trips: v.trips.map((t) => mkTrip(t.kind, Number(t.workplaceId), t.shift, t.atMin, t.stops.map((s) => by.get(Number(s.id))))), undo: [] }))];
+  sel = 0; tsel = 0; editMode = false; flash = ""; lastKept = live.length;
+  return live.length;
+}
+function planLine(keptN = lastKept) {
+  if (!groups.length) return "plan boş (aktif personel yok)";
+  const vs = buildFrom(groups);
+  return `${vs.length} şoför, en yoğun anda ${peakVehicles(vs)} araç${keptN ? `; yolda olan ${keptN} şoförün seferlerine dokunulmadı` : ""}`;
+}
+
+/* ---- Şoförler ve Araçlar ---- */
+let dedit = null, vedit = null, flflash = "";
+const fid = () => Math.max(0, ...FL.drivers.map((d) => d.id), ...FL.vehicles.map((v) => v.id)) + 1;
+const normPlate = (p) => p.toLocaleUpperCase("tr-TR").replace(/\s+/g, "");
+function seedFleet() {
+  const nd = vehicles.length + 1, nv = (vehicles.length ? peakVehicles(vehicles) : 0) + 1;
+  FL = {
+    drivers: Array.from({ length: nd }, (_, i) => ({ id: i + 1, name: (FLEET[i] || { driver: `Şoför ${i + 1}` }).driver, from: "", to: "", demo: true })),
+    vehicles: Array.from({ length: nv }, (_, i) => ({ id: nd + i + 1, plate: `41 DEMO ${String(i + 1).padStart(2, "0")}`, model: (FLEET[i] || { model: "Servis aracı" }).model, cap: Math.max(cfg.capacity, 8), demo: true })),
+  };
+}
+function pageFilo() {
+  const vs = vehicles, iss = vs.fleetIssues || [];
+  const de = FL && dedit != null ? FL.drivers.find((d) => d.id === dedit) : null, ve = FL && vedit != null ? FL.vehicles.find((v) => v.id === vedit) : null;
+  const help1 = help("filo", {
+    title: "Bu sayfayı nasıl kullanırım?",
+    purpose: "Elindeki gerçek şoförleri ve araçları kaydedersin. Plan, her şoför zincirini bir şoföre ve her seferi kapasitesi yeten bir araca bağlar. Şoförün çalışabileceği saatler ve araç kapasitesi dikkate alınır; yetmeyen yer açıkça uyarı olur.",
+    steps: ["Başlamak için “Örnek kayıtlarla başla” ile örnek bir filo yükle ya da “Boş kayıtla başla”. Kayıt yokken planda örnek isimler görünür.", "Şoför eklerken gerekirse çalışma penceresi yaz: “Şu saatten önce çalışmaz” (ör. 12:00) veya “Şu saatten sonra çalışmaz”. Plan o şoförü bu saatlere uymayan zincire vermez.", "Araç eklerken plaka, model ve kapasiteyi gir. Bir sefer, kapasitesi yeten en küçük boş araca verilir.", "Bugün gelmeyen şoför veya serviste olan araç için “Bugün yok / Serviste” de; plan kendini yeniden atar ve eksik varsa uyarır."],
+    note: "Bir araç iki sefer arasında başka şoförün seferine geçebilir (vardiya değişimi); bu yüzden gereken araç sayısı en yoğun andaki sayıdır. Plakalar ve isimler yalnızca bu tarayıcıda saklanır. Telefon numarası bu panelde tutulmaz.",
+  });
+  const tiles = `<div class="tiles">
+    <div class="tile"><span>Şoför</span><b>${FL ? FL.drivers.filter((d) => !d.off).length : "—"}</b><small>${FL ? `${FL.drivers.length} kayıt` : "kayıt yok"} · planda ${vs.length} gerekli</small></div>
+    <div class="tile"><span>Araç</span><b>${FL ? FL.vehicles.filter((v) => !v.off).length : "—"}</b><small>${FL ? `${FL.vehicles.length} kayıt` : "kayıt yok"} · en yoğun anda ${vs.length ? peakVehicles(vs) : 0} gerekli</small></div>
+    <div class="tile"><span>Eksik</span><b>${iss.length}</b><small>${FL ? (iss.length ? "aşağıda listelendi" : "filo yetiyor") : "kayıt girince hesaplanır"}</small></div></div>`;
+  if (!FL) {
+    return `${help1}<h1>Şoförler ve Araçlar</h1>${flflash ? `<div class="card" role="status"><b>${esc(flflash)}</b></div>` : ""}${tiles}
+      <div class="card"><h3>Henüz kayıt yok <small>örnek isimler kullanılıyor</small></h3>
+        <p>Şu an her şoför birimine örnek bir isim ve plaka veriliyor. Gerçek filonu kaydedince plan o şoförlere ve araçlara göre yapılır.</p>
+        <div class="row"><button type="button" class="btn primary" data-fl="seed">Örnek kayıtlarla başla</button><button type="button" class="btn" data-fl="empty">Boş kayıtla başla</button></div></div>`;
+  }
+  const dTrips = (d) => { const v = vs.find((x) => x.driverId === String(d.id)); return v ? `${clock(v.trips[0].start)}–${clock(v.trips[v.trips.length - 1].arrive)} · ${v.trips.length} sefer` : "—"; };
+  const vTrips = (c) => { const ts = vs.flatMap((v) => v.trips.filter((t) => t.vid === String(c.id))); return ts.length ? `${ts.length} sefer · ${clock(Math.min(...ts.map((t) => t.start)))}–${clock(Math.max(...ts.map((t) => t.arrive)))}` : "kullanılmıyor"; };
+  const win = (d) => (d.from || d.to ? `${d.from ? "≥ " + d.from : ""}${d.from && d.to ? " · " : ""}${d.to ? "≤ " + d.to : ""}` : "kısıt yok");
+  return `${help1}<h1>Şoförler ve Araçlar</h1>
+    ${flflash ? `<div class="card" role="status"><b>${esc(flflash)}</b></div>` : ""}${tiles}
+    ${iss.length ? `<div class="card"><h3>Eksikler <small>${iss.length}</small></h3><ul class="assume" style="margin:0">${iss.slice(0, 10).map((m) => `<li>${esc(m)}</li>`).join("")}${iss.length > 10 ? `<li>… ve ${iss.length - 10} eksik daha</li>` : ""}</ul>
+      <p class="assume">Çözüm: şoför veya araç ekle, çalışma penceresini genişlet, ya da Planlayıcı'da kapasiteyi/ayarları değiştir.</p></div>` : ""}
+    <details class="card fold" id="dadd" ${de ? "open" : ""}><summary>${de ? `Şoförü düzenle · ${esc(de.name)}` : "Şoför ekle"}</summary>
+      <form class="form" id="dform" autocomplete="off" style="margin-top:10px">
+        <label>Ad Soyad<input id="d-name" required value="${esc(de ? de.name : "")}"></label>
+        <label>WhatsApp telefonu<input id="d-phone" inputmode="tel" placeholder="0532 123 45 67" value="${esc(de ? de.phone || "" : "")}"></label>
+        <label>Şu saatten önce çalışmaz<input id="d-from" type="time" value="${de ? de.from || "" : ""}"></label>
+        <label>Şu saatten sonra çalışmaz<input id="d-to" type="time" value="${de ? de.to || "" : ""}"></label>
+        <div class="row wide"><button class="btn primary" type="submit">${de ? "Kaydet" : "Şoförü ekle"}</button>${de ? '<button class="btn" type="button" data-da="cancel">Vazgeç</button>' : ""}<span class="msg" id="d-msg" role="status"></span></div></form></details>
+    <div class="card"><h3>Şoförler <small>${FL.drivers.length} kayıt</small></h3><div class="tablewrap"><table><thead><tr><th>Ad Soyad</th><th>Telefon</th><th>Çalışma penceresi</th><th>Bugünkü zincir</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+      ${FL.drivers.map((d) => `<tr style="${d.off ? "opacity:.65" : ""}"><td>${esc(d.name)}${d.demo ? ' <span class="pill wait">örnek</span>' : ""}</td><td>${d.phone ? maskPhone(d.phone) : "—"}</td><td>${win(d)}</td><td>${d.off ? "—" : dTrips(d)}</td><td>${d.off ? '<span class="pill wait">Bugün yok</span>' : '<span class="pill ok">Aktif</span>'}</td>
+        <td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-da="${d.off ? "on" : "off"}" data-id="${d.id}">${d.off ? "Plana al" : "Bugün yok"}</button><button type="button" class="btn sm" data-da="edit" data-id="${d.id}">Düzenle</button><button type="button" class="btn sm ${pconf === "d" + d.id ? "bad" : ""}" data-da="del" data-id="${d.id}">${pconf === "d" + d.id ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`).join("") || '<tr><td colspan="6">Henüz şoför yok. Yukarıdan ekle.</td></tr>'}
+    </tbody></table></div></div>
+    <details class="card fold" id="vadd" ${ve ? "open" : ""}><summary>${ve ? `Aracı düzenle · ${esc(ve.plate)}` : "Araç ekle"}</summary>
+      <form class="form" id="vform" autocomplete="off" style="margin-top:10px">
+        <label>Plaka<input id="v-plate" required placeholder="34 ABC 123" value="${esc(ve ? ve.plate : "")}"></label>
+        <label>Model<input id="v-model" placeholder="Mercedes Sprinter" value="${esc(ve ? ve.model : "")}"></label>
+        <label>Kapasite (yolcu)<input id="v-cap" type="number" min="2" max="80" required value="${ve ? ve.cap : cfg.capacity}"></label>
+        <div class="row wide"><button class="btn primary" type="submit">${ve ? "Kaydet" : "Aracı ekle"}</button>${ve ? '<button class="btn" type="button" data-va="cancel">Vazgeç</button>' : ""}<span class="msg" id="v-msg" role="status"></span></div></form></details>
+    <div class="card"><h3>Araçlar <small>${FL.vehicles.length} kayıt</small></h3><div class="tablewrap"><table><thead><tr><th>Plaka</th><th>Model</th><th class="n">Kapasite</th><th>Bugünkü kullanım</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+      ${FL.vehicles.map((c) => `<tr style="${c.off ? "opacity:.65" : ""}"><td>${esc(c.plate)}${c.demo ? ' <span class="pill wait">örnek</span>' : ""}</td><td>${esc(c.model || "—")}</td><td class="n">${c.cap}</td><td>${c.off ? "—" : vTrips(c)}</td><td>${c.off ? '<span class="pill wait">Serviste</span>' : '<span class="pill ok">Aktif</span>'}</td>
+        <td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-va="${c.off ? "on" : "off"}" data-id="${c.id}">${c.off ? "Plana al" : "Serviste"}</button><button type="button" class="btn sm" data-va="edit" data-id="${c.id}">Düzenle</button><button type="button" class="btn sm ${pconf === "v" + c.id ? "bad" : ""}" data-va="del" data-id="${c.id}">${pconf === "v" + c.id ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`).join("") || '<tr><td colspan="6">Henüz araç yok. Yukarıdan ekle.</td></tr>'}
+    </tbody></table></div></div>
+    <div class="card"><button type="button" class="btn" data-fl="reset">Kayıtları sil ve örnek isimlere dön</button></div>`;
+}
+function submitDriver() {
+  const g = (id) => document.getElementById(id), msg = g("d-msg");
+  const name = g("d-name").value.trim(), from = g("d-from").value, to = g("d-to").value, rawPhone = g("d-phone").value.trim();
+  const phone = rawPhone ? Planner.normalizePhoneTR(rawPhone) : "";
+  if (!name) { msg.textContent = "Ad gerekli."; return; }
+  if (rawPhone && !phone) { msg.textContent = "Telefon geçersiz. Örnek: 0532 123 45 67"; return; }
+  if (from && to && toMin(from) >= toMin(to)) { msg.textContent = "“Önce çalışmaz” saati “sonra çalışmaz” saatinden küçük olmalı."; return; }
+  if (FL.drivers.some((d) => d.id !== dedit && Planner.norm(d.name) === Planner.norm(name))) { msg.textContent = "Bu adla bir şoför zaten var."; return; }
+  const e = dedit != null ? FL.drivers.find((d) => d.id === dedit) : null;
+  if (e) { Object.assign(e, { name, from, to, phone }); delete e.demo; } else FL.drivers.push({ id: fid(), name, from, to, phone });
+  dedit = null; saveFleet(); flflash = `${name} ${e ? "güncellendi" : "eklendi"}.`; render();
+}
+function submitVehicle() {
+  const g = (id) => document.getElementById(id), msg = g("v-msg");
+  const plate = g("v-plate").value.trim().toLocaleUpperCase("tr-TR"), model = g("v-model").value.trim(), cap = Math.round(Number(g("v-cap").value));
+  if (!plate) { msg.textContent = "Plaka gerekli."; return; }
+  if (!Number.isFinite(cap) || cap < 2 || cap > 80) { msg.textContent = "Kapasite 2 ile 80 arasında olmalı."; return; }
+  if (FL.vehicles.some((v) => v.id !== vedit && normPlate(v.plate) === normPlate(plate))) { msg.textContent = "Bu plaka zaten kayıtlı."; return; }
+  const e = vedit != null ? FL.vehicles.find((v) => v.id === vedit) : null;
+  if (e) { Object.assign(e, { plate, model, cap }); delete e.demo; } else FL.vehicles.push({ id: fid(), plate, model, cap });
+  vedit = null; saveFleet(); flflash = `${plate} ${e ? "güncellendi" : "eklendi"}.`; render();
+}
+function fleetAction(kind, act, id) {
+  const list = kind === "d" ? FL.drivers : FL.vehicles, e = list.find((x) => x.id === id);
+  if (act === "cancel") { dedit = null; vedit = null; return render(); }
+  if (!e) return;
+  const label = kind === "d" ? e.name : e.plate;
+  if (act === "edit") { if (kind === "d") dedit = id; else vedit = id; pconf = null; render(); focusOn(kind === "d" ? "dadd" : "vadd"); return; }
+  if (act === "off" || act === "on") { if (act === "off") e.off = true; else delete e.off; pconf = null; saveFleet(); flflash = `${label} ${act === "off" ? (kind === "d" ? "bugün yok" : "serviste") : "plana alındı"}.`; return render(); }
+  if (act === "del") {
+    if (pconf !== kind + id) { pconf = kind + id; return render(); }
+    const i = list.indexOf(e); list.splice(i, 1); pconf = null; saveFleet(); flflash = `${label} kaldırıldı.`; render();
+  }
+}
+function fleetGlobal(act) {
+  if (act === "seed") { seedFleet(); flflash = "Örnek kayıtlar yüklendi. İsimleri ve plakaları kendi filonla değiştir."; }
+  else if (act === "empty") { FL = { drivers: [], vehicles: [] }; flflash = "Boş kayıtla başlandı. Şoför ve araç ekle; kayıt eklenene kadar plan 'eksik' uyarısı verir."; }
+  else if (act === "reset") { if (pconf !== "reset") { pconf = "reset"; flflash = "Tüm şoför ve araç kayıtları silinecek. Onaylamak için tekrar bas."; return render(); } FL = null; pconf = null; flflash = "Kayıtlar silindi, örnek isimlere dönüldü."; }
+  saveFleet(); render();
+}
+function afterFilo() {
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("submit", (e) => { e.preventDefault(); fn(); }); };
+  on("dform", submitDriver); on("vform", submitVehicle);
+  document.querySelectorAll("[data-da]").forEach((b) => b.onclick = () => fleetAction("d", b.dataset.da, Number(b.dataset.id)));
+  document.querySelectorAll("[data-va]").forEach((b) => b.onclick = () => fleetAction("v", b.dataset.va, Number(b.dataset.id)));
+  document.querySelectorAll("[data-fl]").forEach((b) => b.onclick = () => fleetGlobal(b.dataset.fl));
+}
+
+const cell = (c) => { let s = String(c); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }; // Excel formül enjeksiyonuna karşı
+const csvOf = (rows) => "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
+/** Artifact görüntüleyicisinde indirme `downloads` yeteneğiyle (onay penceresi) yapılır; yoksa düz bağlantıya düşer. Sonuç: "saved" | "declined" | "failed" */
+async function downloadText(name, text, mime = "text/csv;charset=utf-8") {
+  try {
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if (dl) { try { await dl.save({ filename: name, data: text }); return "saved"; } catch (e) { return e && e.code === "declined" ? "declined" : "failed"; } }
+  } catch (e) {}
+  return downloadLink(name, text, mime) ? "saved" : "failed";
+}
+const dlMsg = (r, what) => (r === "saved" ? `${what} indirildi.` : r === "declined" ? "İndirme iptal edildi." : "İndirilemedi. Kopyala'yı kullan.");
+function downloadLink(name, text, mime) {
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return true; } catch (e) { return false; }
+}
+const planCsv = () => csvOf([["Şoför", "Plaka", "Sefer", "Tür", "Firma", "Giriş/çıkış saati", "Sıra", "Alış/bırakış", "Ad Soyad", "Adres"],
+  ...vehicles.flatMap((v) => v.trips.flatMap((t, k) => t.stops.map((s, n) => [v.driver, v.plate, k + 1, t.out ? "Çıkış" : "Giriş", t.wp.name, t.shift, n + 1, clock(t.pick[n]), s.name, s.address])))]);
+
+/* ---- Adres → konum (tarayıcıdan OpenStreetMap Nominatim; planlayıcıyla aynı sorgu kuralı) ---- */
+let geoCache = {};
+try { geoCache = JSON.parse(localStorage.getItem("geo-v1") || "{}"); } catch (e) {}
+let lastGeo = 0;
+async function geocodeAddr(address) {
+  const ck = address.trim().toLocaleLowerCase("tr-TR");
+  if (geoCache[ck]) return geoCache[ck];
+  for (const q of Planner.nominatimQueries(address)) {
+    const wait = lastGeo + 1100 - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastGeo = Date.now();
+    let res;
+    try { res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q=" + encodeURIComponent(q)); } catch (e) { throw new Error("ağ"); }
+    if (!res.ok) throw new Error("ağ");
+    const d = await res.json();
+    if (d.length) {
+      const p = { lat: Number(d[0].lat), lng: Number(d[0].lon) };
+      if (Planner.isInTurkey(p)) { geoCache[ck] = p; try { localStorage.setItem("geo-v1", JSON.stringify(geoCache)); } catch (e) {} return p; }
+    }
+  }
+  return null;
+}
+const fail = (m, net) => { const e = new Error(m); e.net = !!net; return e; };
+async function locate(address, la, ln) {
+  if (String(la || "").trim() || String(ln || "").trim()) {
+    const a = Number(String(la).replace(",", ".")), b = Number(String(ln).replace(",", ".")), p = { lat: a, lng: b };
+    if (!Number.isFinite(a) || !Number.isFinite(b) || !Planner.isInTurkey(p)) throw fail("Enlem/boylam geçersiz veya Türkiye dışında.");
+    return p;
+  }
+  let p;
+  try { p = await geocodeAddr(address); } catch (e) { throw fail("Bu ortamda adres arama çalışmıyor. Konumu elle gir (enlem, boylam) veya tabloya Enlem/Boylam sütunu ekle.", true); }
+  if (!p) throw fail("Adres haritada bulunamadı. Mahalle ve ilçeyi ekle (örn. “… Mah. … Cad. No:5, Kadıköy/İstanbul”) ya da konumu elle gir.");
+  return p;
+}
+
+/* ---- Personel: ekle / düzenle / bugün yok / kaldır ---- */
+function personForm() {
+  const e = pedit != null ? W.find((w) => w.id === pedit) : null;
+  const wopts = WP.map((w, i) => `<option value="${i}" ${e && e.wid === i ? "selected" : ""}>${esc(w.name)}</option>`).join("");
+  return `<details class="card fold" id="padd" ${e ? "open" : ""}><summary>${e ? `Personeli düzenle · ${esc(e.name)}` : "Personel ekle"}</summary>
+    ${WP.length ? `<form class="form" id="pform" autocomplete="off" style="margin-top:10px">
+      <label>Ad Soyad<input id="f-name" required value="${esc(e ? e.name : "")}"></label>
+      <label>Firma<select id="f-wid">${wopts}</select></label>
+      <label>Giriş saati<input id="f-shift" type="time" required value="${e ? e.shift : "08:00"}"></label>
+      <label>Çıkış saati (boşsa giriş + ${cfg.shiftLenMin / 60} sa)<input id="f-exit" type="time" value="${e && e.exit ? e.exit : ""}"></label>
+      <label class="wide">Ev adresi<input id="f-addr" required placeholder="Mahalle, cadde, no, ilçe/il" value="${esc(e ? e.address : "")}"></label>
+      <details class="wide"><summary>Konumu elle gir (adres bulunamazsa)</summary><div class="form" style="margin-top:8px"><label>Enlem<input id="f-lat" inputmode="decimal" placeholder="40.9876"></label><label>Boylam<input id="f-lng" inputmode="decimal" placeholder="29.0543"></label></div></details>
+      <div class="row wide"><button class="btn primary" type="submit" id="f-ok">${e ? "Kaydet" : "Adresi bul ve ekle"}</button>${e ? '<button class="btn" type="button" data-pa="cancel">Vazgeç</button>' : ""}<span class="msg" id="f-msg" role="status"></span></div>
+    </form>` : '<p class="assume">Önce Firmalar sayfasından bir firma ekle.</p>'}</details>`;
+}
+async function submitPerson() {
+  const g = (id) => document.getElementById(id), msg = g("f-msg"), btn = g("f-ok");
+  const name = g("f-name").value.trim(), addr = g("f-addr").value.trim(), wid = Number(g("f-wid").value);
+  const shift = Planner.normalizeShift(g("f-shift").value), exit = g("f-exit").value ? Planner.normalizeShift(g("f-exit").value) : null;
+  if (!name || !addr) { msg.textContent = "Ad ve adres gerekli."; return; }
+  if (!shift) { msg.textContent = "Giriş saati geçersiz."; return; }
+  if (!WP[wid]) { msg.textContent = "Firma seç."; return; }
+  const e = pedit != null ? W.find((w) => w.id === pedit) : null;
+  if (!e && W.some((w) => w.name.toLocaleLowerCase("tr-TR") === name.toLocaleLowerCase("tr-TR") && w.address === addr)) { msg.textContent = "Bu kişi bu adresle zaten listede."; return; }
+  btn.disabled = true; msg.textContent = "Konum aranıyor…";
+  try {
+    const manual = g("f-lat").value.trim() || g("f-lng").value.trim();
+    const pos = e && !manual && e.address === addr ? { lat: e.lat, lng: e.lng } : await locate(addr, g("f-lat").value, g("f-lng").value);
+    const rec = { name, address: addr, lat: pos.lat, lng: pos.lng, wid, shift, exit: exit || undefined };
+    if (e) Object.assign(e, rec); else W.push({ id: nextId++, ...rec });
+    pedit = null; pfails = []; replan();
+    pflash = `${name} ${e ? "güncellendi" : "eklendi"}. Plan yeniden hesaplandı: ${planLine()}.`; render();
+  } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+}
+function personAction(act, id) {
+  if (act === "cancel") { pedit = null; pconf = null; return render(); }
+  const w = W.find((x) => x.id === id); if (!w) return;
+  if (act === "edit") { pedit = id; pconf = null; render(); focusOn("padd"); return; }
+  pconf = pconf === id && act === "del" ? pconf : null;
+  if (act === "off" || act === "on") {
+    if (act === "off") w.off = true; else delete w.off;
+    replan(); pfails = []; pflash = `${w.name} ${act === "off" ? "bugün yok olarak işaretlendi, plandan çıkarıldı" : "plana geri alındı"}. ${planLine()}.`; return render();
+  }
+  if (act === "del") {
+    if (pconf !== id) { pconf = id; return render(); }
+    const running = inProgress(id); // yolda işaretlenmiş kişi silinmez: sefer kaydı bozulmasın
+    if (running) w.off = true; else W = W.filter((x) => x.id !== id);
+    pconf = null; replan(); pfails = [];
+    pflash = running ? `${w.name} yolda olan bir seferde işaretlendiği için silinmedi, “bugün yok” olarak tutuldu. ${planLine()}.` : `${w.name} kaldırıldı. ${planLine()}.`; render();
+  }
+}
+
+/* ---- Excel / CSV okuma (tarayıcıda; dosya sunucuya gitmez) ---- */
+const COLS = {
+  lat: ["enlem", "lat", "latitude"], lng: ["boylam", "lng", "lon", "longitude"],
+  name: ["ad soyad", "adı soyadı", "adi soyadi", "personel", "isim soyisim"],
+  sicil: ["sicil", "sicil no", "sicil numarası", "sicil numarasi", "personel no"],
+  off: ["bugün yok", "bugun yok", "izin", "izinli", "gelmeyecek"],
+};
+const YES = /^(evet|e|x|1|true|var|izinli|yok|gelmeyecek)$/i;
+function parseDelimited(text) {
+  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const d = ["\t", ";", ","].map((c) => [c, lines[0].split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  return lines.map((l) => {
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i];
+      if (q) { if (c === '"') { if (l[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true; else if (c === d) { out.push(cur); cur = ""; } else cur += c;
+    }
+    out.push(cur); return out;
+  });
+}
+function loadXlsx() {
+  return new Promise((res, rej) => {
+    if (window.XLSX) return res();
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = res; s.onerror = () => rej(new Error("Excel okuyucu yüklenemedi. Dosyayı CSV olarak kaydet veya Excel'den kopyalayıp yapıştır."));
+    document.head.appendChild(s);
+  });
+}
+async function readFileRows(file) {
+  if (file.size > 5 * 1024 * 1024) throw new Error("Dosya çok büyük (en fazla 5 MB).");
+  if (/\.(csv|txt|tsv)$/i.test(file.name)) return parseDelimited(await file.text());
+  await loadXlsx();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+}
+/** Tablo satırlarını doğrular. Her satıra özgün hücreler (raw) ve varsa hata (err) eklenir; hata raporu için başlık da döner. */
+function buildUpload(rows, defWid, defShift) {
+  if (!rows.length) return { error: "Tablo boş." };
+  if (rows.length > 5001) return { error: "En fazla 5000 personel satırı yüklenebilir. Dosyayı parçalara böl." };
+  const head = rows[0].map((h) => Planner.norm(h)), A = Planner.HEADER_ALIASES;
+  const find = (al) => head.findIndex((h) => al.includes(h));
+  const ix = { fn: find(A.firstName), ln: find(A.lastName), name: find(COLS.name), addr: find(A.address), wp: find(A.workplace), shift: find(A.shift), exit: find(A.exit), lat: find(COLS.lat), lng: find(COLS.lng), sicil: find(COLS.sicil), off: find(COLS.off) };
+  if (ix.addr < 0 || (ix.name < 0 && ix.fn < 0)) return { error: "Başlık satırında Ad (veya Ad Soyad) ve Adres sütunları bulunamadı. Şablonu indirip kullan." };
+  const wpIdx = new Map(WP.map((w, i) => [Planner.norm(w.name), i]));
+  const out = [];
+  rows.slice(1).forEach((r, k) => {
+    if (!r.some((c) => String(c).trim())) return;
+    const c = (i) => (i >= 0 ? String(r[i] ?? "").replace(/[\u0000-\u001F]/g, " ").trim().slice(0, 500) : "");
+    const row = { line: k + 2, raw: r, name: ix.fn >= 0 ? [c(ix.fn), c(ix.ln)].filter(Boolean).join(" ") : c(ix.name), address: c(ix.addr), lat: c(ix.lat), lng: c(ix.lng), sicil: c(ix.sicil), off: YES.test(c(ix.off)), err: null };
+    const fv = c(ix.wp), sv = c(ix.shift), ev = c(ix.exit);
+    row.wid = fv ? wpIdx.get(Planner.norm(fv)) : defWid;
+    row.shift = sv ? Planner.normalizeShift(sv) : defShift;
+    row.exit = ev ? Planner.normalizeShift(ev) : null;
+    if (!row.name || !row.address) row.err = "Ad veya adres boş";
+    else if (row.wid === undefined || row.wid === null) row.err = fv ? `Bilinmeyen firma: ${fv} (Firmalar sayfasından ekle)` : "Firma seçilmedi";
+    else if (!row.shift) row.err = `Geçersiz giriş saati: ${sv}`;
+    else if (ev && !row.exit) row.err = `Geçersiz çıkış saati: ${ev}`;
+    out.push(row);
+  });
+  if (!out.length) return { error: "Başlıktan sonra satır yok." };
+  return { rows: out, header: rows[0], hasOff: ix.off >= 0 };
+}
+
+/* ---- Günü hazırla: Excel (tam liste) → fark → uygula → plan → şoförlere gönder ---- */
+const nk = (s) => Planner.norm(s).replace(/\s+/g, " ");
+const keyOf = (o) => (o.sicil ? "s:" + nk(o.sicil) : "n:" + nk(o.name));
+let hz = { up: null, diff: null, opts: { add: true, update: true, remove: true }, busy: false, msg: "", fails: [], src: "" };
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** Dosyadaki liste ile mevcut personeli karşılaştırır: yeni, değişen, ayrılan. Eşleşme: sicil varsa sicil, yoksa ad. */
+function computeDiff(up) {
+  const dups = [], fileRows = [], seen = new Set();
+  up.rows.filter((r) => !r.err).forEach((r) => { const k = keyOf(r); if (seen.has(k)) dups.push(r); else { seen.add(k); fileRows.push(r); } });
+  const bySicil = new Map(), byName = new Map();
+  W.forEach((w) => { if (w.sicil) bySicil.set(nk(w.sicil), w); const n = nk(w.name); (byName.get(n) || byName.set(n, []).get(n)).push(w); });
+  const used = new Set(), added = [], changed = [], sicilSet = [];
+  let same = 0;
+  for (const r of fileRows) {
+    let w = r.sicil ? bySicil.get(nk(r.sicil)) : null;
+    if (w && used.has(w.id)) w = null;
+    if (!w) { const c = (byName.get(nk(r.name)) || []).filter((x) => !used.has(x.id) && (!r.sicil || !x.sicil)); w = c.find((x) => x.wid === r.wid) || c[0] || null; }
+    if (!w) { added.push(r); continue; }
+    used.add(w.id);
+    const diffs = [];
+    if (nk(w.address) !== nk(r.address)) diffs.push({ f: "address", label: "Adres", from: w.address, to: r.address });
+    if (w.wid !== r.wid) diffs.push({ f: "wid", label: "Firma", from: WP[w.wid] ? WP[w.wid].name : "—", to: WP[r.wid].name });
+    if (w.shift !== r.shift) diffs.push({ f: "shift", label: "Giriş", from: w.shift, to: r.shift });
+    if ((w.exit || "") !== (r.exit || "")) diffs.push({ f: "exit", label: "Çıkış", from: w.exit || "—", to: r.exit || "—" });
+    if (up.hasOff && !!w.off !== !!r.off) diffs.push({ f: "off", label: "Bugün", from: w.off ? "yok" : "gelecek", to: r.off ? "yok" : "gelecek" });
+    if (r.sicil && w.sicil !== r.sicil) sicilSet.push({ w, sicil: r.sicil }); // sicilin ilk kez atanması değişiklik sayılmaz, sessizce işlenir
+    if (diffs.length) changed.push({ w, row: r, diffs }); else same++;
+  }
+  return { added, changed, removed: W.filter((w) => !used.has(w.id)), same, dups, sicilSet };
+}
+/** Seferi başlamış ve işareti girilmiş kişi listeden silinmez, "bugün yok" olarak tutulur (yenilemede sefer kaydı bozulmasın). */
+const inProgress = (id) => groups.some((g) => g.trips.some((t) => t.stops.some((s, i) => s.id === id && t.ds[i] !== "todo")));
+
+async function applyDiff() {
+  if (hz.busy || !hz.diff) return;
+  hz.busy = true; hz.msg = "";
+  const d = hz.diff, o = hz.opts, up = hz.up;
+  const fails = d.dups.map((r) => `Satır ${r.line}: ${r.name} dosyada birden fazla, ilki kullanıldı.`);
+  const say = (t) => { const el = document.getElementById("hz-say"); if (el) el.textContent = t; };
+  let nAdd = 0, nUpd = 0, nRem = 0, kept = 0, net = false, step = 0;
+  const total = (o.add ? d.added.length : 0) + (o.update ? d.changed.length : 0);
+  d.sicilSet.forEach((x) => { x.w.sicil = x.sicil; });
+  const where = async (r) => { if (net) throw fail("Adres arama çalışmıyor, konum güncellenmedi.", true); try { return await locate(r.address, r.lat, r.lng); } catch (e) { if (e.net) net = true; throw e; } };
+  if (o.update) for (const c of d.changed) {
+    say(`${++step} / ${total} · ${c.w.name}`);
+    const patch = {};
+    for (const x of c.diffs) {
+      if (x.f === "address") {
+        try { const p = await where(c.row); patch.address = c.row.address; patch.lat = p.lat; patch.lng = p.lng; }
+        catch (e) { fails.push(`${c.w.name}: adres güncellenemedi, eskisi kaldı. ${e.message}`); }
+      } else if (x.f === "wid") patch.wid = c.row.wid;
+      else if (x.f === "shift") patch.shift = c.row.shift;
+      else if (x.f === "exit") patch.exit = c.row.exit || undefined;
+    }
+    Object.assign(c.w, patch);
+    if (c.diffs.some((x) => x.f === "off")) { if (c.row.off) c.w.off = true; else delete c.w.off; }
+    nUpd++;
+  }
+  if (o.add) for (const r of d.added) {
+    say(`${++step} / ${total} · ${r.name}`);
+    try {
+      const p = await where(r);
+      W.push({ id: nextId++, name: r.name, address: r.address, lat: p.lat, lng: p.lng, wid: r.wid, shift: r.shift, exit: r.exit || undefined, sicil: r.sicil || undefined, off: up.hasOff && r.off ? true : undefined }); nAdd++;
+    } catch (e) { fails.push(`Satır ${r.line}: ${r.name} eklenemedi. ${e.message}`); }
+  }
+  if (o.remove) {
+    const rm = new Set();
+    for (const w of d.removed) { if (inProgress(w.id)) { w.off = true; kept++; } else rm.add(w.id); }
+    nRem = rm.size + kept;
+    W = W.filter((w) => !rm.has(w.id));
+  }
+  hz.busy = false; hz.up = null; hz.diff = null; hz.fails = fails;
+  replan();
+  hz.msg = `Uygulandı: ${nAdd} yeni, ${nUpd} güncellenen, ${nRem} ayrılan${kept ? ` (${kept} kişi yolda olduğu için listede “bugün yok” olarak tutuldu)` : ""}. Plan yeniden hesaplandı: ${planLine()}.${fails.length ? ` ${fails.length} uyarı var.` : ""}`;
+  render();
+}
+function setHz(rows, src) {
+  const dw = document.getElementById("hz-wid"), ds = document.getElementById("hz-shift");
+  const up = buildUpload(rows, dw && dw.value !== "" ? Number(dw.value) : null, ds && ds.value ? Planner.normalizeShift(ds.value) : "08:00");
+  hz.src = src || "";
+  if (up.error) { hz.up = up; hz.diff = null; }
+  else { hz.up = up; hz.diff = computeDiff(up); }
+  hz.msg = ""; hz.fails = [];
+  render(); focusOn("hz-diff");
+}
+const errCsv = () => {
+  const u = hz.up; if (!u || !u.rows) return "";
+  return csvOf([[...u.header, "Hata"], ...u.rows.filter((r) => r.err).map((r) => [...u.header.map((_, i) => r.raw[i] ?? ""), r.err])]);
+};
+const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", ""]];
+const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "Alış aracı", "Şoför", "Çıkış", "Dönüş saati"],
+  ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
+
+/* ---- Şoförlere WhatsApp ve şoför sayfası ---- */
+let waSent = {};
+try { waSent = JSON.parse(localStorage.getItem("wa-v1") || "{}"); } catch (e) {}
+const waKey = (v) => todayIso() + "|" + (v.driverId || "i" + v.idx);
+const saveWa = () => { try { localStorage.setItem("wa-v1", JSON.stringify(waSent)); } catch (e) {} };
+const maskPhone = (p) => (p ? p.slice(0, 6) + " *** ** " + p.slice(-2) : "");
+const driverRec = (v) => (FL && v.driverId ? FL.drivers.find((d) => String(d.id) === v.driverId) : null);
+const slug = (s) => Planner.norm(s).replace(/[^a-z0-9ğüşıöç]+/g, "-").replace(/^-|-$/g, "") || "sofor";
+/** Şoförün günlük planı, WhatsApp'a sığacak parçalara bölünmüş metin (yalnızca kendi seferleri). */
+function waParts(v) {
+  const head = `Merhaba ${v.driver.split(" ")[0]}, ${new Date().toLocaleDateString("tr-TR")} servis planın: ${v.trips.length} sefer, ilk kalkış ${clock(v.trips[0].start)}.`;
+  const blocks = v.trips.map((t, k) => [`${k + 1}. SEFER · ${t.out ? "ÇIKIŞ" : "GİRİŞ"} ${t.shift} · ${t.wp.name}`, `Kalkış ${clock(t.start)} · ${t.out ? "son bırakış" : "firmaya varış"} ${clock(t.arrive)} · Araç ${t.plate}`, ...t.stops.map((s, n) => `${n + 1}) ${clock(t.pick[n])} ${s.name} — ${s.address}`)].join("\n"));
+  const parts = []; let cur = head;
+  for (const b of blocks) { if (cur.length + b.length > 1800 && cur !== head && cur.trim()) { parts.push(cur); cur = ""; } cur += (cur ? "\n\n" : "") + b; }
+  parts.push(cur + "\n\nİyi çalışmalar.");
+  return parts;
+}
+const waLink = (phone, text) => `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+/** Şoförün telefonunda çevrimdışı açılan, yalnızca kendi seferlerini içeren tek dosyalık sayfa. */
+function driverPageHtml(v) {
+  const data = { driver: v.driver, day: new Date().toLocaleDateString("tr-TR"), key: "sp-" + todayIso() + "-" + slug(v.driver),
+    trips: v.trips.map((t) => ({ out: t.out, wp: t.wp.name, shift: t.shift, start: clock(t.start), end: clock(t.arrive), plate: t.plate, wla: t.wp.lat, wln: t.wp.lng,
+      stops: t.stops.map((s, n) => ({ n: s.name, a: s.address, t: clock(t.pick[n]), la: s.lat, ln: s.lng })) })) };
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  const inner = [
+    "var S={};try{S=JSON.parse(localStorage.getItem(D.key)||'{}')}catch(e){}",
+    "function save(){try{localStorage.setItem(D.key,JSON.stringify(S))}catch(e){}}",
+    "function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]})}",
+    "function nav(a,b){return 'https://www.google.com/maps/dir/?api=1&destination='+a+','+b+'&travelmode=driving'}",
+    "function summary(){var L=[D.driver+' · '+D.day+' gün sonu özeti'];D.trips.forEach(function(t,i){var d=0,m=[];t.stops.forEach(function(s,j){if(S[i+'.'+j])d++;else m.push(s.n)});L.push((i+1)+'. sefer ('+(t.out?'çıkış':'giriş')+' '+t.shift+'): '+d+'/'+t.stops.length+(m.length?' · işaretlenmeyen: '+m.join(', '):''))});return L.join('\\n')}",
+    "function draw(){var h='<h1>'+esc(D.driver)+'</h1><p class=\"m\">'+D.day+' · '+D.trips.length+' sefer. İşaretlerin bu telefonda saklanır, internet gerekmez.</p>',tot=0,dn=0;",
+    "D.trips.forEach(function(t,i){h+='<section><h2>'+(i+1)+'. sefer · '+(t.out?'Çıkış':'Giriş')+' '+esc(t.shift)+' · '+esc(t.wp)+'</h2><p class=\"m\">'+t.start+' → '+t.end+' · '+esc(t.plate)+'</p>';",
+    "t.stops.forEach(function(s,j){var k=i+'.'+j;tot++;if(S[k])dn++;h+='<label class=\"r'+(S[k]?' d':'')+'\"><input type=\"checkbox\" data-k=\"'+k+'\"'+(S[k]?' checked':'')+'><span><b>'+s.t+'</b> '+esc(s.n)+'<br><small>'+esc(s.a)+'</small></span><a href=\"'+nav(s.la,s.ln)+'\" target=\"_blank\" rel=\"noopener\">Yol</a></label>'});",
+    "h+='<a class=\"b\" href=\"'+nav(t.wla,t.wln)+'\" target=\"_blank\" rel=\"noopener\">Firmaya navigasyon</a></section>'});",
+    "h+='<p class=\"m\">'+dn+' / '+tot+' işaretlendi</p><button id=\"cp\">Gün sonu özetini kopyala</button> <span id=\"cm\" class=\"m\"></span>';",
+    "document.getElementById('app').innerHTML=h;",
+    "Array.prototype.forEach.call(document.querySelectorAll('input[data-k]'),function(c){c.onchange=function(){S[c.getAttribute('data-k')]=c.checked;save();draw()}});",
+    "document.getElementById('cp').onclick=function(){var t=summary(),m=document.getElementById('cm');try{navigator.clipboard.writeText(t).then(function(){m.textContent='Kopyalandı, WhatsApp’a yapıştır.'},function(){m.textContent=t})}catch(e){m.textContent=t}}}",
+    "draw();",
+  ].join("\n");
+  const css = "body{font:16px/1.4 system-ui,sans-serif;margin:0;padding:16px;max-width:640px;margin:0 auto;background:#f6f7f8;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 4px}.m{color:#555;font-size:13px;margin:0 0 8px}section{background:#fff;border:1px solid #d8dde2;border-radius:12px;padding:12px;margin:12px 0}.r{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eceff1}.r.d{opacity:.55}.r input{width:24px;height:24px}.r a,.b{color:#fff;background:#14532d;border-radius:8px;padding:8px 12px;text-decoration:none;font-size:14px}.b{display:block;text-align:center;margin-top:8px}button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid #14532d;background:#fff}small{color:#555}";
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sefer · ${esc(v.driver)}</title><style>${css}</style></head><body><div id="app"></div><script>var D=${json};\n${inner}<\/script></body></html>`;
+}
+
+/* ---- Çalışma dosyası: tüm durumu tek dosyaya kaydet / aç ---- */
+const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "yol-v1", "yol-ayar"];
+function workFile() {
+  const data = {};
+  WORK_KEYS.forEach((k) => { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} });
+  return JSON.stringify({ app: "servis-paneli", v: 1, savedAt: new Date().toISOString(), data });
+}
+function loadWorkFile(text) {
+  let o; try { o = JSON.parse(text); } catch (e) { throw new Error("Dosya okunamadı. Panelin kaydettiği bir çalışma dosyası seç."); }
+  if (!o || o.app !== "servis-paneli" || typeof o.data !== "object") throw new Error("Bu bir çalışma dosyası değil.");
+  Object.keys(o.data).filter((k) => WORK_KEYS.includes(k) && typeof o.data[k] === "string").forEach((k) => { try { localStorage.setItem(k, o.data[k]); } catch (e) {} });
+  if (typeof location !== "undefined" && location.reload) location.reload();
+}
+
+function pageHazirla() {
+  const u = hz.up, d = hz.diff, o = hz.opts, ok = u && u.rows ? u.rows.filter((r) => !r.err) : [], bad = u && u.rows ? u.rows.filter((r) => r.err) : [];
+  const vs = vehicles, wopts = `<option value="">Seçiniz</option>` + WP.map((w, i) => `<option value="${i}">${esc(w.name)}</option>`).join("");
+  const li = (a, n = 8) => a.slice(0, n).map((x) => `<li>${x}</li>`).join("") + (a.length > n ? `<li>… ve ${a.length - n} kişi daha</li>` : "");
+  const diffCard = !u ? "" : u.error ? `<div class="card"><p class="msg" style="color:var(--bad)">${esc(u.error)}</p></div>` : `<div class="card" id="hz-diff"><h3>2 · Değişiklikler <small>${ok.length} geçerli satır${bad.length ? ` · ${bad.length} hatalı` : ""}</small></h3>
+      <div class="tiles"><div class="tile"><span>Yeni</span><b>${d.added.length}</b></div><div class="tile"><span>Değişen</span><b>${d.changed.length}</b></div><div class="tile"><span>Dosyada olmayan</span><b>${d.removed.length}</b></div><div class="tile"><span>Aynı</span><b>${d.same}</b></div></div>
+      ${d.added.length ? `<details><summary>Yeni kişiler (${d.added.length})</summary><ul class="assume">${li(d.added.map((r) => `${esc(r.name)} · ${esc(WP[r.wid].name)} · ${r.shift}`))}</ul></details>` : ""}
+      ${d.changed.length ? `<details><summary>Değişenler (${d.changed.length})</summary><ul class="assume">${li(d.changed.map((c) => `<b>${esc(c.w.name)}</b>: ${c.diffs.map((x) => `${x.label}: ${esc(x.from)} → ${esc(x.to)}`).join("; ")}`))}</ul></details>` : ""}
+      ${d.removed.length ? `<details><summary>Dosyada olmayanlar (${d.removed.length})</summary><ul class="assume">${li(d.removed.map((w) => `${esc(w.name)} · ${esc(WP[w.wid] ? WP[w.wid].name : "—")}`))}</ul></details>` : ""}
+      ${bad.length ? `<details open><summary>Hatalı satırlar (${bad.length}) — düzeltilip yeniden yüklenmeli</summary><ul class="assume">${li(bad.map((r) => `Satır ${r.line}: ${esc(r.err)}`))}</ul></details>` : ""}
+      <div class="form" style="margin-top:10px">
+        <label style="flex-direction:row;align-items:center;gap:8px"><input id="hz-add" type="checkbox" ${o.add ? "checked" : ""}> Yeni kişileri ekle (${d.added.length})</label>
+        <label style="flex-direction:row;align-items:center;gap:8px"><input id="hz-upd" type="checkbox" ${o.update ? "checked" : ""}> Değişenleri güncelle (${d.changed.length})</label>
+        <label style="flex-direction:row;align-items:center;gap:8px"><input id="hz-rem" type="checkbox" ${o.remove ? "checked" : ""}> Dosyada olmayanları kaldır (${d.removed.length}) <small>tam liste ise açık bırak</small></label></div>
+      <p class="assume">Yolda olan bir seferdeki kişiler silinmez, “bugün yok” olarak kalır. Yeni ve adresi değişen kişiler için konum aranır (saniyede 1 adres, yaklaşık ${Math.ceil(((o.add ? d.added.length : 0) + (o.update ? d.changed.filter((c) => c.diffs.some((x) => x.f === "address")).length : 0)) * 1.5 / 60) || 1} dk). Sayfadan ayrılma.</p>
+      <div class="row"><button type="button" class="btn primary" id="hz-go" ${hz.busy || (!d.added.length && !d.changed.length && !d.removed.length) ? "disabled" : ""}>Değişiklikleri uygula ve planı yeniden hesapla</button><button type="button" class="btn" id="hz-err" ${bad.length ? "" : "disabled"}>Hatalı satırları indir</button><button type="button" class="btn" id="hz-cancel" ${hz.busy ? "disabled" : ""}>Vazgeç</button><span class="msg" id="hz-say" role="status"></span></div></div>`;
+  const off = W.filter((w) => w.off);
+  const sendRows = vs.map((v) => {
+    const dr = driverRec(v), phone = dr && dr.phone ? dr.phone : "", parts = v.driverMissing ? [] : waParts(v), sent = !!waSent[waKey(v)];
+    const act = !FL ? '<span class="msg">Önce Şoförler ve Araçlar sayfasında kayıt gir</span>' : v.driverMissing ? '<span class="pill bad">Şoför atanmadı</span>' : !phone ? '<span class="pill wait">Telefon yok</span>' :
+      parts.map((p, n) => `<a class="btn sm primary" href="${waLink(phone, p)}" target="_blank" rel="noopener">WhatsApp${parts.length > 1 ? ` ${n + 1}/${parts.length}` : ""}</a>`).join(" ") + ` <button type="button" class="btn sm" data-hz="copy" data-i="${v.idx}">Kopyala</button>`;
+    return `<tr><td>${esc(v.driver)}</td><td>${phone ? maskPhone(phone) : "—"}</td><td class="n">${v.trips.length}</td><td class="n">${clock(v.trips[0].start)}</td><td><div class="row" style="gap:4px">${act}</div></td><td><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hz="sent" data-i="${v.idx}" ${sent ? "checked" : ""}> Gönderildi</label></td><td><button type="button" class="btn sm" data-hz="page" data-i="${v.idx}" ${v.driverMissing ? "disabled" : ""}>Sayfa indir</button></td></tr>`;
+  }).join("");
+  return `${help("hazirla", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Her gün (veya liste değiştikçe) yapılan işi tek yerde toplar: müşterinin gönderdiği Excel'i yükle, neyin değiştiğini gör, onayla, planı hesapla ve şoförlere gönder.",
+      steps: ["Müşterinin Excel dosyasını seç ya da hücreleri kopyalayıp yapıştır. Dosya her seferinde tam liste olmalı; sistem eski listeyle karşılaştırır.", "Yeni, değişen ve dosyada olmayan kişileri gör. Hatalı satır varsa “Hatalı satırları indir”le dosyayı müşteriye geri gönder. İstemediğin değişikliğin kutusunu kaldır, sonra uygula.", "O gün gelmeyenleri Excel'deki “Bugün Yok” sütununa x yazdırarak ya da Personel sayfasından işaretle.", "Planı gör, şoförlere WhatsApp mesajını gönder (her satırda ayrı düğme). Gönderdiğini “Gönderildi” kutusuyla işaretle. Şoför sayfasını indirip ayrıca da yollayabilirsin.", "Çalışmanı “Çalışma dosyasını kaydet”le yedekle."],
+      note: "Excel sütunları: Sicil No (varsa eşleşmeyi kesinleştirir), Ad, Soyad, Adres, Firma, Giriş Saati, Çıkış Saati, Bugün Yok. Sicil yoksa kişiler ad ile eşleşir; aynı adlı iki kişi varsa sicil kullan. Telefon sütunu bu panelde okunmaz. WhatsApp mesajı yalnızca şoförün kendi seferlerindeki yolcu adlarını ve adreslerini içerir; bu, kişisel verinin WhatsApp üzerinden iletilmesi demektir, müşteriyle ve aydınlatma metniyle uyumlu olmalıdır.",
+    })}
+    <h1>Günü hazırla</h1>
+    ${hz.msg ? `<div class="card" role="status"><b>${esc(hz.msg)}</b>${hz.fails.length ? `<ul class="assume">${li(hz.fails.map(esc), 10)}</ul>` : ""}</div>` : ""}
+    <div class="card"><h3>1 · Excel'i yükle <small>tam liste</small></h3>
+      <div class="form"><label>Dosya (.xlsx, .csv)<input id="hz-file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt"></label>
+        <label>Firma sütunu yoksa firma<select id="hz-wid">${wopts}</select></label>
+        <label>Giriş sütunu yoksa saat<input id="hz-shift" type="time" value="08:00"></label></div>
+      <details style="margin-top:8px"><summary>veya Excel'den kopyala-yapıştır</summary><textarea id="hz-paste" style="width:100%;box-sizing:border-box;min-height:90px;margin-top:6px" placeholder="Başlık satırıyla birlikte hücreleri kopyalayıp buraya yapıştır"></textarea><div class="row"><button class="btn" id="hz-read" type="button">Tabloyu oku</button></div></details>
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hz-tpl">Şablonu indir</button><span class="msg" id="hz-msg" role="status"></span></div>
+      <p class="assume">Dosya bu tarayıcıda okunur, sunucuya gönderilmez. Yalnızca adresler konum bulmak için OpenStreetMap arama servisine gider.</p></div>
+    ${diffCard}
+    <div class="card"><h3>3 · Bugün yok <small>${off.length} kişi</small></h3>
+      <p class="assume" style="margin-top:0">${off.length ? esc(off.slice(0, 12).map((w) => w.name).join(", ")) + (off.length > 12 ? " …" : "") : "Plandan çıkarılan kimse yok."} Excel'de “Bugün Yok” sütununa x yaz ya da Personel sayfasında satırdan işaretle.</p>
+      <div class="row"><button type="button" class="btn" data-pg="personel">Personel sayfasına git</button></div></div>
+    <div class="card"><h3>4 · Plan <small>${planLine()}</small></h3>
+      <div class="row"><button type="button" class="btn primary" data-pg="planla">Planı ayarla ve yeniden hesapla</button><button type="button" class="btn" data-pg="araclar" ${vs.length ? "" : "disabled"}>Araçlar ve Rotalar</button><button type="button" class="btn" data-pg="filo">Şoförler ve Araçlar</button></div>
+      ${(vs.fleetIssues || []).length ? `<p class="assume" style="color:var(--bad)">${vs.fleetIssues.length} filo eksiği var: ${esc(vs.fleetIssues[0])}</p>` : ""}</div>
+    <div class="card"><h3>5 · Şoförlere gönder <small>${vs.length} şoför</small></h3>
+      ${vs.length ? `<div class="tablewrap"><table><thead><tr><th>Şoför</th><th>Telefon</th><th class="n">Sefer</th><th class="n">İlk kalkış</th><th>WhatsApp</th><th>Durum</th><th>Sayfa</th></tr></thead><tbody>${sendRows}</tbody></table></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn" id="hz-allpages" ${FL ? "" : "disabled"}>Tüm şoför sayfalarını indir</button><span class="msg" id="hz-smsg" role="status"></span></div>
+      <p class="assume">WhatsApp düğmesi mesajı hazır şekilde WhatsApp'ta açar; göndermek için sen “Gönder”e basarsın. Telefon numarasını Şoförler ve Araçlar sayfasında girersin. “Sayfa indir”, şoförün telefonunda internetsiz açılan, yalnızca kendi seferlerini içeren bir dosyadır (WhatsApp'tan dosya olarak yollarsın).</p>` : '<p class="assume" style="margin-top:0">Plan yok. Önce Excel yükle.</p>'}</div>
+    <div class="card"><h3>6 · Dosyalar</h3>
+      <div class="row"><button type="button" class="btn" id="hz-plancsv" ${vs.length ? "" : "disabled"}>Plan tablosu (CSV)</button><button type="button" class="btn" id="hz-perscsv" ${vs.length ? "" : "disabled"}>Personel servis saatleri (CSV)</button><button type="button" class="btn" id="hz-save">Çalışma dosyasını kaydet</button><label class="btn" style="cursor:pointer">Çalışma dosyasını aç<input id="hz-open" type="file" accept=".json" style="display:none"></label><span class="msg" id="hz-fmsg" role="status"></span></div>
+      <p class="assume">Çalışma dosyası tüm veriyi (personel, plan, şoför ve araç kayıtları) tek dosyada yedekler; başka bilgisayarda “aç” ile devam edilir. İçinde ad ve adres vardır, e-postayla dolaştırma.</p></div>`;
+}
+function afterHazirla() {
+  const g = (id) => document.getElementById(id), on = (id, ev, fn) => { const el = g(id); if (el) el.addEventListener(ev, fn); };
+  const msg = (id, t) => { const el = g(id); if (el) el.textContent = t; };
+  on("hz-file", "change", async (e) => { const f = e.target.files[0]; if (!f) return; msg("hz-msg", "Dosya okunuyor…"); try { setHz(await readFileRows(f), f.name); } catch (err) { msg("hz-msg", err.message); } });
+  on("hz-read", "click", () => { const t = g("hz-paste").value; if (!t.trim()) return msg("hz-msg", "Yapıştırılacak bir şey yok."); setHz(parseDelimited(t), "yapıştırma"); });
+  on("hz-tpl", "click", async () => msg("hz-msg", dlMsg(await downloadText("personel-sablonu.csv", csvOf(templateRows())), "Şablon")));
+  on("hz-go", "click", applyDiff);
+  on("hz-cancel", "click", () => { hz.up = null; hz.diff = null; render(); });
+  on("hz-err", "click", async () => msg("hz-say", dlMsg(await downloadText("hatali-satirlar.csv", errCsv()), "Hata raporu")));
+  [["hz-add", "add"], ["hz-upd", "update"], ["hz-rem", "remove"]].forEach(([id, k]) => on(id, "change", (e) => { hz.opts[k] = e.target.checked; render(); }));
+  on("hz-plancsv", "click", async () => msg("hz-fmsg", dlMsg(await downloadText("servis-plani.csv", planCsv()), "Plan tablosu")));
+  on("hz-perscsv", "click", async () => msg("hz-fmsg", dlMsg(await downloadText("personel-servis-saatleri.csv", personCsv()), "Liste")));
+  on("hz-save", "click", async () => msg("hz-fmsg", dlMsg(await downloadText(`calisma-dosyasi-${todayIso()}.json`, workFile(), "application/json"), "Çalışma dosyası")));
+  on("hz-open", "change", async (e) => { const f = e.target.files[0]; if (!f) return; try { loadWorkFile(await f.text()); } catch (err) { msg("hz-fmsg", err.message); } });
+  on("hz-allpages", "click", async () => { let n = 0; for (const v of vehicles) { if (v.driverMissing) continue; const r = await downloadText(`sefer-${slug(v.driver)}-${todayIso()}.html`, driverPageHtml(v), "text/html"); if (r === "saved") n++; else if (r === "declined") break; } msg("hz-smsg", `${n} şoför sayfası indirildi.`); });
+  document.querySelectorAll("[data-hz]").forEach((b) => {
+    const v = vehicles[Number(b.dataset.i)], a = b.dataset.hz;
+    if (a === "sent") b.onchange = () => { if (b.checked) waSent[waKey(v)] = true; else delete waSent[waKey(v)]; saveWa(); };
+    if (a === "copy") b.onclick = async () => { msg("hz-smsg", (await copyText(waParts(v).join("\n\n———\n\n"))) ? `${v.driver} için mesaj kopyalandı.` : "Kopyalanamadı."); };
+    if (a === "page") b.onclick = async () => msg("hz-smsg", dlMsg(await downloadText(`sefer-${slug(v.driver)}-${todayIso()}.html`, driverPageHtml(v), "text/html"), "Şoför sayfası"));
+  });
+}
+function afterPersonel() {
+  const f = document.getElementById("pform");
+  if (f) f.addEventListener("submit", (e) => { e.preventDefault(); submitPerson(); });
+}
+function pagePersonel() {
+  const wopts = WP.map((w, i) => `<option value="${i}" ${String(i) === pf ? "selected" : ""}>${esc(w.name)}</option>`).join("");
+  return `${help("personel", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Tüm personeli yönetirsin: yeni kişi eklersin, bilgisini düzeltirsin, o gün gelmeyeni plandan çıkarırsın, ayrılanı kaldırırsın. Her değişiklikte plan otomatik yeniden hesaplanır. Liste ayrıca kişinin hangi araçta, saat kaçta alınıp bırakılacağını gösterir.",
+      steps: ["Tek kişi için “Personel ekle”yi aç, bilgileri doldur, “Adresi bul ve ekle”ye bas. Adres haritada aranır ve plana girer.", "Çok kişi için “Günü hazırla” sayfasına git: müşterinin Excel'ini yükle, değişiklikleri gör, onayla.", "Bugün gelmeyen biri için satırdaki “Bugün yok”a bas: plandan çıkar, listede kalır. Geri almak için “Plana al”.", "Kişi kalıcı ayrıldıysa “Kaldır”a iki kez bas. “Düzenle” ile adres, firma veya saat değiştirilir."],
+      note: `Bilgiler bu tarayıcıda saklanır. Çıkış saati yazılmazsa giriş + ${cfg.shiftLenMin / 60} saat sayılır. “Cadde düzeyi” etiketi, adresin kapıya değil caddeye göre bulunduğunu söyler; şoföre vermeden önce doğrula. Gerçek sistemde veriler veritabanında tutulacak.`,
+    })}
+    <h1>Personel</h1>
+    ${pflash ? `<div class="card" role="status" style="margin-bottom:12px"><b>${esc(pflash)}</b>${pfails.length ? `<ul class="assume">${pfails.slice(0, 10).map((x) => `<li>${esc(x)}</li>`).join("")}${pfails.length > 10 ? `<li>… ve ${pfails.length - 10} satır daha</li>` : ""}</ul>` : ""}</div>` : ""}
+    <div class="stack">${personForm()}<div class="card"><div class="row"><b>Birçok kişiyi birden mi güncelleyeceksin?</b><button type="button" class="btn" data-pg="hazirla">Excel ile güncelle (Günü hazırla)</button></div></div></div>
+    <div class="card"><div class="toolbar"><input id="pq" type="search" placeholder="Ad veya adres ara" aria-label="Ad veya adres ara" value="${esc(pq)}">
+        <select id="pf" aria-label="Firma"><option value="all">Tüm firmalar</option>${wopts}</select>
+        <select id="pv" aria-label="Araç"><option value="all">Tüm araçlar</option>${vehicles.map((v) => `<option value="${v.idx}" ${String(v.idx) === pv ? "selected" : ""}>${v.plate} · ${esc(v.driver)}</option>`).join("")}</select></div>
+      <div class="tablewrap"><table><thead><tr><th>Ad Soyad</th><th>Firma</th><th class="n">Giriş</th><th>Alış aracı</th><th class="n">Sıra</th><th class="n">Alış</th><th>Dönüş</th><th>Konum</th><th>İşlem</th></tr></thead><tbody id="ptb"></tbody></table></div><p class="assume" id="pcount"></p></div>`;
+}
+function fillPersonel() {
+  const sm = sharedMap(), q = pq.trim().toLocaleLowerCase("tr-TR"), tr = new Map(tripRows().map((p) => [p.id, p]));
+  const rows = W.filter((w) => (pf === "all" || String(w.wid) === pf) && (pv === "all" || (tr.get(w.id) && String(tr.get(w.id).v.idx) === pv)) && (!q || (w.name + " " + w.address).toLocaleLowerCase("tr-TR").includes(q)))
+    .sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0));
+  const acts = (w) => `<div class="row" style="gap:4px"><button type="button" class="btn sm" data-pa="${w.off ? "on" : "off"}" data-id="${w.id}">${w.off ? "Plana al" : "Bugün yok"}</button><button type="button" class="btn sm" data-pa="edit" data-id="${w.id}">Düzenle</button><button type="button" class="btn sm ${pconf === w.id ? "bad" : ""}" data-pa="del" data-id="${w.id}">${pconf === w.id ? "Silmek için tekrar bas" : "Kaldır"}</button></div>`;
+  document.getElementById("ptb").innerHTML = rows.map((w) => {
+    const p = tr.get(w.id), sh = sm.get(ptKey(w));
+    if (!p) return `<tr style="opacity:.65"><td>${esc(w.name)}<small>${esc(w.address)}</small></td><td>${esc(WP[w.wid] ? WP[w.wid].name : "—")}</td><td class="n">${w.shift}</td><td colspan="5">${w.off ? '<span class="pill wait">Bugün yok · plan dışı</span>' : "Plana girmedi"}</td><td>${acts(w)}</td></tr>`;
+    return `<tr><td>${esc(w.name)}<small>${esc(w.address)}</small></td><td>${esc(WP[p.wid].name)}</td><td class="n">${p.shift}</td><td><span class="sw" style="background:${p.v.color}"></span>${p.v.plate}</td><td class="n">${p.seq}</td><td class="n">${clock(p.when)}</td><td>${p.back ? `<span class="clock" style="text-align:left">${clock(p.back.when)}</span><small>çıkış ${p.back.t.shift} · ${p.back.v.plate}</small>` : "—"}</td><td>${sh > 1 ? `<span class="pill wait">Cadde düzeyi · ${sh} kişi</span>` : `<span class="pill ok">Tekil nokta</span>`}</td><td>${acts(w)}</td></tr>`;
+  }).join("") || `<tr><td colspan="9">Eşleşen personel yok.</td></tr>`;
+  const off = W.filter((w) => w.off).length;
+  document.getElementById("pcount").textContent = `${rows.length} / ${W.length} kişi gösteriliyor${off ? `, ${off} kişi bugün yok` : ""}.`;
+  bindActions();
+}
+
+/* ---- Firmalar ---- */
+function pageFirma() {
+  const e = fedit != null ? WP[fedit] : null;
+  const stat = (i) => { const ws = W.filter((w) => w.wid === i), shifts = [...new Set(ws.map((w) => w.shift))].sort(); return { n: ws.length, off: ws.filter((w) => w.off).length, shifts }; };
+  return `${help("firma", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Servis verdiğin firmaları yönetirsin. Her personel bir firmaya bağlıdır ve sabah o firmaya götürülüp çıkışta oradan eve bırakılır. Konumu doğru olan firma, rotaların bitiş noktasıdır.",
+      steps: ["Yeni firma için adını ve adresini yaz, “Adresi bul ve ekle”ye bas.", "Firmanın adresi değiştiyse “Düzenle” ile güncelle; plan yeniden hesaplanır.", "Personeli kalmayan firma “Kaldır”la silinir (iki kez bas). Personeli olan firma silinemez; önce o personeli başka firmaya taşı veya kaldır."],
+      note: "Firma adı, Excel'deki “Firma” sütunuyla eşleştirilir. Büyük-küçük harf önemli değildir.",
+    })}
+    <h1>Firmalar</h1>
+    ${fflash ? `<div class="card" role="status" style="margin-bottom:12px"><b>${esc(fflash)}</b></div>` : ""}
+    <details class="card fold" id="fadd" ${e ? "open" : ""}><summary>${e ? `Firmayı düzenle · ${esc(e.name)}` : "Firma ekle"}</summary>
+      <form class="form" id="fform" autocomplete="off" style="margin-top:10px">
+        <label>Firma adı<input id="g-name" required value="${esc(e ? e.name : "")}"></label>
+        <label class="wide">Firma adresi<input id="g-addr" required placeholder="Organize sanayi bölgesi, ilçe/il" value="${esc(e ? e.address : "")}"></label>
+        <details class="wide"><summary>Konumu elle gir (adres bulunamazsa)</summary><div class="form" style="margin-top:8px"><label>Enlem<input id="g-lat" inputmode="decimal"></label><label>Boylam<input id="g-lng" inputmode="decimal"></label></div></details>
+        <div class="row wide"><button class="btn primary" type="submit" id="g-ok">${e ? "Kaydet" : "Adresi bul ve ekle"}</button>${e ? '<button class="btn" type="button" data-fa="cancel">Vazgeç</button>' : ""}<span class="msg" id="g-msg" role="status"></span></div>
+      </form></details>
+    <div class="card"><div class="tablewrap"><table><thead><tr><th>Firma</th><th>Adres</th><th class="n">Personel</th><th>Giriş saatleri</th><th>İşlem</th></tr></thead><tbody>
+      ${WP.map((w, i) => { const s = stat(i); return `<tr><td>${esc(w.name)}</td><td>${esc(w.address)}</td><td class="n">${s.n}${s.off ? `<small>${s.off} kişi bugün yok</small>` : ""}</td><td>${s.shifts.join(", ") || "—"}</td><td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-fa="edit" data-id="${i}">Düzenle</button><button type="button" class="btn sm ${pconf === "f" + i ? "bad" : ""}" data-fa="del" data-id="${i}" ${s.n ? "disabled title=\"Önce personeli taşı veya kaldır\"" : ""}>${pconf === "f" + i ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`; }).join("") || `<tr><td colspan="5">Henüz firma yok.</td></tr>`}
+    </tbody></table></div></div>`;
+}
+async function submitFirm() {
+  const g = (id) => document.getElementById(id), msg = g("g-msg"), btn = g("g-ok");
+  const name = g("g-name").value.trim(), addr = g("g-addr").value.trim(), e = fedit != null ? WP[fedit] : null;
+  if (!name || !addr) { msg.textContent = "Ad ve adres gerekli."; return; }
+  if (WP.some((w, i) => i !== fedit && Planner.norm(w.name) === Planner.norm(name))) { msg.textContent = "Bu adla bir firma zaten var."; return; }
+  btn.disabled = true; msg.textContent = "Konum aranıyor…";
+  try {
+    const manual = g("g-lat").value.trim() || g("g-lng").value.trim();
+    const pos = e && !manual && e.address === addr ? { lat: e.lat, lng: e.lng } : await locate(addr, g("g-lat").value, g("g-lng").value);
+    const rec = { name, address: addr, lat: pos.lat, lng: pos.lng };
+    if (e) Object.assign(e, rec); else WP.push(rec);
+    fedit = null; replan(); fflash = `${name} ${e ? "güncellendi" : "eklendi"}. ${planLine()}.`; render();
+  } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+}
+function firmAction(act, i) {
+  if (act === "cancel") { fedit = null; return render(); }
+  if (act === "edit") { fedit = i; pconf = null; render(); focusOn("fadd"); return; }
+  if (act === "del") {
+    if (W.some((w) => w.wid === i)) return;
+    if (pconf !== "f" + i) { pconf = "f" + i; return render(); }
+    const name = WP[i].name; WP.splice(i, 1); W.forEach((w) => { if (w.wid > i) w.wid--; }); pconf = null; fedit = null;
+    replan(); fflash = `${name} kaldırıldı.`; render();
+  }
+}
+function afterFirma() { const f = document.getElementById("fform"); if (f) f.addEventListener("submit", (e) => { e.preventDefault(); submitFirm(); }); }
+
+/* ---- Planlayıcı ---- */
+const PLAN_FIELDS = [
+  ["p-cap", "Araç kapasitesi (kişi)", 2, 60, (c) => c.capacity, (v, c) => { c.capacity = Math.round(v); }],
+  ["p-speed", "Ortalama hız (km/s)", 10, 90, (c) => c.speedKmh, (v, c) => { c.speedKmh = v; }],
+  ["p-road", "Yol çarpanı (kuş uçuşu → yol)", 1, 3, (c) => c.roadFactor, (v, c) => { c.roadFactor = v; }],
+  ["p-dwell", "Alışta bekleme (dk)", 0, 15, (c) => c.dwellMin, (v, c) => { c.dwellMin = v; }],
+  ["p-drop", "Bırakışta süre (dk)", 0, 10, (c) => c.dropMin, (v, c) => { c.dropMin = v; }],
+  ["p-buf", "Girişten kaç dk önce firmada (dk)", 0, 60, (c) => c.bufferMin, (v, c) => { c.bufferMin = v; }],
+  ["p-trip", "En uzun sefer (dk)", 20, 240, (c) => c.maxTripMin, (v, c) => { c.maxTripMin = Math.round(v); }],
+  ["p-len", "Vardiya uzunluğu (sa, çıkış yazılmayanlar)", 1, 16, (c) => c.shiftLenMin / 60, (v, c) => { c.shiftLenMin = Math.round(v * 60); }],
+  ["p-drive", "Günlük direksiyon sınırı (sa)", 1, 16, (c) => c.maxDriveMin / 60, (v, c) => { c.maxDriveMin = Math.round(v * 60); }],
+  ["p-span", "Mesai aralığı sınırı (sa)", 1, 24, (c) => c.maxSpanMin / 60, (v, c) => { c.maxSpanMin = Math.round(v * 60); }],
+  ["p-cont", "Kesintisiz sürüş sınırı (sa)", 0.5, 12, (c) => c.maxContinuousDriveMin / 60, (v, c) => { c.maxContinuousDriveMin = Math.round(v * 60); }],
+  ["p-break", "Mola sayılan bekleme (dk)", 5, 180, (c) => c.breakMin, (v, c) => { c.breakMin = Math.round(v); }],
+];
+function applyPlanForm() {
+  const next = { ...cfg };
+  for (const [id, label, lo, hi, , set] of PLAN_FIELDS) {
+    const v = Number(String(document.getElementById(id).value).replace(",", "."));
+    if (!Number.isFinite(v) || v < lo || v > hi) { planflash = `“${label}” ${lo} ile ${hi} arasında olmalı.`; return render(); }
+    set(v, next);
+  }
+  next.includeReturn = document.getElementById("p-ret").checked; next.enforceLimits = document.getElementById("p-lim").checked;
+  cfg = next; applyCfg(); capacity = cfg.capacity;
+  replan(); planflash = `Plan yeniden hesaplandı: ${planLine()}.`; render();
+}
+function pagePlanla() {
+  const vs = vehicles, trips = vs.flatMap((v) => v.trips), off = W.filter((w) => w.off), over = vs.filter((v) => v.duty.over).length;
+  const fld = ([id, label, , , get]) => `<label>${label}<input id="${id}" type="number" inputmode="decimal" step="any" value="${Math.round(get(cfg) * 100) / 100}"></label>`;
+  return `${help("planla", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Günün servis planını kuran yer. Personelin firması, giriş ve çıkış saatleri ile araç kapasitesine göre kaç şoför ve araç gerektiğini, kimin hangi araçla kaçta alınacağını hesaplar. Ayarları değiştirip “ya şöyle olsaydı?” diye denersin.",
+      steps: ["Üstteki özet kutularından planın durumuna bak: şoför, en yoğun an araç sayısı, sefer, uzun sefer, süre kuralı.", "Kapasite, hız, bekleme süresi gibi ayarları değiştir ve “Planı yeniden hesapla”ya bas. Eski ayarlara dönmek için “Varsayılana dön”.", "O gün gelmeyenleri Personel sayfasından “Bugün yok” yap; aşağıdaki listede görünür ve buradan geri alınır.", "Planı beğenince “Plan tablosunu indir” ile Excel'de açılan dosyayı al ya da Araçlar ve Rotalar sayfasında incele."],
+      note: "Hesabı sunucudaki planlayıcının aynı kodu yapar. Şoför süre kuralları (günlük 9 saat direksiyon, 12 saat mesai aralığı, 4,5 saat sürüş sonrası 45 dk mola) AETR/AB'ye benzer bir varsayımdır; geçerli mevzuatla doğrulanmalıdır. Yol verisi “Gerçek yol süresi” kartından çekilmedikçe süreler kuş uçuşu × yol çarpanı ile tahmindir.",
+    })}
+    <h1>Planlayıcı</h1>
+    ${planflash ? `<div class="card" role="status" style="margin-bottom:12px"><b>${esc(planflash)}</b></div>` : ""}
+    <div class="tiles">
+      <div class="tile"><span>Aktif personel</span><b>${activeW().length}</b><small>${off.length ? `${off.length} kişi bugün yok` : `${WP.length} firmada`}</small></div>
+      <div class="tile"><span>Gerekli şoför</span><b>${vs.length}</b><small>süre kurallarına uygun</small></div>
+      <div class="tile"><span>Araç (en yoğun an)</span><b>${vs.length ? peakVehicles(vs) : 0}</b><small>${cfg.capacity} kişilik</small></div>
+      <div class="tile"><span>Sefer</span><b>${trips.length}</b><small>${trips.filter((t) => !t.out).length} giriş · ${trips.filter((t) => t.out).length} çıkış</small></div>
+      <div class="tile"><span>Uyarı</span><b>${trips.filter((t) => t.long).length + over}</b><small>${trips.filter((t) => t.long).length} uzun sefer · ${over} süre aşımı</small></div>
+    </div>
+    <div class="card"><h3>Plan ayarları <small>değiştir, sonra hesapla</small></h3>
+      <form class="form" id="planform" autocomplete="off">${PLAN_FIELDS.map(fld).join("")}
+        <label style="flex-direction:row;align-items:center;gap:8px"><input id="p-ret" type="checkbox" ${cfg.includeReturn ? "checked" : ""}> Çıkış (dönüş) seferlerini de planla</label>
+        <label style="flex-direction:row;align-items:center;gap:8px"><input id="p-lim" type="checkbox" ${cfg.enforceLimits ? "checked" : ""}> Şoför süre kurallarını uygula</label>
+        <div class="row wide"><button class="btn primary" type="submit">Planı yeniden hesapla</button><button class="btn" type="button" id="p-reset">Varsayılana dön</button></div>
+      </form>
+      <p class="assume">Yeniden hesaplamada, aynı kalan seferlerin şoför ekranındaki ilerlemesi korunur; değişen seferler baştan başlar.</p></div>
+    ${routeCard()}
+    <div class="card"><h3>Bugün yok <small>${off.length} kişi</small></h3>
+      ${off.length ? `<ul class="msglist">${off.map((w) => `<li><div><b>${esc(w.name)} <span>· ${esc(WP[w.wid] ? WP[w.wid].name : "—")} · giriş ${w.shift}</span></b></div><button type="button" class="btn sm" data-pa="on" data-id="${w.id}">Plana al</button></li>`).join("")}</ul>` : '<p class="assume" style="margin-top:0">Plandan çıkarılan kimse yok. Gelmeyen biri için Personel sayfasında satırdaki “Bugün yok”a bas.</p>'}
+      <div class="row" style="margin-top:8px"><button type="button" class="btn" data-pg="personel">Personel sayfasına git</button></div></div>
+    <div class="card"><h3>Planı al <small>${trips.reduce((a, t) => a + t.stops.length, 0)} satır</small></h3>
+      <div class="row"><button type="button" class="btn primary" id="p-dl" ${vs.length ? "" : "disabled"}>Plan tablosunu indir (CSV)</button><button type="button" class="btn" id="p-copy" ${vs.length ? "" : "disabled"}>Tabloyu kopyala</button><button type="button" class="btn" data-pg="araclar" ${vs.length ? "" : "disabled"}>Araçlar ve Rotalar</button><span class="msg" id="p-msg" role="status"></span></div>
+      <p class="assume">CSV, Excel'de doğrudan açılır (noktalı virgülle ayrılmış, Türkçe karakterli). İndirme bu sayfada engellenirse “Tabloyu kopyala” ile Excel'e yapıştır.</p></div>`;
+}
+function afterPlanla() {
+  afterRoutes();
+  const g = (id) => document.getElementById(id);
+  g("planform").addEventListener("submit", (e) => { e.preventDefault(); applyPlanForm(); });
+  g("p-reset").onclick = () => { cfg = { ...Planner.DEFAULT_CONFIG }; applyCfg(); capacity = cfg.capacity; replan(); planflash = `Varsayılan ayarlara dönüldü: ${planLine()}.`; render(); };
+  g("p-dl").onclick = async () => { g("p-msg").textContent = dlMsg(await downloadText("servis-plani.csv", planCsv()), "Plan tablosu"); };
+  g("p-copy").onclick = async () => { g("p-msg").textContent = (await copyText(planCsv().replace(/^﻿/, "").split("\r\n").map((r) => r.replace(/";"/g, "\t").replace(/^"|"$/g, "").replace(/""/g, '"')).join("\n"))) ? "Kopyalandı. Excel'e yapıştır." : "Kopyalanamadı."; };
+}
+function pageNoPlan() {
+  const label = PAGES.find((p) => p[0] === page)[1];
+  return `<h1>${label}</h1><div class="card"><h3>Henüz plan yok</h3><p>Planlanacak aktif personel yok. Personel ekle ya da Excel'den yükle; plan kendiliğinden hesaplanır.</p>
+    <div class="row"><button type="button" class="btn primary" data-pg="personel" data-focus="padd">Personel ekle</button><button type="button" class="btn" data-pg="hazirla">Excel yükle</button><button type="button" class="btn" data-pg="firma">Firmalar</button></div></div>`;
+}
+
+/* ---- Ortak: tıklama bağlama ve gezinme ---- */
+function focusOn(id) { const el = document.getElementById(id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; try { el.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }
+function goPage(p, focus) { page = p; flash = ""; render(); if (focus) focusOn(focus); else window.scrollTo(0, 0); }
+function bindActions() {
+  document.querySelectorAll("[data-pa]").forEach((b) => b.onclick = () => personAction(b.dataset.pa, Number(b.dataset.id)));
+  document.querySelectorAll("[data-fa]").forEach((b) => b.onclick = () => firmAction(b.dataset.fa, Number(b.dataset.id)));
+  document.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => goPage(b.dataset.pg, b.dataset.focus));
+}
+
+function currentTrip(v) { const k = v.trips.findIndex((t) => !t.done); return k < 0 ? null : { t: v.trips[k], k }; }
+function cardText(v) {
+  const L = [`SEFER KARTI · ${v.driver} · ${v.plate} (${v.model})`, `Gün: ${new Date().toLocaleDateString("tr-TR")} · ${v.trips.length} sefer · ilk kalkış ${clock(v.trips[0].start)}`, "Yönetici telefonu: ____________________", ""];
+  v.trips.forEach((t, k) => {
+    L.push(`${k + 1}. SEFER · ${t.out ? "ÇIKIŞ" : "GİRİŞ"} ${t.shift} · ${t.wp.name} · kalkış ${clock(t.start)}, ${t.out ? "son bırakış" : "firmaya varış"} ${clock(t.arrive)}`);
+    t.stops.forEach((s, n) => L.push(`   ${n + 1}) ${clock(t.pick[n])}  ${s.name} — ${s.address}`));
+    if (v.dh[k]) L.push(`   → sonraki sefere geçiş: ${fmtMin(v.dh[k].min)}, ${v.dh[k].km.toFixed(1)} km`);
+    L.push("");
+  });
+  L.push("Bu kâğıt kişisel adres içerir. Gün sonunda imha et.");
+  return L.join("\n");
+}
+function pageSofor() {
+  const v = vehicles[sel], ct = currentTrip(v), [sc, sl] = status(v), g = groups[sel];
+  const online = typeof navigator === "undefined" || navigator.onLine !== false;
+  const doneTrips = v.trips.filter((t) => t.done).length;
+  const insT = v.trips.filter((t) => !t.out), outsT = v.trips.filter((t) => t.out);
+  const picked = insT.flatMap((t) => t.ds).filter((x) => x === "picked").length, missed = insT.flatMap((t) => t.ds).filter((x) => x === "missed").length;
+  const dropped = outsT.flatMap((t) => t.ds).filter((x) => x === "picked").length, left = v.trips.flatMap((t) => t.ds).filter((x) => x === "todo").length;
+  const nob = outsT.flatMap((t) => t.ds).filter((x) => x === "missed").length;
+  let body = "";
+  if (!ct) {
+    body = `<div class="next"><small>Günün işi bitti</small><h2>Tüm seferler tamamlandı</h2><p>${picked} yolcu alındı, ${missed} yolcu gelmedi, ${dropped} yolcu eve bırakıldı${nob ? `, ${nob} yolcu dönüşte binmedi` : ""}.</p><div class="btns"><button type="button" class="big full" data-act="resetday">Günü baştan başlat</button></div></div>`;
+  } else {
+    const { t, k } = ct, st = t.ds, out = t.out, cur = st.indexOf("todo"), s = cur >= 0 ? t.stops[cur] : null;
+    const fresh = st.every((x) => x === "todo") && !t.boarded, first = out ? t.wp : t.stops[0];
+    const link = k > 0 && fresh ? (() => {
+      const d = v.dh[k - 1], prev = v.trips[k - 1], from = prev.out ? prev.stops[prev.stops.length - 1].name : prev.wp.name;
+      return `<div class="link-card ${d.slack < 0 ? "bad" : ""}"><b>Sonraki sefere geçiş</b><br>${esc(from)} → ${esc(out ? t.wp.name + " (çıkış seferi)" : t.wp.name + " seferinin ilk durağı")}: yaklaşık ${fmtMin(d.min)}, ${d.km.toFixed(1)} km.<br>${out ? "Kalkış" : "İlk alış"} ${clock(t.start)}, yetişme payı ${d.slack >= 0 ? "+" : ""}${Math.round(d.slack)} dk${d.slack < 0 ? ". Yetişemeyebilirsin, yöneticiye haber ver." : "."}<a class="big primary" style="margin-top:8px" href="${navUrl(first)}" target="_blank" rel="noopener">${out ? "Firmaya" : "İlk durağa"} navigasyonu aç</a></div>`;
+    })() : "";
+    if (out && !t.boarded) {
+      const nobin = t.ds.filter((x) => x === "missed").length, allNo = nobin === t.stops.length;
+      body = `${link}<div class="next"><small>Dönüş seferi · çıkış ${t.shift} · kalkış ${clock(t.start)}</small><h2>${esc(t.wp.name)}</h2><p>${t.stops.length} yolcu firmadan binecek. Binmeyen varsa adının yanındaki “Binmedi”ye bas, sonra yola çık.</p>
+        <ul class="queue">${t.stops.map((p, i) => `<li data-state="${t.ds[i] === "missed" ? "missed" : "todo"}"><span class="seq">${i + 1}</span><span class="nm">${esc(p.name)}</span><button type="button" class="btn sm ${t.ds[i] === "missed" ? "" : "bad"}" data-act="nobin" data-i="${i}">${t.ds[i] === "missed" ? "Bindi (geri al)" : "Binmedi"}</button></li>`).join("")}</ul>
+        <div class="btns"><button type="button" class="big primary full" data-act="board">${allNo ? "Kimse binmedi, seferi kapat" : nobin ? `${nobin} kişi binmedi, yola çık` : "Yolcular bindi, yola çık"}</button></div></div>`;
+    } else if (s && out) {
+      body = `${link}<div class="next"><small>Bırakılacak yolcu · ${cur + 1}/${t.stops.length} · tahmini ${clock(t.pick[cur])}</small><h2>${esc(s.name)}</h2><p>${esc(s.address)}</p>
+        <a class="big primary full" href="${navUrl(s)}" target="_blank" rel="noopener">Navigasyonu aç</a>
+        <div class="btns"><button type="button" class="big ok full" data-act="picked">Bıraktım</button></div></div>`;
+    } else if (s) {
+      const started = waits[s.id], left_ms = started ? WAIT_MS - (Date.now() - started) : null, canMiss = started && left_ms <= 0;
+      body = `${link}<div class="next"><small>Sıradaki yolcu · ${cur + 1}/${t.stops.length} · ${clock(t.pick[cur])}</small><h2>${esc(s.name)}</h2><p>${esc(s.address)}</p>
+        <a class="big primary full" href="${navUrl(s)}" target="_blank" rel="noopener">Navigasyonu aç</a>
+        ${started ? `<div class="waitbox"><span id="wait">${mmss(left_ms)}</span><small>${canMiss ? "Bekleme süresi doldu. Yolcu gelmediyse işaretleyebilirsin." : `Yolcuyu ${DWELL_MIN} dakika bekle`}</small></div>` : `<div class="btns"><button type="button" class="big full" data-act="arrive">Kapıdayım, beklemeye başla</button></div>`}
+        <div class="btns"><button type="button" class="big ok" data-act="picked">Aldım</button><button type="button" class="big bad" data-act="missed" ${canMiss ? "" : "disabled"}>Gelmedi</button></div>
+        ${!started ? `<small>“Gelmedi” için önce ${DWELL_MIN} dakika beklemen gerekir.</small>` : ""}</div>`;
+    } else {
+      body = `${link}<div class="next"><small>Sefer yolcuları tamamlandı</small><h2>${esc(t.wp.name)}</h2><p>Firmaya git ve vardığında bildir.</p>
+        <a class="big primary full" href="${navUrl(t.wp)}" target="_blank" rel="noopener">Firmaya navigasyonu aç</a>
+        <div class="btns"><button type="button" class="big ok full" data-act="atfirm">Firmaya vardım</button></div></div>`;
+    }
+    const lbl = out ? "Bırakıldı" : "Alındı";
+    if (!(out && !t.boarded)) body += `<ul class="queue">${t.stops.map((p, i) => { const state = st[i] !== "todo" ? st[i] : i === cur && (!out || t.boarded) ? "current" : "todo";
+      return `<li data-state="${state}"><span class="seq">${i + 1}</span><span class="nm">${esc(p.name)}</span>${st[i] === "picked" ? `<span class="pill ok">${lbl}</span>` : st[i] === "missed" ? `<span class="pill bad">${out ? "Binmedi" : "Gelmedi"}</span>` : state === "current" ? '<span class="pill wait">Sırada</span>' : `<span class="clock" style="color:var(--muted)">${clock(t.pick[i])}</span>`}</li>`; }).join("")}</ul>`;
+  }
+  return `${help("sofor", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Şoförün telefonunda göreceği günün işidir. Şoför sırayla sefer yapar: sabah yolcuları alıp firmaya götürür, sonra bir sonraki firmanın seferine geçer, çıkış saatinde yolcuları firmadan eve bırakır. İşini hep bu ekrandan takip eder.",
+      steps: ["Üstten bir şoför seç. Ekran onun günün ilk seferiyle açılır.", `Giriş seferinde: “Navigasyonu aç” ile yolcunun konumuna git, kapıya varınca “Kapıdayım”a bas, yolcu binince “Aldım”a bas. Yolcu gelmezse ${DWELL_MIN} dakika sayaç dolana kadar bekle, sonra “Gelmedi” açılır. Yolcular bitince “Firmaya vardım”a bas.`, "Dönüş seferinde: binmeyen yolcunun yanındaki “Binmedi”ye bas (Sorunlar'a kayıt düşer), sonra “Yola çık”a bas, her yolcuyu bıraktıkça “Bıraktım”a bas.", "Sonraki seferin başlangıcı, boş geçiş süresi ve yetişme payıyla otomatik açılır. Yanlış basarsan “Geri al” son işlemi geri alır."],
+      note: "İşaretlerin ve bekleme sayaçları bu tarayıcıda saklanır, sayfayı yenilesen veya bağlantı kopsa kaybolmaz (geri alma geçmişi yenilemede sıfırlanır). Bağlantı yokken sayfanın üstünde uyarı çıkar. Kâğıt sefer kartı internet olmadan da işi yürütmeni sağlar. “Gelmedi” kayıtları Sorunlar sayfasına düşer. Gerçek kullanımda işaretler yönetici paneline anlık yansıyacak.",
+    })}
+    <h1>Şoför Ekranı</h1>${chips()}
+    <div class="driver"><div class="phone">
+        ${online ? "" : '<div class="offline" role="status"><b>Bağlantı yok.</b> Çalışmaya devam et: işaretlerin bu telefonda saklanıyor. Bağlantı gelince yöneticiye iletilecek (bu panelde gönderim yoktur). Gerekirse kâğıt sefer kartını kullan.</div>'}
+        <header><div><b>${esc(v.driver)}</b><br><small style="color:var(--muted)">${esc(ct ? ct.t.model : v.model)} · ${ct ? ct.t.plate : v.plate}</small></div><span class="pill ${sc}">${sl}</span></header>
+        <div style="display:flex;justify-content:space-between"><small style="color:var(--muted)">Sefer ${Math.min(doneTrips + 1, v.trips.length)} / ${v.trips.length}</small><small style="color:var(--muted)">${ct ? esc(ct.t.wp.name) + " · " + (ct.t.out ? "çıkış " : "giriş ") + ct.t.shift : "Bitti"}</small></div>
+        <div class="progress"><div style="width:${doneTrips / v.trips.length * 100}%"></div></div>${body}
+        ${g.undo.length ? '<div class="btns"><button type="button" class="big full" data-act="undo">Geri al (son işlem)</button></div>' : ""}
+        <p class="saved">İlerlemen bu cihazda saklanır, sayfa yenilense de kaybolmaz.${outbox.length ? ` Gönderilmeyi bekleyen işlem: ${outbox.length} (bu panelde gönderim yok).` : ""}</p></div>
+      <div class="card"><h3>Kâğıt sefer kartı <small>internet yokken yedek</small></h3>
+        <p class="assume" style="margin-top:0">Günün tüm seferleri, saatleri ve adresleri tek sayfada. Akşamdan şoföre verilir. Telefon çalışmazsa işini bu kâğıttan yürütür.</p>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="cardprint">Yazdır</button><button type="button" class="btn" id="cardcopy">Metin olarak kopyala</button><span class="msg" id="cardmsg"></span></div></div>
+      <div class="card"><h3>Günün zinciri <small>${esc(v.driver)}</small></h3>${chainHtml(v, false)}
+        <div class="sum" style="margin-top:14px"><div><span>Alınan</span><b>${picked}</b></div><div><span>Gelmeyen</span><b>${missed}</b></div><div><span>Bırakılan</span><b>${dropped}</b></div>${nob ? `<div><span>Binmeyen</span><b>${nob}</b></div>` : ""}<div><span>Kalan</span><b>${left}</b></div></div>
+        <p class="assume">Gerçek sistemde bu sayılar yönetici panelinde anlık güncellenir ve gelmeyen yolcu için uyarı üretir.</p></div></div>`;
+}
+function afterSofor() {
+  const v = vehicles[sel], ct = currentTrip(v), cm = document.getElementById("cardmsg");
+  document.getElementById("cardcopy").onclick = async () => { cm.textContent = (await copyText(cardText(v))) ? "Kopyalandı." : "Kopyalanamadı."; };
+  document.getElementById("cardprint").onclick = () => {
+    try {
+      let pc = document.getElementById("printcard");
+      if (!pc) { pc = document.createElement("div"); pc.id = "printcard"; document.body.appendChild(pc); }
+      pc.textContent = cardText(v);
+      document.body.classList.add("printing");
+      window.print();
+    } catch (e) { cm.textContent = "Yazdırılamadı. “Metin olarak kopyala”yı kullan."; }
+    document.body.classList.remove("printing");
+  };
+  if (!ct || ct.t.out) return;
+  const s = ct.t.stops[ct.t.ds.indexOf("todo")];
+  if (s && waits[s.id] && Date.now() - waits[s.id] < WAIT_MS) {
+    timer = setInterval(() => {
+      const left = WAIT_MS - (Date.now() - waits[s.id]), el = document.getElementById("wait");
+      if (left <= 0) { clearInterval(timer); render(); } else if (el) el.textContent = mmss(left);
+    }, 500);
+  }
+}
+function actSofor(a, idx) {
+  const v = vehicles[sel], ct = currentTrip(v), g = groups[sel];
+  const snap = () => ({ trips: g.trips.map((t) => ({ ds: [...t.ds], done: t.done, boarded: t.boarded })), waits: g.trips.flatMap((t) => t.stops.map((s) => [s.id, waits[s.id]])), issueId: null, delIssue: null });
+  if (a === "undo") {
+    const sn = g.undo.pop(); if (!sn) return;
+    g.trips.forEach((t, i) => { if (sn.trips[i]) { t.ds = sn.trips[i].ds; t.done = sn.trips[i].done; t.boarded = sn.trips[i].boarded; } });
+    sn.waits.forEach(([id, w]) => { if (w === undefined) delete waits[id]; else waits[id] = w; });
+    if (sn.issueId) { issues = issues.filter((x) => x.id !== sn.issueId); saveIssues(); }
+    if (sn.delIssue) { issues.unshift(sn.delIssue); saveIssues(); }
+    logOutbox({ a: "undo", v: v.plate });
+    render(); return;
+  }
+  if (a === "nobin") {
+    // Dönüşte yolcu firmadan binmedi (veya yanlışlıkla işaretlendiyse geri alınır)
+    const t = ct && ct.t.out && !ct.t.boarded ? g.trips[ct.k] : null, i = Number(idx);
+    if (!t || !Number.isInteger(i) || i < 0 || i >= t.stops.length) return;
+    const sn = snap(), sid = t.stops[i].id, tag = `${sid}|out|${t.shift}`;
+    if (t.ds[i] === "missed") {
+      t.ds[i] = "todo";
+      const old = issues.find((x) => x.ref === tag);
+      if (old) { issues = issues.filter((x) => x !== old); sn.delIssue = old; saveIssues(); }
+    } else {
+      t.ds[i] = "missed";
+      const id = Date.now() + i;
+      issues.unshift({ id, ref: tag, t: new Date().toLocaleString("tr-TR"), type: "Yolcu binmedi (dönüş)", plate: ct.t.plate, note: `${t.stops[i].name}, ${WP[t.wid].name} çıkış seferinde (${t.shift}) araca binmedi.`, status: "Açık" });
+      sn.issueId = id; saveIssues();
+    }
+    g.undo.push(sn); if (g.undo.length > 20) g.undo.shift();
+    logOutbox({ a: "nobin", v: ct.t.plate, p: sid });
+    render(); return;
+  }
+  if (a === "resetday") {
+    g.trips.forEach((t) => { t.done = false; t.boarded = false; t.ds = t.stops.map(() => "todo"); t.stops.forEach((s) => delete waits[s.id]); });
+    g.undo = [];
+  } else if (ct) {
+    const t = g.trips[ct.k], i = t.ds.indexOf("todo");
+    if (a === "missed") {
+      if (i < 0 || t.kind === "out") return;
+      const w = waits[t.stops[i].id];
+      if (!w || Date.now() - w < WAIT_MS) return; // 2 dk dolmadan işaretlenemez
+    }
+    const sn = snap();
+    if (a === "arrive" && i >= 0) waits[t.stops[i].id] = Date.now();
+    if (a === "board") { t.boarded = true; if (t.ds.every((x) => x !== "todo")) t.done = true; } // kimse binmediyse sefer kapanır
+    if (a === "atfirm") t.done = true;
+    if (a === "picked" && i >= 0) { t.ds[i] = "picked"; if (t.kind === "out" && t.ds.every((x) => x !== "todo")) t.done = true; }
+    if (a === "missed") {
+      t.ds[i] = "missed";
+      const id = Date.now();
+      issues.unshift({ id, t: new Date().toLocaleString("tr-TR"), type: "Yolcu gelmedi", plate: v.plate, note: `${t.stops[i].name}, ${WP[t.wid].name} seferinde ${DWELL_MIN} dk beklendi, gelmedi.`, status: "Açık" });
+      sn.issueId = id; saveIssues();
+    }
+    g.undo.push(sn); if (g.undo.length > 20) g.undo.shift();
+    logOutbox({ a, v: ct.t.plate, p: i >= 0 ? t.stops[i].id : null });
+  }
+  render();
+}
+function pageSimulasyon() {
+  const opts = CAPS.map((cap) => {
+    const vs = buildFrom(fromPlan(cap)), trips = vs.flatMap((v) => v.trips);
+    return { cap, n: vs.length, peak: peakVehicles(vs), trips: trips.length, km: vs.reduce((a, v) => a + v.km, 0), occ: activeW().length / (trips.filter((t) => !t.out).length * cap), longest: Math.max(...trips.map((t) => t.arrive - t.start)), longCount: trips.filter((t) => t.long).length, over: vs.filter((v) => v.duty.over).length };
+  });
+  const best = opts.reduce((a, o) => (o.n < a.n || (o.n === a.n && o.km < a.km) ? o : a));
+  return `${help("simulasyon", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Farklı araç kapasitelerinde günün tamamı için kaç şoföre ve kaç araca ihtiyaç olduğunu, toplam yolu ve en uzun seferi karşılaştırır. Araç kiralama veya satın alma kararından önce “ya şu boyda araç olsaydı?” sorusunu cevaplar.",
+      steps: ["Her satır, günün tüm giriş ve dönüş seferlerinin o kapasitedeki araçlarla, şoför çalışma süresi kuralları gözetilerek yeniden planlanmış hâlidir.", "“Şoför” plana giren şoför sayısı, “Araç (zirve)” en yoğun anda aynı anda yolda olan araç sayısıdır. Şoförler vardiya değiştirirse fiziksel araç sayısı zirve kadar olur.", "Toplam yol, doluluk, en uzun sefer ve uzun sefer sayısını karşılaştır.", "Beğendiğin satırda “Uygula”ya bas: tüm şoförler ve zincirler o düzene geçer."],
+      note: "Uygula, elle yaptığın değişiklikleri ve şoför ekranındaki ilerlemeyi sıfırlar. Mesafeler kuş uçuşu × 1,3 ile tahmin edilir. Şoför süre sınırları: günde en çok 9 saat direksiyon, 12 saat mesai aralığı, 4,5 saat kesintisiz sürüşten sonra en az 45 dakika mola.",
+    })}
+    <h1>Simülasyon</h1>
+    <div class="card"><h3>Kapasiteye göre karşılaştırma <small>${activeW().length} personel · ${WP.length} firma</small></h3><div class="tablewrap"><table>
+      <thead><tr><th>Araç kapasitesi</th><th class="n">Şoför</th><th class="n">Araç (zirve)</th><th class="n">Sefer</th><th class="n">Toplam km</th><th class="n">Doluluk</th><th class="n">En uzun sefer</th><th class="n">Uzun sefer</th><th class="n">Süre kuralı aşan</th><th></th></tr></thead><tbody>
+      ${opts.map((o) => `<tr class="${o.cap === capacity ? "hl" : ""}"><td>${o.cap} kişilik ${o.cap === capacity ? '<span class="pill ok">Şu an</span>' : ""} ${o === best ? '<span class="pill done">En az şoför</span>' : ""}</td><td class="n">${o.n}</td><td class="n">${o.peak}</td><td class="n">${o.trips}</td><td class="n">${o.km.toFixed(0)}</td><td class="n">%${Math.round(o.occ * 100)}</td><td class="n">${fmtMin(o.longest)}</td><td class="n">${o.longCount}</td><td class="n">${o.over}</td><td class="n">${o.cap === capacity ? "" : `<button type="button" class="btn sm" data-apply="${o.cap}">Uygula</button>`}</td></tr>`).join("")}</tbody></table></div>
+      <p class="assume">Daha az araç her zaman daha iyi değildir: büyük araçta en uzun sefer süresi artabilir, bu da personelin yolda geçirdiği zamanı uzatır. “Uzun sefer”, ${MAX_TRIP} dakikayı aşan seferlerdir. “Süre kuralı aşan”, planın kurallara sığdıramadığı şoför sayısıdır (genelde tek bir sefer bile sınırı aşıyorsa).</p></div>`;
+}
+function pageBildirim() {
+  const v = vehicles[sel], t = v.trips[tsel], tpl = t.out ? msgTemplateOut : msgTemplate;
+  return `${help("bildirim", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Her yolcuya gidecek “servisiniz şu saatte kapınızda” (giriş) veya “dönüş servisi şu saatte kalkıyor” (çıkış) mesajını hazırlar. Mesajlar alış, bırakış ve kalkış saatlerinden otomatik doldurulur.",
+      steps: ["Bir araç ve o aracın bir seferini seç, o seferdeki her yolcu için mesaj oluşur. Giriş ve dönüş seferlerinin şablonları ayrıdır.", "Şablonu kendi dilinle değiştir. Alanlar: {ad} {saat} {adres} {firma} {giris} {kalkis} {plaka} {sofor} {arac}. {saat} giriş seferinde alış, dönüş seferinde bırakış saatidir. {giris} seferin giriş veya çıkış saatidir, {kalkis} aracın ilk hareket saatidir.", "“Kopyala” ile tek mesajı, “Tümünü kopyala” ile hepsini al ve istediğin kanaldan gönder."],
+      note: "Gerçek gönderim (SMS veya WhatsApp) henüz bağlı değil, entegrasyon aşamasında eklenecek. Telefon numaraları bu sayfaya taşınmaz.",
+    })}
+    <h1>Bildirimler</h1>${chips()}
+    <div class="chips" role="group" aria-label="Sefer seç">${v.trips.map((x, k) => `<button type="button" class="chip" style="padding:5px 12px" data-trip="${k}" aria-pressed="${k === tsel}"><b>${clock(x.start)}</b> ${esc(x.wp.name)} · ${x.out ? "çıkış" : "giriş"} ${x.shift}</button>`).join("")}</div>
+    <div class="card"><div class="field"><label>Mesaj şablonu (${t.out ? "dönüş seferi" : "giriş seferi"})<textarea id="tpl">${esc(tpl)}</textarea></label></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn primary" id="copyall">Tümünü kopyala</button><span class="msg" id="cmsg"></span></div></div>
+    <div class="card"><h3>${esc(v.driver)} · ${esc(t.wp.name)} <small>${t.stops.length} mesaj</small></h3><ul class="msglist">
+      ${t.stops.map((s, n) => `<li><div><b>${esc(s.name)} <span>· ${clock(t.pick[n])}</span></b><div class="bubble" data-m="${n}"></div></div><button type="button" class="btn sm" data-copy="${n}">Kopyala</button></li>`).join("")}</ul></div>`;
+}
+function afterBildirim() {
+  const v = vehicles[sel], t = v.trips[tsel], cm = document.getElementById("cmsg");
+  const make = (s, n) => (t.out ? msgTemplateOut : msgTemplate).replaceAll("{ad}", s.name.split(" ")[0]).replaceAll("{saat}", clock(t.pick[n])).replaceAll("{adres}", s.address.split(",")[0]).replaceAll("{firma}", t.wp.name).replaceAll("{giris}", t.shift).replaceAll("{kalkis}", clock(t.start)).replaceAll("{plaka}", t.plate).replaceAll("{sofor}", v.driver).replaceAll("{arac}", v.model);
+  const fill = () => document.querySelectorAll("[data-m]").forEach((el) => { const n = Number(el.dataset.m); el.textContent = make(t.stops[n], n); });
+  const msgs = () => [...document.querySelectorAll("[data-m]")].map((e) => e.textContent);
+  fill();
+  document.getElementById("tpl").addEventListener("input", (e) => { if (t.out) msgTemplateOut = e.target.value; else msgTemplate = e.target.value; fill(); });
+  document.getElementById("copyall").onclick = async () => { cm.textContent = (await copyText(msgs().join("\n\n"))) ? "Tüm mesajlar kopyalandı." : "Kopyalanamadı. Metni seçip elle kopyala."; };
+  document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => { const ok = await copyText(msgs()[Number(b.dataset.copy)]); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); });
+}
+function pageMaliyet() {
+  return `${help("maliyet", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Servisin aylık yakıt, şoför ve araç maliyetini hesaplar. Giriş seferleri, dönüş seferleri ve aradaki boş geçişlerin hepsi hesaba katılır. Müşteriye sunulacak kişi başı maliyet rakamının temelidir.",
+      steps: ["Yakıt fiyatı, tüketim, çalışma günü, şoför aylık maliyeti ve araç başına aylık sabit gideri kendi bilginle gir.", "Tablo girdi değiştikçe anında güncellenir. Şoför maliyeti plandaki her şoför için, araç sabit gideri ise en yoğun anda yolda olan araç sayısı için sayılır (şoförler vardiya değiştirerek aynı aracı kullanır).", "Alttaki “kişi başı” satırı, servis ücretini belirlerken kullanacağın rakamdır.", "Araç kapasitesini değiştirmek için Simülasyon sayfasını kullan, maliyet yeni düzene göre hesaplanır."],
+      note: "Girdiler örnek varsayımdır, gerçek değil. Yakıt fiyatı ve tüketimi kendi araçlarına göre güncelle. Şoför maliyeti ve araç sabit gideri (amortisman, bakım, sigorta) 0 gelir, kendin doldur. Garajdan ilk durağa ve son seferden garaja gidiş dahil değildir.",
+    })}
+    <h1>Maliyet</h1>
+    <div class="card"><h3>Varsayımlar <small>Örnek değerler, düzenle</small></h3><div class="form">
+      <label>Yakıt fiyatı (TL/litre)<input type="number" id="c-fuel" min="0" step="0.5" value="${cost.fuel}"></label>
+      <label>Tüketim (litre/100 km)<input type="number" id="c-l" min="0" step="0.5" value="${cost.lper100}"></label>
+      <label>Aylık çalışma günü<input type="number" id="c-days" min="1" max="31" value="${cost.days}"></label>
+      <label>Şoför başına aylık maliyet (TL)<input type="number" id="c-driver" min="0" step="1000" value="${cost.driver}"></label>
+      <label>Araç başına aylık sabit gider (TL)<input type="number" id="c-fixed" min="0" step="1000" value="${cost.fixed}"></label></div></div>
+    <div class="card"><h3>Aylık maliyet <small>Tahmini</small></h3><div class="tablewrap"><table id="ctable"></table></div>
+      <p class="assume">Günlük yol = giriş seferleri + dönüş seferleri + seferler arası boş geçişler. Tüm çalışma günlerinde aynı plan uygulanır kabul edilir.</p></div>`;
+}
+function fillMaliyet() {
+  const peak = peakVehicles(vehicles);
+  const rows = vehicles.map((v) => { const km = v.km * cost.days, fuel = km / 100 * cost.lper100 * cost.fuel; return { v, km, fuel, total: fuel + cost.driver }; });
+  const fuelT = rows.reduce((a, r) => a + r.fuel, 0), kmT = rows.reduce((a, r) => a + r.km, 0), driverT = cost.driver * rows.length, fixedT = cost.fixed * peak, grand = fuelT + driverT + fixedT;
+  document.getElementById("ctable").innerHTML = `<thead><tr><th>Şoför / araç</th><th class="n">Sefer</th><th class="n">Direksiyon (gün)</th><th class="n">Aylık km</th><th class="n">Yakıt</th><th class="n">Şoför</th><th class="n">Toplam</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td><span class="sw" style="background:${r.v.color}"></span>${r.v.plate}</td><td class="n">${r.v.trips.length}</td><td class="n">${fmtMin(r.v.duty.drive)}</td><td class="n">${Math.round(r.km).toLocaleString("tr-TR")}</td><td class="n">${tl(r.fuel)}</td><td class="n">${tl(cost.driver)}</td><td class="n">${tl(r.total)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Şoför ve yakıt toplamı</td><td class="n">${vehicles.reduce((a, v) => a + v.trips.length, 0)}</td><td class="n"></td><td class="n">${Math.round(kmT).toLocaleString("tr-TR")}</td><td class="n">${tl(fuelT)}</td><td class="n">${tl(driverT)}</td><td class="n">${tl(fuelT + driverT)}</td></tr>
+    <tr><td colspan="6">Araç sabit gideri (${peak} araç × ${tl(cost.fixed)})</td><td class="n">${tl(fixedT)}</td></tr>
+    <tr><td colspan="6">Genel toplam</td><td class="n">${tl(grand)}</td></tr>
+    <tr><td colspan="6">Kişi başı aylık maliyet (${activeW().length} kişi)</td><td class="n">${tl(grand / (activeW().length || 1))}</td></tr></tfoot>`;
+}
+function pageSorun() {
+  const open = issues.filter((x) => x.status === "Açık").length, byType = {}, byCar = {};
+  issues.forEach((x) => { byType[x.type] = (byType[x.type] || 0) + 1; byCar[x.plate] = (byCar[x.plate] || 0) + 1; });
+  return `${help("sorun", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Servis sırasında yaşanan aksaklıkları (gelmeyen yolcu, yanlış adres, geç kalma, arıza) kayıt altına alır. Hangi araçta ve hangi türde sorun çoğaldığını gösterir.",
+      steps: ["Şoför ekranında “Gelmedi” işaretlenince kayıt kendiliğinden eklenir.", "Başka bir sorunu “Yeni kayıt” formundan elle ekle.", "Sorun çözülünce satırdaki “Çözüldü” düğmesine bas.", "“Özeti kopyala” ile haftalık rapor metnini al."],
+      note: "Kayıtlar şimdilik bu tarayıcıda saklanır, başka cihazda görünmez. Veritabanı bağlanınca tüm yöneticiler aynı kayıtları görecek.",
+    })}
+    <h1>Sorunlar</h1>
+    <div class="tiles"><div class="tile"><span>Toplam kayıt</span><b>${issues.length}</b></div><div class="tile"><span>Açık</span><b>${open}</b></div><div class="tile"><span>Çözülen</span><b>${issues.length - open}</b></div></div>
+    <div class="card"><h3>Yeni kayıt</h3><div class="form">
+      <label>Tür<select id="i-type">${ISSUE_TYPES.map((x) => `<option>${x}</option>`).join("")}</select></label>
+      <label>Araç<select id="i-car">${vehicles.map((v) => `<option>${v.plate}</option>`).join("")}</select></label>
+      <label class="wide">Not<textarea id="i-note" placeholder="Ne oldu? Hangi firma, durak veya yolcu?"></textarea></label>
+      <div class="row"><button type="button" class="btn primary" id="i-add">Kaydet</button></div></div></div>
+    <div class="card"><h3>Kayıtlar <small><button type="button" class="btn sm" id="i-copy">Özeti kopyala</button></small></h3>
+      ${issues.length ? `<div class="tablewrap"><table><thead><tr><th>Zaman</th><th>Tür</th><th>Araç</th><th>Not</th><th>Durum</th></tr></thead><tbody>
+      ${issues.map((x) => `<tr><td class="n">${esc(x.t)}</td><td>${esc(x.type)}</td><td>${esc(x.plate)}</td><td>${esc(x.note || "—")}</td><td>${x.status === "Açık" ? `<button type="button" class="btn sm bad" data-solve="${x.id}">Çözüldü</button>` : '<span class="pill ok">Çözüldü</span>'}</td></tr>`).join("")}</tbody></table></div>`
+      : '<p class="msg">Henüz kayıt yok. Şoför ekranında “Gelmedi”yi işaretlediğinde veya yukarıdan elle eklediğinde burada görünür.</p>'}
+      ${issues.length ? `<p class="assume">Türe göre: ${Object.entries(byType).map(([k, n]) => `${k} ${n}`).join(", ")}. Araca göre: ${Object.entries(byCar).map(([k, n]) => `${k} ${n}`).join(", ")}.</p>` : ""}</div>`;
+}
+function afterSorun() {
+  document.getElementById("i-add").onclick = () => {
+    issues.unshift({ id: Date.now(), t: new Date().toLocaleString("tr-TR"), type: document.getElementById("i-type").value, plate: document.getElementById("i-car").value, note: document.getElementById("i-note").value.trim(), status: "Açık" });
+    saveIssues(); render();
+  };
+  document.querySelectorAll("[data-solve]").forEach((b) => b.onclick = () => { const x = issues.find((i) => String(i.id) === b.dataset.solve); if (x) x.status = "Çözüldü"; saveIssues(); render(); });
+  const cp = document.getElementById("i-copy");
+  cp.onclick = async () => {
+    const t = {}, c = {}; issues.forEach((x) => { t[x.type] = (t[x.type] || 0) + 1; c[x.plate] = (c[x.plate] || 0) + 1; });
+    const text = `Sorun özeti: toplam ${issues.length}, açık ${issues.filter((x) => x.status === "Açık").length}.\nTüre göre: ${Object.entries(t).map(([k, n]) => `${k} ${n}`).join(", ") || "-"}\nAraca göre: ${Object.entries(c).map(([k, n]) => `${k} ${n}`).join(", ") || "-"}`;
+    cp.textContent = (await copyText(text)) ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { cp.textContent = "Özeti kopyala"; }, 1500);
+  };
+}
+
+function pageBos() {
+  const t = TENANTS.find((x) => x.id === tenant);
+  return `<h1>${esc(t.name)}</h1>
+    <div class="card empty"><h2>Bu hesapta henüz personel yok</h2>
+      <p>Her hesabın personeli, firmaları, araçları ve seferleri ayrı tutulur. “${esc(TENANTS[0].name)}” hesabının verisi burada görünmez ve buradaki veri ona karışmaz.</p>
+      <p style="margin-top:10px">Başlamak için önce firmaları ekle, sonra personel Excel listesini yükle (Ad, Soyad, Adres, Telefon, Firma, Giriş Saati). Bu adımlar veritabanı bağlanınca çalışacak.</p></div>
+    ${help("bos", { title: "Hesap seçici nasıl çalışır?", purpose: "Birden fazla müşteri hesabını aynı panelden, birbirine karışmadan yönetmeni sağlar. Her hesap yalnızca kendi verisini görür.", steps: ["Soldaki “Hesap” menüsünden hesap seç.", "Sayfaların tamamı seçilen hesabın verisiyle açılır.", "Boş bir hesap için önce firmalar ve personel yüklenir."], note: "Bu önizlemede yalnızca ilk hesabın test verisi var. Diğer ikisi, yeni müşteri eklendiğinde ilk görünümün nasıl olacağını gösterir." })}`;
+}
+
+/* ---------- Çatı ---------- */
+const PAGEFN = { hazirla: pageHazirla, genel: pageGenel, planla: pagePlanla, firma: pageFirma, filo: pageFilo, araclar: pageAraclar, personel: pagePersonel, sofor: pageSofor, simulasyon: pageSimulasyon, bildirim: pageBildirim, maliyet: pageMaliyet, sorun: pageSorun };
+function render() {
+  if (timer) { clearInterval(timer); timer = null; }
+  refresh();
+  saveProgress();
+  const t = TENANTS.find((x) => x.id === tenant);
+  document.getElementById("tenant").innerHTML = TENANTS.map((x) => `<option value="${x.id}" ${x.id === tenant ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+  document.getElementById("nav").innerHTML = PAGES.map(([id, label, grp], i) => `${i === 0 || PAGES[i - 1][2] !== grp ? `<div class="grp">${grp}</div>` : ""}<button type="button" data-page="${id}" ${id === page ? 'aria-current="page"' : ""}>${label}</button>`).join("");
+  document.getElementById("page").innerHTML = !t.data ? pageBos() : NEEDS_PLAN.has(page) && !groups.length ? pageNoPlan() : PAGEFN[page]();
+  document.querySelectorAll("details.help").forEach((d) => d.addEventListener("toggle", () => { try { localStorage.setItem("help-" + d.dataset.help, d.open ? "open" : "closed"); } catch (e) {} }));
+  if (!t.data) return;
+  bindActions();
+  if (page === "planla") afterPlanla();
+  if (page === "firma") afterFirma();
+  if (page === "hazirla") afterHazirla();
+  if (page === "filo") afterFilo();
+  if (page === "personel") afterPersonel();
+  if (NEEDS_PLAN.has(page) && !groups.length) return;
+  if (page === "araclar") afterAraclar();
+  if (page === "bildirim") afterBildirim();
+  if (page === "sorun") afterSorun();
+  if (page === "sofor") afterSofor();
+  if (page === "personel") {
+    fillPersonel();
+    document.getElementById("pq").addEventListener("input", (e) => { pq = e.target.value; fillPersonel(); });
+    document.getElementById("pf").addEventListener("change", (e) => { pf = e.target.value; fillPersonel(); });
+    document.getElementById("pv").addEventListener("change", (e) => { pv = e.target.value; fillPersonel(); });
+  }
+  if (page === "maliyet") {
+    fillMaliyet();
+    [["c-fuel", "fuel"], ["c-l", "lper100"], ["c-days", "days"], ["c-driver", "driver"], ["c-fixed", "fixed"]].forEach(([id, key]) => document.getElementById(id).addEventListener("input", (e) => { cost[key] = Math.max(0, Number(e.target.value) || 0); fillMaliyet(); }));
+  }
+  document.querySelectorAll("[data-sel]").forEach((b) => b.onclick = () => { sel = Number(b.dataset.sel); tsel = 0; flash = ""; render(); });
+  document.querySelectorAll("[data-trip]").forEach((b) => b.onclick = () => { tsel = Number(b.dataset.trip); flash = ""; render(); });
+  document.querySelectorAll("[data-go]").forEach((r) => r.onclick = () => { sel = Number(r.dataset.go); tsel = 0; page = "araclar"; render(); });
+  document.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => actSofor(b.dataset.act, b.dataset.i));
+  document.querySelectorAll("[data-do]").forEach((b) => b.onclick = () => actAraclar(b.dataset.do));
+  document.querySelectorAll("[data-apply]").forEach((b) => b.onclick = () => { capacity = Number(b.dataset.apply); cfg.capacity = capacity; saveData(); groups = fromPlan(capacity); sel = 0; tsel = 0; editMode = false; flash = ""; render(); });
+}
+if (DRIVER_MODE) {
+  page = "sofor";
+  document.getElementById("app").classList.add("driver");
+  try {
+    const m = document.createElement("link"); m.rel = "manifest"; m.href = "manifest.webmanifest"; document.head.appendChild(m);
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+  } catch (e) {}
+}
+["online", "offline"].forEach((ev) => window.addEventListener(ev, () => { if (page === "sofor") render(); }));
+document.getElementById("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-page]"); if (!b) return; page = b.dataset.page; flash = ""; render(); window.scrollTo(0, 0); });
+document.getElementById("tenant").addEventListener("change", (e) => { tenant = e.target.value; render(); });
+render();
+</script>
