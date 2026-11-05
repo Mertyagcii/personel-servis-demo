@@ -519,7 +519,7 @@ try {
   const h = new URLSearchParams((location.hash || "").replace(/^#/, "")), api = h.get("api"), token = h.get("token");
   if (api && token && /^https?:\/\//i.test(api)) { SYNC = { api, token }; localStorage.setItem("sync-v1", JSON.stringify(SYNC)); history.replaceState(null, "", location.pathname + location.search); }
 } catch (e) {}
-let syncStatus = "", evPending = 0, evFlushing = false, evDb = null;
+let syncStatus = "", evPending = 0, evFlushing = false, evDb = null, evSeq = 0;
 const evUid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 const evMemLoad = () => { try { return JSON.parse(localStorage.getItem("evq-v1") || "[]"); } catch (e) { return []; } };
 const evMemSave = (a) => { try { localStorage.setItem("evq-v1", JSON.stringify(a)); } catch (e) {} };
@@ -533,7 +533,8 @@ async function evDel(ids) { await evReady; if (!evDb) { const set = new Set(ids)
 const syncText = () => (!SYNC ? "Sunucu eşitlemesi kapalı (yöneticinin verdiği şoför bağlantısıyla açılır)." : (evPending ? `${evPending} işlem sunucuya gönderilmeyi bekliyor.` : "Tüm işlemler sunucuya iletildi.")) + (syncStatus ? " " + syncStatus : "");
 async function refreshEvq() { try { evPending = (await evAll()).length; } catch (e) {} const el = typeof document !== "undefined" ? document.getElementById("evq") : null; if (el) el.textContent = syncText(); }
 function evEnqueue(rec) {
-  const ev = { id: evUid(), type: rec.a, stopId: rec.p != null ? String(rec.p) : undefined, plate: rec.v, at: new Date().toISOString() };
+  // n: yerel sıra numarası. IndexedDB kayıtları anahtara (rastgele kimliğe) göre döndürür; gönderimi zaman sırasında tutmak için gerekir.
+  const ev = { id: evUid(), n: Date.now() * 1000 + (evSeq = (evSeq + 1) % 1000), type: rec.a, stopId: rec.p != null ? String(rec.p) : undefined, plate: rec.v, at: new Date().toISOString() };
   evAdd(ev).then(() => { refreshEvq(); flushEvents(); }).catch(() => {});
 }
 async function flushEvents() {
@@ -541,7 +542,7 @@ async function flushEvents() {
   evFlushing = true;
   try {
     for (;;) {
-      const batch = (await evAll()).slice(0, 100); if (!batch.length) break;
+      const batch = (await evAll()).sort((a, b) => (a.n || 0) - (b.n || 0) || String(a.at).localeCompare(String(b.at))).slice(0, 100); if (!batch.length) break;
       const r = await fetch(SYNC.api.replace(/\/$/, "") + "/api/driver/events", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + SYNC.token }, body: JSON.stringify({ events: batch.map((e) => ({ id: e.id, type: e.type, stopId: e.stopId, plate: e.plate, at: e.at })) }) });
       if (r.status === 401 || r.status === 404) { syncStatus = "Şoför bağlantısı geçersiz, yöneticiden yenisini iste."; break; }
       if (!r.ok) throw new Error("HTTP " + r.status);
