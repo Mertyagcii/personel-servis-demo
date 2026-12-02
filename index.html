@@ -233,7 +233,7 @@
   <main id="page"></main>
 </div>
 
-<script>"use strict";var Planner=(()=>{var $=Object.defineProperty;var U=Object.getOwnPropertyDescriptor;var j=Object.getOwnPropertyNames;var q=Object.prototype.hasOwnProperty;var G=(e,n)=>{for(var i in n)$(e,i,{get:n[i],enumerable:!0})},Q=(e,n,i,t)=>{if(n&&typeof n=="object"||typeof n=="function")for(let r of j(n))!q.call(e,r)&&r!==i&&$(e,r,{get:()=>n[r],enumerable:!(t=U(n,r))||t.enumerable});return e};var J=e=>Q($({},"__esModule",{value:!0}),e);var ae={};G(ae,{DEFAULT_CONFIG:()=>w,HEADER_ALIASES:()=>O,assignResources:()=>z,clockStr:()=>W,isInTurkey:()=>N,nominatimQueries:()=>F,norm:()=>K,normalizePhoneTR:()=>B,normalizeShift:()=>H,planDay:()=>V,toMin:()=>P});var S=e=>e*Math.PI/180;function y(e,n){let i=S(n.lat-e.lat),t=S(n.lng-e.lng),r=Math.sin(i/2)**2+Math.cos(S(e.lat))*Math.cos(S(n.lat))*Math.sin(t/2)**2;return 2*6371e3*Math.asin(Math.sqrt(r))}function N(e){return e.lat>=35.8&&e.lat<=42.2&&e.lng>=25.6&&e.lng<=44.9}function I(e,n,i=y){if(e.length===0)return{stops:[],totalDistanceM:0};let t=[...e],r=0;for(let u=1;u<t.length;u++)i(t[u],n)>i(t[r],n)&&(r=u);let c=[t.splice(r,1)[0]];for(;t.length>0;){let u=c[c.length-1],o=i(u,n),s=0,a=1/0;for(let m=0;m<t.length;m++){let x=i(u,t[m]),h=Math.max(0,i(t[m],n)-o),l=x+.5*h;l<a&&(a=l,s=m)}c.push(t.splice(s,1)[0])}return Y(c,n,i),{stops:c,totalDistanceM:X(c,n,i)}}function X(e,n,i){let t=0;for(let r=0;r<e.length-1;r++)t+=i(e[r],e[r+1]);return t+i(e[e.length-1],n)}function Y(e,n,i){let t=e.length;if(t<3)return;let r=o=>o+1<t?e[o+1]:n,c=!0,u=0;for(;c&&u++<100;){c=!1;for(let o=-1;o<t-1;o++)for(let s=o+1;s<t;s++){let a=o>=0?i(e[o],e[o+1]):0,m=o>=0?i(e[o],e[s]):0,x=i(e[s],r(s)),h=i(e[o+1],r(s));m+h<a+x-1e-6&&(Z(e,o+1,s),c=!0)}}}function Z(e,n,i){for(;n<i;)[e[n],e[i]]=[e[i],e[n]],n++,i--}function A(e,n,i){if(i<1)throw new Error("Ara\xE7 kapasitesi en az 1 olmal\u0131");let t=[...e],r=[];for(;t.length>0;){let c=0;for(let o=1;o<t.length;o++)y(t[o],n)>y(t[c],n)&&(c=o);let u=t.splice(c,1)[0];t.sort((o,s)=>y(o,u)-y(s,u)),r.push([u,...t.splice(0,i-1)])}return r}var w={capacity:14,speedKmh:35,roadFactor:1.3,dwellMin:2,dropMin:1,bufferMin:10,maxTripMin:90,shiftLenMin:540,includeReturn:!0,enforceLimits:!0,maxDriveMin:540,maxSpanMin:720,maxContinuousDriveMin:270,breakMin:45};function P(e){let[n,i]=e.split(":").map(Number);return n*60+i}function W(e){let n=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`}function ee(e,n){let i=P(e.shift);if(!e.exit)return i+n.shiftLenMin;let t=P(e.exit);return t<=i?t+1440:t}var ne=(e,n,i)=>y(e,n)*i.roadFactor,te=(e,n)=>e/1e3/n.speedKmh*60,E=(e,n,i)=>{let t=i.travel?.(e,n);if(t)return t;let r=ne(e,n,i);return{meters:r,minutes:te(r,i)}},D=e=>e.reduce((n,i)=>n+i,0);function ie(e,n,i,t){let r=[...e,n],c=e.map((a,m)=>E(r[m],r[m+1],t)),u=P(i)-t.bufferMin,o=new Array(e.length),s=0;for(let a=e.length-1;a>=0;a--)s+=c[a].minutes+t.dwellMin,o[a]=u-s;return{kind:"in",workplaceId:n.id,shift:i,atMin:P(i),stops:e,stopMin:o,startMin:o[0],endMin:u,distanceM:D(c.map(a=>a.meters)),driveMin:D(c.map(a=>a.minutes)),startLoc:e[0],endLoc:n}}function _(e,n,i,t){let r=[n,...e],c=e.map((s,a)=>E(r[a],r[a+1],t)),u=new Array(e.length),o=i;for(let s=0;s<e.length;s++)o+=c[s].minutes,u[s]=o,o+=t.dropMin;return{kind:"out",workplaceId:n.id,shift:W(i),atMin:i,stops:e,stopMin:u,startMin:i,endMin:o,distanceM:D(c.map(s=>s.meters)),driveMin:D(c.map(s=>s.minutes)),startLoc:n,endLoc:e[e.length-1]}}function re(e,n=w){let i=0,t=0,r=0;e.trips.forEach((o,s)=>{t+=o.driveMin,i+=o.driveMin,r=Math.max(r,t);let a=e.deadheads[s];a&&(t+=a.minutes,i+=a.minutes,r=Math.max(r,t),a.slackMin>=n.breakMin&&(t=0))});let c=e.trips[0].startMin,u=e.trips[e.trips.length-1].endMin;return{driveMin:i,spanMin:u-c,startMin:c,endMin:u,maxContinuousMin:r}}var se=(e,n=w)=>e.driveMin<=n.maxDriveMin&&e.spanMin<=n.maxSpanMin&&e.maxContinuousMin<=n.maxContinuousDriveMin;function V(e,n,i={}){let t={...w,...i},r=new Map(n.map(s=>[s.id,s])),c=new Map;for(let s of e){let a=`${s.workplaceId}|${s.shift}|${ee(s,t)}`;(c.get(a)??c.set(a,[]).get(a)).push(s)}let u=[];for(let[s,a]of c){let[m,x,h]=s.split("|"),l=r.get(m);if(!l)throw new Error(`Firma bulunamad\u0131: ${m}`);let d=a.filter(f=>!f.noIn),p=t.includeReturn?a.filter(f=>!f.noOut):[],g=(f,M)=>A(f,l,Math.ceil(f.length/M)).map(L=>ie(I(L,l).stops,l,x,t)),k=f=>f.every(M=>M.endMin-M.startMin<=t.maxTripMin),b=[];if(d.length){let f=Math.ceil(d.length/t.capacity);b=g(d,f);let M=T=>Math.max(...T.map(v=>v.endMin-v.startMin)),L=M(b);for(let T=f+1;!k(b)&&T<=Math.min(d.length,f+3);T++){let v=g(d,T);if(k(v)){b=v;break}let R=M(v);R<=L-20&&R<=L*.85&&(b=v,L=R)}}if(u.push(...b),p.length===a.length&&d.length===a.length)for(let f of b)u.push(_([...f.stops].reverse(),l,Number(h),t));else if(p.length){let f=Math.ceil(p.length/t.capacity);for(let M of A(p,l,Math.ceil(p.length/f)))u.push(_(I(M,l).stops.reverse(),l,Number(h),t))}}u.sort((s,a)=>s.startMin-a.startMin);let o=[];for(let s of u){let a=null;for(let m of o){let x=m.trips[m.trips.length-1],{meters:h,minutes:l}=E(x.endLoc,s.startLoc,t),d=s.startMin-(x.endMin+l);if(d<0)continue;let p={minutes:l,distanceM:h,slackMin:d};if(t.enforceLimits){let g={id:m.id,trips:[...m.trips,s],deadheads:[...m.deadheads,p]};if(!se(re(g,t),t))continue}(!a||d<a.dh.slackMin)&&(a={v:m,dh:p})}a?(a.v.trips.push(s),a.v.deadheads.push(a.dh)):o.push({id:`Ara\xE7 ${o.length+1}`,trips:[s],deadheads:[]})}return{vehicles:o}}var C=e=>{let n=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`};function z(e,n,i){let t=[],r=e.map(()=>null),c=e.map(l=>l.trips.map(()=>null)),u=n.filter(l=>!l.off),o=new Set,s=e.map((l,d)=>d).sort((l,d)=>e[l].startMin-e[d].startMin);for(let l of s){let d=e[l],p=u.filter(g=>!o.has(g.id)&&(g.earliestMin==null||d.startMin>=g.earliestMin)&&(g.latestMin==null||d.endMin<=g.latestMin));p.sort((g,k)=>+(g.earliestMin==null&&g.latestMin==null)-+(k.earliestMin==null&&k.latestMin==null)),p.length?(r[l]=p[0].id,o.add(p[0].id)):t.push(`${C(d.startMin)}\u2013${C(d.endMin)} aras\u0131 \xE7al\u0131\u015Facak uygun \u015Fof\xF6r yok.`)}let a=i.filter(l=>!l.off),m=new Map(a.map(l=>[l.id,-1/0])),x=e.flatMap((l,d)=>l.trips.map((p,g)=>({ci:d,ti:g,t:p}))).sort((l,d)=>l.t.startMin-d.t.startMin||l.ci-d.ci),h=new Map;for(let{ci:l,ti:d,t:p}of x){let g=M=>M.capacity>=p.load&&(m.get(M.id)??-1/0)<=p.startMin,k=h.get(l),b=k?a.find(M=>M.id===k):void 0,f=b&&g(b)?b:void 0;if(f||(f=a.filter(g).sort((L,T)=>L.capacity-T.capacity||m.get(T.id)-m.get(L.id))[0]),f)c[l][d]=f.id,m.set(f.id,p.endMin),h.set(l,f.id);else{let M=a.some(L=>L.capacity>=p.load);t.push(M?`${C(p.startMin)} seferi i\xE7in bo\u015F ara\xE7 yok.`:`${C(p.startMin)} seferi ${p.load} yolcu ta\u015F\u0131yor; kapasitesi yeten ara\xE7 yok.`)}}return{drivers:r,vehicles:c,issues:t}}function F(e){let[n,...i]=e.split(","),t=i.join(",").replace("/",", ").trim(),r=n.replace(/\bno\s*:?\s*\d+.*$/i,"").trim(),c=r.match(/^(.*?)\s+(mahallesi|mah\.?)\s+(.*)$/i),u=[e];return c?u.push(`${c[3]}, ${t}`,`${c[1]}, ${t}`):r&&u.push(`${r}, ${t}`),u}var O={workplace:["firma","\u015Firket","sirket","i\u015Fyeri","isyeri","workplace","firma ad\u0131","firma adi","\u015Firket ad\u0131","sirket adi","\xE7al\u0131\u015Ft\u0131\u011F\u0131 firma","calistigi firma","i\u015Fyeri ad\u0131","isyeri adi"],exit:["\xE7\u0131k\u0131\u015F saati","cikis saati","\xE7\u0131k\u0131\u015F","cikis","exit","mesai biti\u015F","mesai bitis","vardiya biti\u015F","vardiya bitis","biti\u015F saati","bitis saati","\xE7\u0131k\u0131\u015F (mesai biti\u015Fi)"],shift:["giri\u015F saati","giris saati","giri\u015F","giris","vardiya","vardiya saati","shift","mesai ba\u015Flang\u0131\xE7","mesai baslangic","vardiya ba\u015Flang\u0131\xE7","vardiya baslangic","ba\u015Flang\u0131\xE7 saati","baslangic saati","vardiya giri\u015F","vardiya giris","vardiya (giri\u015F)"],firstName:["ad","ad\u0131","isim","first name","firstname"],lastName:["soyad","soyad\u0131","last name","lastname"],address:["adres","ev adresi","address","adres bilgisi","adres bilgileri","ev adres","ikametgah adresi","ikametg\xE2h adresi","ikamet adresi","a\xE7\u0131k adres","acik adres","adres (ev)"],phone:["telefon","tel","cep","cep telefonu","gsm","phone","telefon no","telefon numaras\u0131","telefon numarasi","cep no","gsm no","cep tel","ileti\u015Fim","iletisim"]},K=e=>String(e??"").toLocaleLowerCase("tr-TR").trim();function B(e){let n=String(e??"").replace(/\D/g,"");return n.startsWith("90")&&n.length===12?n=n.slice(2):n.startsWith("0")&&n.length===11&&(n=n.slice(1)),/^5\d{9}$/.test(n)?`+90${n}`:null}function H(e){let n=String(e??"").trim(),i=n.match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/)??n.match(/^(\d{2})(\d{2})$/);if(!i)return null;let t=Number(i[1]),r=Number(i[2]);return t>23||r>59?null:`${String(t).padStart(2,"0")}:${String(r).padStart(2,"0")}`}return J(ae);})();
+<script>"use strict";var Planner=(()=>{var z=Object.defineProperty;var de=Object.getOwnPropertyDescriptor;var me=Object.getOwnPropertyNames;var pe=Object.prototype.hasOwnProperty;var fe=(e,t)=>{for(var n in t)z(e,n,{get:t[n],enumerable:!0})},ge=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of me(t))!pe.call(e,i)&&i!==n&&z(e,i,{get:()=>t[i],enumerable:!(r=de(t,i))||r.enumerable});return e};var be=e=>ge(z({},"__esModule",{value:!0}),e);var Pe={};fe(Pe,{DEFAULT_CONFIG:()=>w,DRIVER_DOCS:()=>ee,HEADER_ALIASES:()=>oe,SPLIT_SHIFT_WARN_MIN:()=>V,VEHICLE_DOCS:()=>te,assignResources:()=>X,blockReason:()=>ie,clockStr:()=>_,computeSettlementByFirm:()=>Z,docStatus:()=>ne,dropOrder:()=>A,isInTurkey:()=>q,nominatimQueries:()=>ae,norm:()=>Y,normalizePhoneTR:()=>ue,normalizeShift:()=>ce,parseWorkDays:()=>le,planDay:()=>J,soonText:()=>se,toMin:()=>$});var P=e=>e*Math.PI/180;function K(e,t){let n=P(t.lat-e.lat),r=P(t.lng-e.lng),i=Math.sin(n/2)**2+Math.cos(P(e.lat))*Math.cos(P(t.lat))*Math.sin(r/2)**2;return 2*6371e3*Math.asin(Math.sqrt(i))}function q(e){return e.lat>=35.8&&e.lat<=42.2&&e.lng>=25.6&&e.lng<=44.9}function W(e,t,n=K){if(e.length===0)return{stops:[],totalDistanceM:0};let r=[...e],i=0;for(let d=1;d<r.length;d++)n(r[d],t)>n(r[i],t)&&(i=d);let o=[r.splice(i,1)[0]];for(;r.length>0;){let d=o[o.length-1],a=n(d,t),s=0,p=1/0;for(let l=0;l<r.length;l++){let b=n(d,r[l]),h=Math.max(0,n(r[l],t)-a),M=b+.5*h;M<p&&(p=M,s=l)}o.push(r.splice(s,1)[0])}return Me(o,t,n),{stops:o,totalDistanceM:he(o,t,n)}}function he(e,t,n){let r=0;for(let i=0;i<e.length-1;i++)r+=n(e[i],e[i+1]);return r+n(e[e.length-1],t)}function Me(e,t,n){let r=e.length;if(r<3)return;let i=a=>a+1<r?e[a+1]:t,o=!0,d=0;for(;o&&d++<100;){o=!1;for(let a=-1;a<r-1;a++)for(let s=a+1;s<r;s++){let p=a>=0?n(e[a],e[a+1]):0,l=a>=0?n(e[a],e[s]):0,b=n(e[s],i(s)),h=n(e[a+1],i(s));l+h<p+b-1e-6&&(ke(e,a+1,s),o=!0)}}}function ke(e,t,n){for(;t<n;)[e[t],e[n]]=[e[n],e[t]],t++,n--}function E(e,t,n){if(n<1)throw new Error("Ara\xE7 kapasitesi en az 1 olmal\u0131");let r=[...e],i=[];for(;r.length>0;){let o=0;for(let a=1;a<r.length;a++)K(r[a],t)>K(r[o],t)&&(o=a);let d=r.splice(o,1)[0];r.sort((a,s)=>K(a,d)-K(s,d)),i.push([d,...r.splice(0,n-1)])}return i}var w={capacity:14,speedKmh:35,roadFactor:1.3,dwellMin:2,dropMin:1,bufferMin:10,maxTripMin:90,shiftLenMin:540,includeReturn:!0,enforceLimits:!0,maxDriveMin:540,maxSpanMin:720,maxContinuousDriveMin:270,breakMin:45,maxIdleGapMin:0},V=180;function $(e){let[t,n]=e.split(":").map(Number);return t*60+n}function _(e){let t=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}function ye(e,t){let n=$(e.shift);if(!e.exit)return n+t.shiftLenMin;let r=$(e.exit);return r<=n?r+1440:r}var xe=(e,t,n)=>K(e,t)*n.roadFactor,ve=(e,t)=>e/1e3/t.speedKmh*60,O=(e,t,n)=>{let r=n.travel?.(e,t);if(r)return r;let i=xe(e,t,n);return{meters:i,minutes:ve(i,n)}},C=e=>e.reduce((t,n)=>t+n,0);function Le(e,t,n,r){let i=[...e,t],o=e.map((p,l)=>O(i[l],i[l+1],r)),d=$(n)-r.bufferMin,a=new Array(e.length),s=0;for(let p=e.length-1;p>=0;p--)s+=o[p].minutes+r.dwellMin,a[p]=d-s;return{kind:"in",workplaceId:t.id,shift:n,atMin:$(n),stops:e,stopMin:a,startMin:a[0],endMin:d,distanceM:C(o.map(p=>p.meters)),driveMin:C(o.map(p=>p.minutes)),startLoc:e[0],endLoc:t}}function A(e){return e.some(t=>t.dropFirst)?[...e.filter(t=>t.dropFirst),...e.filter(t=>!t.dropFirst)]:e}function Q(e,t,n,r){let i=[t,...e],o=e.map((s,p)=>O(i[p],i[p+1],r)),d=new Array(e.length),a=n;for(let s=0;s<e.length;s++)a+=o[s].minutes,d[s]=a,a+=r.dropMin;return{kind:"out",workplaceId:t.id,shift:_(n),atMin:n,stops:e,stopMin:d,startMin:n,endMin:a,distanceM:C(o.map(s=>s.meters)),driveMin:C(o.map(s=>s.minutes)),startLoc:t,endLoc:e[e.length-1]}}function Te(e,t=w){let n=0,r=0,i=0;e.trips.forEach((l,b)=>{r+=l.driveMin,n+=l.driveMin,i=Math.max(i,r);let h=e.deadheads[b];h&&(r+=h.minutes,n+=h.minutes,i=Math.max(i,r),h.slackMin>=t.breakMin&&(r=0))});let o=e.trips[0].startMin,d=e.trips[e.trips.length-1].endMin,a=e.deadheads.map(l=>Math.max(0,l.slackMin)),s=a.reduce((l,b)=>l+b,0),p=a.length?Math.max(...a):0;return{driveMin:n,spanMin:d-o,startMin:o,endMin:d,maxContinuousMin:i,idleMin:s,maxGapMin:p,splitShift:p>V}}var Se=(e,t=w)=>e.driveMin<=t.maxDriveMin&&e.spanMin<=t.maxSpanMin&&e.maxContinuousMin<=t.maxContinuousDriveMin;function J(e,t,n={}){let r={...w,...n},i=new Map(t.map(s=>[s.id,s])),o=new Map;for(let s of e){let p=`${s.workplaceId}|${s.shift}|${ye(s,r)}`;(o.get(p)??o.set(p,[]).get(p)).push(s)}let d=[];for(let[s,p]of o){let[l,b,h]=s.split("|"),M=i.get(l);if(!M)throw new Error(`Firma bulunamad\u0131: ${l}`);let k=p.filter(m=>!m.noIn),v=r.includeReturn?p.filter(m=>!m.noOut):[],S=(m,g)=>E(m,M,Math.ceil(m.length/g)).map(x=>Le(W(x,M).stops,M,b,r)),u=m=>m.every(g=>g.endMin-g.startMin<=r.maxTripMin),c=[];if(k.length){let m=Math.ceil(k.length/r.capacity);c=S(k,m);let g=L=>Math.max(...L.map(f=>f.endMin-f.startMin)),x=g(c);for(let L=m+1;!u(c)&&L<=Math.min(k.length,m+3);L++){let f=S(k,L);if(u(f)){c=f;break}let y=g(f);y<=x-20&&y<=x*.85&&(c=f,x=y)}}if(d.push(...c),v.length===p.length&&k.length===p.length)for(let m of c)d.push(Q(A([...m.stops].reverse()),M,Number(h),r));else if(v.length){let m=Math.ceil(v.length/r.capacity);for(let g of E(v,M,Math.ceil(v.length/m)))d.push(Q(A(W(g,M).stops.reverse()),M,Number(h),r))}}d.sort((s,p)=>s.startMin-p.startMin);let a=[];for(let s of d){let p=null;for(let l of a){let b=l.trips[l.trips.length-1],{meters:h,minutes:M}=O(b.endLoc,s.startLoc,r),k=s.startMin-(b.endMin+M);if(k<0||r.maxIdleGapMin>0&&k>r.maxIdleGapMin)continue;let v={minutes:M,distanceM:h,slackMin:k};if(r.enforceLimits){let S={id:l.id,trips:[...l.trips,s],deadheads:[...l.deadheads,v]};if(!Se(Te(S,r),r))continue}(!p||k<p.dh.slackMin)&&(p={v:l,dh:v})}p?(p.v.trips.push(s),p.v.deadheads.push(p.dh)):a.push({id:`Ara\xE7 ${a.length+1}`,trips:[s],deadheads:[]})}return{vehicles:a}}var N=e=>{let t=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`};function X(e,t,n){let r=[],i=e.map(()=>null),o=e.map(u=>u.trips.map(()=>null)),d=[];for(let u of t)!u.off&&u.blockedReason&&d.push(`\u015Eof\xF6r ${u.name}: ${u.blockedReason}; plana atanmad\u0131.`);for(let u of n)!u.off&&u.blockedReason&&d.push(`Ara\xE7 ${u.plate}: ${u.blockedReason}; plana atanmad\u0131.`);let a=t.filter(u=>!u.off&&!u.blockedReason),s=new Set,p=e.map((u,c)=>c).sort((u,c)=>e[u].startMin-e[c].startMin);for(let u of p){let c=e[u],m=a.filter(g=>!s.has(g.id)&&(g.earliestMin==null||c.startMin>=g.earliestMin)&&(g.latestMin==null||c.endMin<=g.latestMin));m.sort((g,x)=>+!!g.reserve-+!!x.reserve||+(g.earliestMin==null&&g.latestMin==null)-+(x.earliestMin==null&&x.latestMin==null)),m.length?(i[u]=m[0].id,s.add(m[0].id)):r.push(`${N(c.startMin)}\u2013${N(c.endMin)} aras\u0131 \xE7al\u0131\u015Facak uygun \u015Fof\xF6r yok.`)}let l=n.filter(u=>!u.off&&!u.blockedReason),b=new Map(l.map(u=>[u.id,-1/0])),h=e.flatMap((u,c)=>u.trips.map((m,g)=>({ci:c,ti:g,t:m}))).sort((u,c)=>u.t.startMin-c.t.startMin||u.ci-c.ci),M=new Map;for(let{ci:u,ti:c,t:m}of h){let g=y=>y.capacity>=m.load&&(b.get(y.id)??-1/0)<=m.startMin,x=M.get(u),L=x?l.find(y=>y.id===x):void 0,f=L&&g(L)?L:void 0;if(f||(f=l.filter(g).sort((T,R)=>+!!T.reserve-+!!R.reserve||T.capacity-R.capacity||b.get(R.id)-b.get(T.id))[0]),f)o[u][c]=f.id,b.set(f.id,m.endMin),M.set(u,f.id);else{let y=l.some(T=>T.capacity>=m.load);r.push(y?`${N(m.startMin)} seferi i\xE7in bo\u015F ara\xE7 yok.`:`${N(m.startMin)} seferi ${m.load} yolcu ta\u015F\u0131yor; kapasitesi yeten ara\xE7 yok.`)}}let k=new Set(t.filter(u=>u.reserve).map(u=>u.id)),v=new Set(n.filter(u=>u.reserve).map(u=>u.id)),S={drivers:[...new Set(i.filter(u=>!!u&&k.has(u)))],vehicles:[...new Set(o.flat().filter(u=>!!u&&v.has(u)))]};return{drivers:i,vehicles:o,issues:r,blocked:d,reserveUsed:S}}var G=(e,t)=>Math.round(e*t/100);var F=e=>Number.isInteger(e)&&e>=0,D=e=>Math.round(e*100)/100;function Ke(e){let t=[];F(e.perKmKurus)||t.push("km fiyat\u0131 kuru\u015F cinsinden, negatif olmayan tam say\u0131 olmal\u0131"),F(e.perTripKurus)||t.push("sefer fiyat\u0131 ge\xE7ersiz"),F(e.perVehicleDayKurus)||t.push("ara\xE7-g\xFCn fiyat\u0131 ge\xE7ersiz"),(!Number.isFinite(e.lateGraceMin)||e.lateGraceMin<0)&&t.push("gecikme tolerans\u0131 ge\xE7ersiz"),(!Number.isFinite(e.vatRatePercent)||e.vatRatePercent<0||e.vatRatePercent>100)&&t.push("KDV oran\u0131 ge\xE7ersiz");for(let n of e.latePenalties)(!Number.isFinite(n.lateMin)||n.lateMin<0||!F(n.kurus))&&t.push(`gecikme basama\u011F\u0131 ge\xE7ersiz: ${JSON.stringify(n)}`);return t}function Re(e,t){if(e.plannedArriveMin==null||e.actualArriveMin==null)return{lateMin:0,kurus:0};let n=Math.round(e.actualArriveMin-e.plannedArriveMin);if(n<=t.lateGraceMin)return{lateMin:Math.max(0,n),kurus:0};let r=[...t.latePenalties].filter(i=>n>=i.lateMin).sort((i,o)=>o.lateMin-i.lateMin)[0];return{lateMin:n,kurus:r?r.kurus:0}}function Z(e){let{period:t}=e;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t))throw new Error(`D\xF6nem "YYYY-AA" bi\xE7iminde olmal\u0131: ${t}`);let n=[],r=new Set,i=e.trips.filter(l=>l.date.startsWith(t)&&!r.has(l.tripId)&&(r.add(l.tripId),!0)),o=i.filter(l=>!l.firmId).length;o&&n.push(`${o} seferde firma kodu yok; firma bazl\u0131 hakedi\u015Fe girmedi.`);let d=i.filter(l=>l.firmId),a=new Map;for(let l of d)a.set(`${l.vehicleId}|${l.date}`,(a.get(`${l.vehicleId}|${l.date}`)??0)+1);let s=[...new Set(d.map(l=>l.firmId))].sort(),p=[];for(let l of s){let b=e.cards[l],h=d.filter(f=>f.firmId===l);if(!b){let f=`Firma ${l}: fiyat kart\u0131 (s\xF6zle\u015Fme) yok, ${h.length} sefer i\xE7in hakedi\u015F hesaplanmad\u0131.`;p.push({firmId:l,settlement:null,issues:[f]}),n.push(f);continue}let M=Ie({period:t,card:{...b,perVehicleDayKurus:0},trips:h}),k=new Map;for(let f of h)k.set(`${f.vehicleId}|${f.date}`,(k.get(`${f.vehicleId}|${f.date}`)??0)+1);let v=new Map;for(let[f,y]of k){let[T]=f.split("|");v.set(T,(v.get(T)??0)+b.perVehicleDayKurus*(y/a.get(f)))}let S=M.lines.map(f=>{let y=Math.round(v.get(f.vehicleId)??0);return{...f,dayKurus:y,grossKurus:f.kmKurus+f.tripKurus+y}}),u=f=>S.reduce((y,T)=>y+f(T),0),c=u(f=>f.grossKurus),m=u(f=>f.penaltyKurus),g=Math.max(0,c-m),x=G(g,b.vatRatePercent),L=[...M.issues];m>c&&L.push("Toplam ceza br\xFCt hakedi\u015Ften b\xFCy\xFCk; net hakedi\u015F s\u0131f\u0131ra \xE7ekildi, s\xF6zle\u015Fmeyi kontrol et."),p.push({firmId:l,issues:L,settlement:{period:t,lines:S,issues:L,totals:{trips:u(f=>f.trips),km:D(u(f=>f.km)),grossKurus:c,penaltyKurus:m,subtotalKurus:g,vatKurus:x,totalKurus:g+x,fuelKurus:0,marginKurus:g}}})}return{firms:p,issues:n}}function Ie(e){let{period:t,card:n}=e,r=[];if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t))throw new Error(`D\xF6nem "YYYY-AA" bi\xE7iminde olmal\u0131: ${t}`);let i=Ke(n);if(i.length)throw new Error(`Fiyat kart\u0131 ge\xE7ersiz: ${i.join("; ")}`);let o=new Set,d=new Map,a=0,s=0,p=0;for(let c of e.trips){if(!c.date.startsWith(t)){a++;continue}if(o.has(c.tripId)){s++;continue}o.add(c.tripId);let m=d.get(c.vehicleId)??{days:new Set,trips:[]};m.days.add(c.date),m.trips.push(c),d.set(c.vehicleId,m)}a&&r.push(`${a} kay\u0131t d\xF6nem d\u0131\u015F\u0131nda oldu\u011Fu i\xE7in hesaba kat\u0131lmad\u0131.`),s&&r.push(`${s} tekrar eden sefer kayd\u0131 yok say\u0131ld\u0131 (ayn\u0131 sefer kodu).`);let l=new Map;for(let c of e.fuel??[]){if(!c.date.startsWith(t))continue;let m=l.get(c.vehicleId)??{liters:0,kurus:0};m.liters+=c.liters,m.kurus+=c.totalKurus,l.set(c.vehicleId,m)}let b=[];for(let[c,m]of[...d].sort((g,x)=>g[0].localeCompare(x[0]))){let g=0,x=0,L=0;for(let I of m.trips){let j=I.actualKm!=null&&Number.isFinite(I.actualKm)&&I.actualKm>=0;j||p++,g+=D(j?I.actualKm:I.plannedKm);let H=Re(I,n);H.kurus>0&&(x+=H.kurus,L++)}g=D(g);let f=Math.round(g*n.perKmKurus),y=m.trips.length*n.perTripKurus,T=m.days.size*n.perVehicleDayKurus,R=l.get(c)??{liters:0,kurus:0};b.push({vehicleId:c,days:m.days.size,trips:m.trips.length,km:g,kmKurus:f,tripKurus:y,dayKurus:T,grossKurus:f+y+T,lateTrips:L,penaltyKurus:x,fuelLiters:D(R.liters),fuelKurus:R.kurus})}p&&r.push(`${p} seferde ger\xE7ekle\u015Fen km yok, planlanan km kullan\u0131ld\u0131.`);let h=c=>b.reduce((m,g)=>m+c(g),0),M=h(c=>c.grossKurus),k=h(c=>c.penaltyKurus);k>M&&r.push("Toplam ceza br\xFCt hakedi\u015Ften b\xFCy\xFCk; net hakedi\u015F s\u0131f\u0131ra \xE7ekildi, s\xF6zle\u015Fmeyi kontrol et.");let v=Math.max(0,M-k),S=G(v,n.vatRatePercent),u=h(c=>c.fuelKurus);return{period:t,lines:b,issues:r,totals:{trips:h(c=>c.trips),km:D(h(c=>c.km)),grossKurus:M,penaltyKurus:k,subtotalKurus:v,vatKurus:S,totalKurus:v+S,fuelKurus:u,marginKurus:v-u}}}var ee={ehliyet:"Ehliyet",src:"SRC belgesi",psiko:"Psikoteknik"},te={muayene:"Ara\xE7 muayenesi",sigorta:"Trafik sigortas\u0131",koltuk:"Koltuk ferdi kaza sigortas\u0131",yetki:"Yetki belgesi"},$e=/^\d{4}-\d{2}-\d{2}$/,B=e=>{let[t,n,r]=e.split("-").map(Number),i=Date.UTC(t,n-1,r),o=new Date(i);return o.getUTCFullYear()===t&&o.getUTCMonth()===n-1&&o.getUTCDate()===r?i/864e5:NaN},we=(e,t)=>B(t)-B(e);function ne(e,t,n,r=30){let i={expired:[],soon:[],invalid:[]};if(!e)return i;for(let[o,d]of Object.entries(t)){let a=(e[o]??"").trim();if(!a)continue;if(!$e.test(a)||Number.isNaN(B(a))){i.invalid.push({key:o,label:d,value:a});continue}let s=we(n,a);s<0?i.expired.push({key:o,label:d,date:a}):s<=r&&i.soon.push({key:o,label:d,date:a,days:s})}return i}var re=e=>e.split("-").reverse().join(".");function ie(e){if(e.expired.length)return e.expired.map(t=>`${t.label} s\xFCresi dolmu\u015F (${re(t.date)})`).join(", ")}var se=e=>e.soon.map(t=>`${t.label} ${t.days===0?"bug\xFCn":t.days+" g\xFCn i\xE7inde"} doluyor (${re(t.date)})`).join(", ");function ae(e){let[t,...n]=e.split(","),r=n.join(",").replace("/",", ").trim(),i=t.replace(/\bno\s*:?\s*\d+.*$/i,"").trim(),o=i.match(/^(.*?)\s+(mahallesi|mah\.?)\s+(.*)$/i),d=[e];return o?d.push(`${o[3]}, ${r}`,`${o[1]}, ${r}`):i&&d.push(`${i}, ${r}`),d}var oe={workplace:["firma","\u015Firket","sirket","i\u015Fyeri","isyeri","workplace","firma ad\u0131","firma adi","\u015Firket ad\u0131","sirket adi","\xE7al\u0131\u015Ft\u0131\u011F\u0131 firma","calistigi firma","i\u015Fyeri ad\u0131","isyeri adi"],exit:["\xE7\u0131k\u0131\u015F saati","cikis saati","\xE7\u0131k\u0131\u015F","cikis","exit","mesai biti\u015F","mesai bitis","vardiya biti\u015F","vardiya bitis","biti\u015F saati","bitis saati","\xE7\u0131k\u0131\u015F (mesai biti\u015Fi)"],shift:["giri\u015F saati","giris saati","giri\u015F","giris","vardiya","vardiya saati","shift","mesai ba\u015Flang\u0131\xE7","mesai baslangic","vardiya ba\u015Flang\u0131\xE7","vardiya baslangic","ba\u015Flang\u0131\xE7 saati","baslangic saati","vardiya giri\u015F","vardiya giris","vardiya (giri\u015F)"],days:["\xE7al\u0131\u015Fma g\xFCnleri","calisma gunleri","\xE7al\u0131\u015Fma g\xFCn\xFC","calisma gunu","\xE7al\u0131\u015Ft\u0131\u011F\u0131 g\xFCnler","calistigi gunler","g\xFCnler","gunler","haftal\u0131k plan","haftalik plan"],firstName:["ad","ad\u0131","isim","first name","firstname"],lastName:["soyad","soyad\u0131","last name","lastname"],address:["adres","ev adresi","address","adres bilgisi","adres bilgileri","ev adres","ikametgah adresi","ikametg\xE2h adresi","ikamet adresi","a\xE7\u0131k adres","acik adres","adres (ev)"],phone:["telefon","tel","cep","cep telefonu","gsm","phone","telefon no","telefon numaras\u0131","telefon numarasi","cep no","gsm no","cep tel","ileti\u015Fim","iletisim"]},Y=e=>String(e??"").toLocaleLowerCase("tr-TR").trim();function ue(e){let t=String(e??"").replace(/\D/g,"");return t.startsWith("90")&&t.length===12?t=t.slice(2):t.startsWith("0")&&t.length===11&&(t=t.slice(1)),/^5\d{9}$/.test(t)?`+90${t}`:null}var De={pzt:1,pt:1,pazartesi:1,sal:2,sali:2,sal\u0131:2,car:3,\u00E7ar:3,carsamba:3,\u00E7ar\u015Famba:3,per:4,persembe:4,per\u015Fembe:4,cum:5,cuma:5,cmt:6,cumartesi:6,paz:7,pazar:7},U=e=>/^[1-7]$/.test(e)?Number(e):De[e]??null;function le(e){let t=Y(e);if(!t)return"";t=t.replace(/hafta\s*i[cç]i/g,"1-5").replace(/hafta\s*sonu/g,"6,7").replace(/her\s*g[uü]n|t[uü]m\s*g[uü]nler|7\s*\/\s*7/g,"1-7"),t=t.replace(/\s*([-–—])\s*/g,"$1");let n=new Set;for(let i of t.split(/[,;+/\s]+/).filter(Boolean)){let o=i.match(/^([^-–—]+)[-–—]([^-–—]+)$/);if(o){let d=U(o[1]),a=U(o[2]);if(d==null||a==null)return null;for(let s=d;n.add(s),s!==a;s=s%7+1);}else{let d=U(i);if(d==null)return null;n.add(d)}}let r=[...n].sort((i,o)=>i-o).join("");return r==="1234567"?"":r}function ce(e){let t=String(e??"").trim(),n=t.match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/)??t.match(/^(\d{2})(\d{2})$/);if(!n)return null;let r=Number(n[1]),i=Number(n[2]);return r>23||i>59?null:`${String(r).padStart(2,"0")}:${String(i).padStart(2,"0")}`}return be(Pe);})();
 </script>
 <script>
 const DATA = {"workplaces":[{"name":"Alfa Gıda","address":"Gebze Organize Sanayi Bölgesi, Gebze/Kocaeli","lat":40.85046,"lng":29.4253533},{"name":"Beta Plastik","address":"Dilovası OSB, Kocaeli","lat":40.8035371,"lng":29.5843011},{"name":"Gama Tekstil","address":"Aydınlı OSB, Tuzla","lat":40.8777499,"lng":29.3990553}],"workers":[{"name":"İrem Yılmaz","address":"Cevizli Mahallesi Ankara Caddesi No:47, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Hakan Şahin","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:69, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Can Erdoğan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:34, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Öztürk","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:75, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Merve Arslan","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:34, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Emre Kaya","address":"Altayçeşme Mahallesi Bağdat Caddesi No:2, Maltepe/İstanbul","lat":40.9471709,"lng":29.1076392,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Elif Yılmaz","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:69, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Erdoğan","address":"Barbaros Mahallesi Halk Caddesi No:51, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Murat Çelik","address":"Kaynarca Mahallesi Ankara Caddesi No:65, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Mehmet Şimşek","address":"İçmeler Mahallesi Tuzla Caddesi No:55, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Zeynep Kaya","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:89, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Emre Polat","address":"Şekerpınar Mahallesi Atatürk Caddesi No:27, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Zeynep Çetin","address":"Barbaros Mahallesi Halk Caddesi No:70, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Mehmet Kılıç","address":"Cevizli Mahallesi Ankara Caddesi No:9, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Murat Özkan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:3, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Can Kılıç","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:35, Kadıköy/İstanbul","lat":40.9738998,"lng":29.0554666,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Fatma Öztürk","address":"Şekerpınar Mahallesi Atatürk Caddesi No:83, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Güneş","address":"Caferağa Mahallesi Moda Caddesi No:37, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Kemal Erdoğan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:64, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Murat Aydın","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:54, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Emre Çelik","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:84, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Büşra Demir","address":"Kaynarca Mahallesi Ankara Caddesi No:7, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":0,"shift":"07:00","exit":"16:00"},{"name":"Hakan Doğan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:78, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Mustafa Kılıç","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:50, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Murat Özkan","address":"Cevizli Mahallesi Ankara Caddesi No:30, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Merve Kılıç","address":"Şekerpınar Mahallesi Atatürk Caddesi No:50, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Ayşe Yılmaz","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:69, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Ozan Demir","address":"Şekerpınar Mahallesi Atatürk Caddesi No:83, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Hakan Kılıç","address":"Şekerpınar Mahallesi Atatürk Caddesi No:62, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Elif Kılıç","address":"Altayçeşme Mahallesi Bağdat Caddesi No:54, Maltepe/İstanbul","lat":40.9471709,"lng":29.1076392,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Merve Erdoğan","address":"Cevizli Mahallesi Ankara Caddesi No:34, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Ayşe Aslan","address":"Cevizli Mahallesi Ankara Caddesi No:73, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00"},{"name":"Burak Doğan","address":"Şekerpınar Mahallesi Atatürk Caddesi No:85, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Fatma Aslan","address":"Kaynarca Mahallesi Ankara Caddesi No:44, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Deniz Çelik","address":"Kaynarca Mahallesi Ankara Caddesi No:62, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Murat Aslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:4, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Mehmet Erdoğan","address":"Kaynarca Mahallesi Ankara Caddesi No:65, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"İrem Çetin","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:37, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Elif Özkan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:1, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Güneş","address":"Barbaros Mahallesi Halk Caddesi No:43, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Can Aslan","address":"İçmeler Mahallesi Tuzla Caddesi No:56, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Hakan Öztürk","address":"Caferağa Mahallesi Moda Caddesi No:67, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Kemal Polat","address":"İçmeler Mahallesi Tuzla Caddesi No:30, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ahmet Arslan","address":"Kaynarca Mahallesi Ankara Caddesi No:29, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ayşe Polat","address":"Cevizli Mahallesi Ankara Caddesi No:50, Kartal/İstanbul","lat":40.8840957,"lng":29.2060915,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Mustafa Çetin","address":"Caferağa Mahallesi Moda Caddesi No:30, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Ahmet Çetin","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:50, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"07:00","exit":"16:00"},{"name":"Kemal Aslan","address":"Şekerpınar Mahallesi Atatürk Caddesi No:41, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Mustafa Demir","address":"İçmeler Mahallesi Tuzla Caddesi No:3, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ozan Arslan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:81, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ayşe Şimşek","address":"İçmeler Mahallesi Tuzla Caddesi No:80, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ozan Öztürk","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:64, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Fatma Arslan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:45, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Murat Özkan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:23, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Büşra Polat","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:10, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Hakan Şahin","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:19, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Zeynep Kaya","address":"Barbaros Mahallesi Halk Caddesi No:60, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Selin Öztürk","address":"Barbaros Mahallesi Halk Caddesi No:60, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Ahmet Arslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:81, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":1,"shift":"08:30","exit":"17:30"},{"name":"Murat Koç","address":"Kaynarca Mahallesi Ankara Caddesi No:63, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Zeynep Şimşek","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:68, Gebze/Kocaeli","lat":40.8079796,"lng":29.5182476,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"İrem Aslan","address":"Kaynarca Mahallesi Ankara Caddesi No:14, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Burak Yıldız","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:11, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Ozan Yıldız","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:72, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Deniz Öztürk","address":"Barbaros Mahallesi Halk Caddesi No:78, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Selin Demir","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:71, Gebze/Kocaeli","lat":40.8079796,"lng":29.5182476,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Hakan Yıldız","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:17, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Kemal Aydın","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:35, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Mustafa Yıldız","address":"İçmeler Mahallesi Tuzla Caddesi No:25, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Hakan Polat","address":"Barbaros Mahallesi Halk Caddesi No:6, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Ozan Yılmaz","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:30, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Esra Özkan","address":"Caferağa Mahallesi Moda Caddesi No:77, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Deniz Polat","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:70, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"08:00","exit":"17:00"},{"name":"Hakan Kurt","address":"İçmeler Mahallesi Tuzla Caddesi No:10, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Ayşe Kurt","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:84, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Mehmet Erdoğan","address":"Caferağa Mahallesi Moda Caddesi No:41, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Esra Polat","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:83, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Mustafa Doğan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:11, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Büşra Şimşek","address":"Kaynarca Mahallesi Ankara Caddesi No:76, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"Ozan Kılıç","address":"Kaynarca Mahallesi Ankara Caddesi No:53, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"16:00","exit":"01:00"},{"name":"İrem Arslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:35, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"16:00","exit":"01:00"}]};
@@ -260,7 +260,7 @@ const TENANTS = [
   { id: "b", name: "Örnek Hesap B (boş)", data: false },
   { id: "c", name: "Örnek Hesap C (boş)", data: false },
 ];
-const PAGES = [["bugun", "Bugün", "Günlük iş"], ["hazirla", "Günü hazırla", "Günlük iş"], ["genel", "Genel Bakış", "Günlük iş"], ["planla", "Planlayıcı", "Günlük iş"], ["araclar", "Araçlar ve Rotalar", "Günlük iş"], ["sofor", "Şoför Ekranı", "Günlük iş"], ["yolcu", "Yolcu bilgilendirme", "Günlük iş"], ["sorun", "Sorunlar", "Günlük iş"], ["personel", "Personel", "Veri"], ["firma", "Firmalar", "Veri"], ["filo", "Şoförler ve Araçlar", "Veri"], ["bildirim", "Bildirimler", "Veri"], ["simulasyon", "Simülasyon", "Analiz"], ["maliyet", "Maliyet", "Analiz"]];
+const PAGES = [["bugun", "Bugün", "Günlük iş"], ["hazirla", "Günü hazırla", "Günlük iş"], ["genel", "Genel Bakış", "Günlük iş"], ["planla", "Planlayıcı", "Günlük iş"], ["araclar", "Araçlar ve Rotalar", "Günlük iş"], ["sofor", "Şoför Ekranı", "Günlük iş"], ["yolcu", "Yolcu bilgilendirme", "Günlük iş"], ["sorun", "Sorunlar", "Günlük iş"], ["personel", "Personel", "Veri"], ["firma", "Firmalar", "Veri"], ["filo", "Şoförler ve Araçlar", "Veri"], ["bildirim", "Bildirimler", "Veri"], ["simulasyon", "Simülasyon", "Analiz"], ["maliyet", "Maliyet", "Analiz"], ["hakedis", "Hakediş (tahmin)", "Analiz"]];
 const ISSUE_TYPES = ["Yolcu gelmedi", "Yolcu binmedi (dönüş)", "Yanlış adres", "Geç kalma", "Araç arızası", "Diğer"];
 const CAPS = [8, 14, 16, 19, 27];
 const NS = "http://www.w3.org/2000/svg", R = 6371;
@@ -273,14 +273,21 @@ try {
   if (s && Array.isArray(s.W) && Array.isArray(s.WP) && s.WP.length) { WP = s.WP; W = s.W; nextId = Math.max(0, ...W.map((w) => w.id)) + 1; if (s.cfg) { cfg = { ...cfg, ...s.cfg }; applyCfg(); } }
 } catch (e) {}
 const saveData = () => { try { localStorage.setItem("veri-v1", JSON.stringify({ W, WP, cfg })); } catch (e) {} };
-const activeW = () => W.filter((w) => !w.off);
+/* Plan günü: hangi gün için plan yapılıyor (varsayılan bugün, Türkiye saati). Kişinin çalışma günleri ("12345" = Pzt–Cum, boş = her gün) ve
+   servis yapılmayan günler (bayram vb., cfg.holidays) plana girip girmeyeceğini belirler. */
+let planDate = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+const weekdayNo = (iso) => ((new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7) + 1; // 1 = Pazartesi … 7 = Pazar
+const WD_TR = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const isHoliday = (iso) => (cfg.holidays || []).includes(iso);
+const worksOn = (w, iso) => !isHoliday(iso) && (!w.days || w.days.includes(String(weekdayNo(iso))));
+const activeW = () => W.filter((w) => !w.off && worksOn(w, planDate));
 let dataVer = 0;
 const planCache = new Map();
 /** Sunucudaki planlayıcının aynı kodu: aktif personel + firmalar + ayarlar → araç başına sefer listesi. */
 function planFor(cap) {
   const key = dataVer + ":" + cap;
   if (!planCache.has(key)) {
-    const ws = activeW().map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined }));
+    const ws = activeW().map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined, dropFirst: !!w.safe }));
     const wps = WP.map((w, i) => ({ id: String(i), name: w.name, lat: w.lat, lng: w.lng }));
     const plan = Planner.planDay(ws, wps, { ...cfg, capacity: cap, travel: TRAVEL });
     planCache.set(key, plan.vehicles.map((v) => v.trips.map((t) => ({ kind: t.kind, wid: Number(t.workplaceId), shift: t.shift, at: t.atMin, ids: t.stops.map((s) => Number(s.id)) }))));
@@ -563,22 +570,41 @@ const saveFleet = () => { try { if (FL) localStorage.setItem("filo-v1", JSON.str
 groups = restoreGroups() || fromPlan(capacity);
 
 /** Zincirleri şoför ve araç kayıtlarına bağlar (sunucudaki assignResources). Kayıt yoksa örnek isimler. */
+/** Türkiye saatiyle bugünün tarihi (UTC+3), belge son geçerlilik karşılaştırması için. */
+const docToday = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+const trDate = (iso) => iso.split("-").reverse().join(".");
+/** Şoför ve araç belgelerinin durumu: süresi dolanlar atanmaz, 30 gün içinde dolacaklar uyarılır. */
+function docAlerts() {
+  const res = { expired: [], soon: [], invalid: [] };
+  if (!FL) return res;
+  const t = docToday();
+  const scan = (kind, name, docs, labels) => {
+    const s = Planner.docStatus(docs, labels, t);
+    s.expired.forEach((x) => res.expired.push(`${kind} ${name}: ${x.label} süresi dolmuş (${trDate(x.date)})`));
+    s.soon.forEach((x) => res.soon.push(`${kind} ${name}: ${x.label} ${x.days === 0 ? "bugün" : x.days + " gün içinde"} doluyor (${trDate(x.date)})`));
+    s.invalid.forEach((x) => res.invalid.push(`${kind} ${name}: ${x.label} tarihi geçersiz (“${x.value}”)`));
+  };
+  FL.drivers.forEach((d) => scan("Şoför", d.name, d.docs, Planner.DRIVER_DOCS));
+  FL.vehicles.forEach((v) => scan("Araç", v.plate, v.docs, Planner.VEHICLE_DOCS));
+  return res;
+}
 function fleetAssign(base) {
   const sample = (i) => FLEET[i] || { driver: `Şoför ${i + 1}`, model: "Servis aracı", plate: `41 DEMO ${String(i + 1).padStart(2, "0")}` };
   if (!FL) {
-    return { issues: [], drivers: base.map((_, i) => ({ id: null, name: sample(i).driver })), trips: base.map((b, i) => b.trips.map(() => ({ id: null, plate: sample(i).plate, model: sample(i).model, cap: null }))) };
+    return { issues: [], blocked: [], reserveUsed: { drivers: [], vehicles: [] }, drivers: base.map((_, i) => ({ id: null, name: sample(i).driver })), trips: base.map((b, i) => b.trips.map(() => ({ id: null, plate: sample(i).plate, model: sample(i).model, cap: null }))) };
   }
   const chains = base.map((b) => ({
     startMin: b.trips[0].start, endMin: b.trips[b.trips.length - 1].arrive,
     trips: b.trips.map((t, n) => ({ startMin: t.start - (n > 0 ? b.dh[n - 1].min : 0), endMin: t.arrive, load: t.stops.length })),
   }));
   const hm = (t) => (t ? toMin(t) : null);
+  const today = docToday();
   const r = Planner.assignResources(chains,
-    FL.drivers.map((d) => ({ id: String(d.id), name: d.name, earliestMin: hm(d.from), latestMin: hm(d.to), off: !!d.off })),
-    FL.vehicles.map((v) => ({ id: String(v.id), plate: v.plate, model: v.model, capacity: v.cap, off: !!v.off })));
+    FL.drivers.map((d) => ({ id: String(d.id), name: d.name, earliestMin: hm(d.from), latestMin: hm(d.to), off: !!d.off, reserve: !!d.reserve, blockedReason: Planner.blockReason(Planner.docStatus(d.docs, Planner.DRIVER_DOCS, today)) })),
+    FL.vehicles.map((v) => ({ id: String(v.id), plate: v.plate, model: v.model, capacity: v.cap, off: !!v.off, reserve: !!v.reserve, blockedReason: Planner.blockReason(Planner.docStatus(v.docs, Planner.VEHICLE_DOCS, today)) })));
   const dById = new Map(FL.drivers.map((d) => [String(d.id), d])), vById = new Map(FL.vehicles.map((v) => [String(v.id), v]));
   return {
-    issues: r.issues,
+    issues: r.issues, blocked: r.blocked, reserveUsed: r.reserveUsed,
     drivers: r.drivers.map((id) => ({ id, name: id ? dById.get(id).name : "Atanmamış (şoför yok)" })),
     trips: r.vehicles.map((row) => row.map((id) => (id ? { id, plate: vById.get(id).plate, model: vById.get(id).model, cap: vById.get(id).cap } : { id: null, plate: "Araç yok", model: "Uygun araç bulunamadı", cap: null }))),
   };
@@ -608,18 +634,25 @@ function buildFrom(gs) {
     });
     const sLoc = (t) => (t.out ? t.wp : t.stops[0]), eLoc = (t) => (t.out ? t.stops[t.stops.length - 1] : t.wp);
     const dh = trips.slice(1).map((t, k) => { const prev = trips[k], H = leg(eLoc(prev), sLoc(t)); return { km: H.km, min: H.min, slack: t.start - (prev.arrive + H.min) }; });
-    const km = trips.reduce((a, t) => a + t.km, 0) + dh.reduce((a, d) => a + d.km, 0);
+    // Garaj (isteğe bağlı): garajdan ilk alışa ve son bırakıştan garaja gidiş, mesaiye ve km'ye dahil edilir. Planlayıcı zincirleri garajı bilmeden kurar;
+    // garaj dahil sınır aşılırsa şoför "süre aşımı" olarak işaretlenir.
+    const G = cfg.garage && Number.isFinite(cfg.garage.lat) && Number.isFinite(cfg.garage.lng) ? cfg.garage : null;
+    const g0 = G ? leg(G, sLoc(trips[0])) : null, g1 = G ? leg(eLoc(trips[trips.length - 1]), G) : null;
+    const km = trips.reduce((a, t) => a + t.km, 0) + dh.reduce((a, d) => a + d.km, 0) + (G ? g0.km + g1.km : 0);
     // Şoför çalışma süresi: günlük direksiyon, mesai aralığı, moladan sonra kesintisiz sürüş (planlayıcıdaki dutyOf ile aynı mantık)
-    let cont = 0, maxC = 0, drv = 0;
+    let cont = G ? g0.min : 0, maxC = cont, drv = cont;
     trips.forEach((t, n) => {
       cont += t.drive; drv += t.drive; maxC = Math.max(maxC, cont);
       const d = dh[n];
       if (d) { cont += d.min; drv += d.min; maxC = Math.max(maxC, cont); if (d.slack >= BREAK_MIN) cont = 0; }
     });
-    const first = trips[0].start, last = trips[trips.length - 1].arrive, span = last - first;
-    const duty = { drive: drv, span, first, last, maxC, driveOver: drv > MAX_DRIVE, spanOver: span > MAX_SPAN, contOver: maxC > MAX_CONT };
+    if (G) { cont += g1.min; drv += g1.min; maxC = Math.max(maxC, cont); }
+    const first = trips[0].start - (G ? g0.min : 0), last = trips[trips.length - 1].arrive + (G ? g1.min : 0), span = last - first;
+    // Bekleme: seferler arası boşluk (şoför başında ama direksiyonda değil). Uzun boşluk = bölünmüş vardiya (ücretli bekleme, yorgunluk).
+    const gaps = dh.map((d) => Math.max(0, d.slack)), idle = gaps.reduce((a, x) => a + x, 0), maxGap = gaps.length ? Math.max(...gaps) : 0;
+    const duty = { drive: drv, span, first, last, maxC, idle, maxGap, split: maxGap > Planner.SPLIT_SHIFT_WARN_MIN, driveOver: drv > MAX_DRIVE, spanOver: span > MAX_SPAN, contOver: maxC > MAX_CONT };
     duty.over = duty.driveOver || duty.spanOver || duty.contOver;
-    return { g, trips, dh, km, duty, people: new Set(trips.flatMap((t) => t.stops.map((s) => s.id))).size, color: COLORS[i % COLORS.length], idx: i };
+    return { g, trips, dh, km, duty, garage: G ? { out: g0, back: g1 } : null, people: new Set(trips.flatMap((t) => t.stops.map((s) => s.id))).size, color: COLORS[i % COLORS.length], idx: i };
   });
   const asg = fleetAssign(base);
   const out = base.map((b, i) => {
@@ -627,7 +660,7 @@ function buildFrom(gs) {
     const plates = [...new Set(b.trips.map((t) => t.plate))];
     return { ...b, driver: asg.drivers[i].name, driverId: asg.drivers[i].id, driverMissing: !!FL && !asg.drivers[i].id, plate: b.trips[0].plate, model: b.trips[0].model, plateAll: plates.join(" → "), vehicleMissing: b.trips.some((t) => !t.vid) && !!FL };
   });
-  out.fleetIssues = asg.issues;
+  out.fleetIssues = asg.issues; out.fleetBlocked = asg.blocked; out.reserveUsed = asg.reserveUsed;
   return out;
 }
 
@@ -747,6 +780,9 @@ function dutyHtml(v) {
     <div><span>Günlük direksiyon süresi</span><span><span class="v">${fmtMin(d.drive)} / ${fmtMin(MAX_DRIVE)}</span> ${pill(d.driveOver)}</span></div>
     <div><span>Mesai aralığı (${clock(d.first)}–${clock(d.last)})</span><span><span class="v">${fmtMin(d.span)} / ${fmtMin(MAX_SPAN)}</span> ${pill(d.spanOver)}</span></div>
     <div><span>En uzun kesintisiz sürüş</span><span><span class="v">${fmtMin(d.maxC)} / ${fmtMin(MAX_CONT)}</span> ${pill(d.contOver)}</span></div>
+    <div><span>Seferler arası bekleme (toplam / en uzun)</span><span><span class="v">${fmtMin(d.idle)} / ${fmtMin(d.maxGap)}</span> ${d.split ? `<span class="pill wait">Bölünmüş vardiya</span>` : `<span class="pill ok">Kısa</span>`}</span></div>
+    ${d.split ? `<p class="assume" style="margin:4px 0 0;color:var(--bad)">Bu şoför iki sefer arasında ${fmtMin(d.maxGap)} bekliyor (mesai aralığı içinde). Bekleme ücretlidir ve yorgunluk yaratır; Planlayıcı sayfasından “Seferler arası en uzun bekleme” ayarını kısarak ikinci sefere başka şoför verdirebilirsin.</p>` : ""}
+    ${v.garage ? `<p class="assume" style="margin:4px 0 0">Garaj dahil: ilk alıştan önce ${fmtMin(v.garage.out.min)} (${v.garage.out.km.toFixed(1)} km), son bırakıştan sonra ${fmtMin(v.garage.back.min)} (${v.garage.back.km.toFixed(1)} km) yol. Mesai ve km buna göre hesaplandı.</p>` : `<p class="assume" style="margin:4px 0 0">Garaj tanımlı değil: garajdan ilk alışa ve son bırakıştan garaja yol hesaba katılmadı (Planlayıcı sayfasından garaj ekle).</p>`}
     <p class="assume" style="margin:4px 0 0">${BREAK_MIN} dakika veya daha uzun bekleme mola sayılır. Sınırlar AETR/AB kurallarına benzer bir varsayımdır, geçerli mevzuatla doğrulanmalıdır.</p></div>`;
 }
 
@@ -763,6 +799,10 @@ function pageGenel() {
   if (sharedPeople) alerts.push(["wait", "Konum", `${sharedPeople} kişinin konumu başka biriyle aynı noktada. Adresler cadde düzeyinde çözüldü, kapı numarası görünmüyor. Şoföre vermeden önce adres doğrulaması gerekir.`]);
   const overs = vehicles.filter((v) => v.duty.over);
   if (overs.length) alerts.push(["bad", "Süre kuralı", `${overs.length} şoför çalışma süresi sınırını aşıyor (${overs.map((v) => v.plate).join(", ")}). Araçlar sayfasında zincirin altındaki özeti incele.`]);
+  const dck = dataChecks();
+  if (dck.far.length || dck.sameName.length || dck.sharedPhone.length) alerts.push(["wait", "Veri kontrolü", `${dck.far.length ? `${dck.far.length} kişinin adresi firmaya ${FAR_KM} km'den uzak (yanlış konum olabilir). ` : ""}${dck.sameName.length ? `${dck.sameName.length} aynı ad var; “bugün yok” işaretlerken firmayı kontrol et. ` : ""}${dck.sharedPhone.length ? `${dck.sharedPhone.length} telefon birden fazla kişide kayıtlı. ` : ""}Personel sayfasında ilgili satırlarda rozet görünür.`]);
+  const splits = vehicles.filter((v) => v.duty.split);
+  if (splits.length) alerts.push(["wait", "Bölünmüş vardiya", `${splits.length} şoför iki sefer arasında ${fmtMin(Planner.SPLIT_SHIFT_WARN_MIN)}’den uzun bekliyor (toplam bekleme ${fmtMin(splits.reduce((a, v) => a + v.duty.idle, 0))}). Mesai aralığı sınır içinde olsa da bu süre ücretli bekleme ve yorgunluktur. Planlayıcı’da “Seferler arası en uzun bekleme” ayarıyla bu şoförlere yeni şoför verdirebilirsin (şoför sayısı artar).`]);
   const fi = vehicles.fleetIssues || [];
   if (fi.length) alerts.push(["bad", "Filo", `${fi.length} eksik var: ${fi.slice(0, 2).join(" ")}${fi.length > 2 ? " …" : ""} Şoförler ve Araçlar sayfasında ayrıntılar.`]);
   alerts.push(["done", "Şoför", `${vehicles.length} şoför gerekiyor, en yoğun anda ${peakVehicles(vehicles)} araç yolda. ${reused} şoför gün içinde birden fazla sefer yapıyor. Şoför süre kuralları plana işlendi.`]);
@@ -863,7 +903,7 @@ function actAraclar(a) {
   refresh(); render();
 }
 /* ---------- Planlama ve veri yönetimi: Planlayıcı, Personel ekle/çıkar/yükle, Firmalar ---------- */
-const NEEDS_PLAN = new Set(["genel", "araclar", "sofor", "yolcu", "simulasyon", "bildirim", "maliyet", "sorun"]);
+const NEEDS_PLAN = new Set(["genel", "araclar", "sofor", "yolcu", "simulasyon", "bildirim", "maliyet", "hakedis", "sorun"]);
 let pflash = "", pfails = [], pconf = null, pedit = null, fedit = null, fflash = "", planflash = "";
 
 /** Seferin yolda olup olmadığı: başlamış, tamamlanmış veya kapıda beklenmiş seferlere yeniden planlamada dokunulmaz. */
@@ -894,7 +934,7 @@ function replan(keep = true) {
   const covIn = new Set(), covOut = new Set();
   live.forEach((g) => g.trips.forEach((t) => t.stops.forEach((s) => (t.kind === "out" ? covOut : covIn).add(s.id))));
   const rest = activeW().filter((w) => !covIn.has(w.id) || (cfg.includeReturn && !covOut.has(w.id)))
-    .map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined, noIn: covIn.has(w.id), noOut: covOut.has(w.id) }));
+    .map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined, noIn: covIn.has(w.id), noOut: covOut.has(w.id), dropFirst: !!w.safe }));
   const wps = WP.map((w, i) => ({ id: String(i), name: w.name, lat: w.lat, lng: w.lng }));
   const fresh = rest.length ? Planner.planDay(rest, wps, { ...cfg, capacity, travel: TRAVEL }).vehicles : [];
   groups = [...live, ...fresh.map((v) => ({ trips: v.trips.map((t) => mkTrip(t.kind, Number(t.workplaceId), t.shift, t.atMin, t.stops.map((s) => by.get(Number(s.id))))), undo: [] }))];
@@ -918,8 +958,24 @@ function seedFleet() {
     vehicles: Array.from({ length: nv }, (_, i) => ({ id: nd + i + 1, plate: `41 DEMO ${String(i + 1).padStart(2, "0")}`, model: (FLEET[i] || { model: "Servis aracı" }).model, cap: Math.max(cfg.capacity, 8), demo: true })),
   };
 }
+/** Belge son geçerlilik tarihleri + yedek kutusu (şoför ve araç formlarında ortak). */
+function docFields(prefix, labels, e, resId, resLabel, resHint) {
+  return `<details class="wide" ${e && ((e.docs && Object.values(e.docs).some(Boolean)) || e.reserve) ? "open" : ""}><summary>Belgeler ve yedek durumu (isteğe bağlı)</summary><div class="form" style="margin-top:8px">
+    ${Object.entries(labels).map(([k, l]) => `<label>${l} · son geçerlilik<input id="${prefix}-${k}" type="date" value="${e && e.docs ? esc(e.docs[k] || "") : ""}"></label>`).join("")}
+    <label style="flex-direction:row;align-items:center;gap:8px"><input id="${resId}" type="checkbox" ${e && e.reserve ? "checked" : ""}> ${resLabel} <small>${resHint}</small></label>
+    <p class="assume wide" style="margin:0">Belgesi süresi dolmuş kayıt plana atanmaz; 30 gün içinde dolacaklar uyarılır. Hangi belgelerin zorunlu olduğunu mevzuat ve sözleşmen belirler; yalnızca girdiğin tarihler izlenir, boş bırakılan belge engel sayılmaz.</p></div></details>`;
+}
+function readDocs(prefix, labels) {
+  const docs = {};
+  for (const k of Object.keys(labels)) { const el = document.getElementById(`${prefix}-${k}`), v = el ? String(el.value || "").trim() : ""; if (v) docs[k] = v; }
+  return Object.keys(docs).length ? docs : undefined;
+}
+const docPills = (docs, labels) => {
+  const s = Planner.docStatus(docs, labels, docToday());
+  return (s.expired.length ? ` <span class="pill bad" title="${esc(Planner.blockReason(s))}">Belge dolmuş</span>` : "") + (s.soon.length ? ` <span class="pill wait" title="${esc(Planner.soonText(s))}">Belge yakında</span>` : "") + (s.invalid.length ? ` <span class="pill wait">Tarih geçersiz</span>` : "");
+};
 function pageFilo() {
-  const vs = vehicles, iss = vs.fleetIssues || [];
+  const vs = vehicles, iss = vs.fleetIssues || [], da = docAlerts();
   const de = FL && dedit != null ? FL.drivers.find((d) => d.id === dedit) : null, ve = FL && vedit != null ? FL.vehicles.find((v) => v.id === vedit) : null;
   const help1 = help("filo", {
     title: "Bu sayfayı nasıl kullanırım?",
@@ -949,6 +1005,11 @@ function pageFilo() {
     ${flflash ? `<div class="card" role="status"><b>${esc(flflash)}</b></div>` : ""}${tiles}
     ${iss.length ? `<div class="card"><h3>Eksikler <small>${iss.length}</small></h3><ul class="assume" style="margin:0">${iss.slice(0, 10).map((m) => `<li>${esc(m)}</li>`).join("")}${iss.length > 10 ? `<li>… ve ${iss.length - 10} eksik daha</li>` : ""}</ul>
       <p class="assume">Çözüm: şoför veya araç ekle, çalışma penceresini genişlet, ya da Planlayıcı'da kapasiteyi/ayarları değiştir.</p></div>` : ""}
+    ${da.expired.length || da.soon.length || da.invalid.length || (vs.fleetBlocked || []).length || ((vs.reserveUsed || {}).drivers || []).length || ((vs.reserveUsed || {}).vehicles || []).length ? `<div class="card"><h3>Belgeler ve yedek <small>${da.expired.length} dolmuş · ${da.soon.length} yakında</small></h3>
+      ${da.expired.length ? `<p class="assume" style="color:var(--bad);margin:0 0 4px">Süresi dolmuş (plana ATANMAZ):</p><ul class="assume" style="margin:0 0 8px">${da.expired.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${da.soon.length ? `<p class="assume" style="margin:0 0 4px">30 gün içinde dolacak:</p><ul class="assume" style="margin:0 0 8px">${da.soon.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${da.invalid.length ? `<ul class="assume" style="margin:0 0 8px">${da.invalid.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${((vs.reserveUsed || {}).drivers || []).length + ((vs.reserveUsed || {}).vehicles || []).length ? `<p class="assume" style="margin:0"><b>Yedekten devreye alındı:</b> ${[...(vs.reserveUsed.drivers || []).map((id) => (FL.drivers.find((d) => String(d.id) === id) || {}).name), ...(vs.reserveUsed.vehicles || []).map((id) => (FL.vehicles.find((v) => String(v.id) === id) || {}).plate)].filter(Boolean).map(esc).join(", ")}. Normal kayıtlar yetmediği için yedek kullanıldı.</p>` : ""}</div>` : ""}
     ${bulk}
     <details class="card fold" id="dadd" ${de ? "open" : ""}><summary>${de ? `Şoförü düzenle · ${esc(de.name)}` : "Şoför ekle"}</summary>
       <form class="form" id="dform" autocomplete="off" style="margin-top:10px">
@@ -956,9 +1017,10 @@ function pageFilo() {
         <label>WhatsApp telefonu<input id="d-phone" inputmode="tel" placeholder="0532 123 45 67" value="${esc(de ? de.phone || "" : "")}"></label>
         <label>Şu saatten önce çalışmaz<input id="d-from" type="time" value="${de ? de.from || "" : ""}"></label>
         <label>Şu saatten sonra çalışmaz<input id="d-to" type="time" value="${de ? de.to || "" : ""}"></label>
+        ${docFields("dd", Planner.DRIVER_DOCS, de, "d-res", "Yedek şoför", "normal şoförler yetmediğinde atanır")}
         <div class="row wide"><button class="btn primary" type="submit">${de ? "Kaydet" : "Şoförü ekle"}</button>${de ? '<button class="btn" type="button" data-da="cancel">Vazgeç</button>' : ""}<span class="msg" id="d-msg" role="status"></span></div></form></details>
     <div class="card"><h3>Şoförler <small>${FL.drivers.length} kayıt</small></h3><div class="tablewrap"><table><thead><tr><th>Ad Soyad</th><th>Telefon</th><th>Çalışma penceresi</th><th>Bugünkü zincir</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
-      ${FL.drivers.map((d) => `<tr style="${d.off ? "opacity:.65" : ""}"><td>${esc(d.name)}${d.demo ? ' <span class="pill wait">örnek</span>' : ""}</td><td>${d.phone ? maskPhone(d.phone) : "—"}</td><td>${win(d)}</td><td>${d.off ? "—" : dTrips(d)}</td><td>${d.off ? '<span class="pill wait">Bugün yok</span>' : '<span class="pill ok">Aktif</span>'}</td>
+      ${FL.drivers.map((d) => `<tr style="${d.off ? "opacity:.65" : ""}"><td>${esc(d.name)}${d.demo ? ' <span class="pill wait">örnek</span>' : ""}</td><td>${d.phone ? maskPhone(d.phone) : "—"}</td><td>${win(d)}</td><td>${d.off ? "—" : dTrips(d)}</td><td>${d.off ? '<span class="pill wait">Bugün yok</span>' : '<span class="pill ok">Aktif</span>'}${d.reserve ? ' <span class="pill">Yedek</span>' : ""}${docPills(d.docs, Planner.DRIVER_DOCS)}</td>
         <td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-da="${d.off ? "on" : "off"}" data-id="${d.id}">${d.off ? "Plana al" : "Bugün yok"}</button><button type="button" class="btn sm" data-da="edit" data-id="${d.id}">Düzenle</button><button type="button" class="btn sm ${pconf === "d" + d.id ? "bad" : ""}" data-da="del" data-id="${d.id}">${pconf === "d" + d.id ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`).join("") || '<tr><td colspan="6">Henüz şoför yok. Yukarıdan ekle.</td></tr>'}
     </tbody></table></div></div>
     <details class="card fold" id="vadd" ${ve ? "open" : ""}><summary>${ve ? `Aracı düzenle · ${esc(ve.plate)}` : "Araç ekle"}</summary>
@@ -966,9 +1028,10 @@ function pageFilo() {
         <label>Plaka<input id="v-plate" required placeholder="34 ABC 123" value="${esc(ve ? ve.plate : "")}"></label>
         <label>Model<input id="v-model" placeholder="Mercedes Sprinter" value="${esc(ve ? ve.model : "")}"></label>
         <label>Kapasite (yolcu)<input id="v-cap" type="number" min="2" max="80" required value="${ve ? ve.cap : cfg.capacity}"></label>
+        ${docFields("vd", Planner.VEHICLE_DOCS, ve, "v-res", "Yedek araç", "normal araçlar yetmediğinde kullanılır")}
         <div class="row wide"><button class="btn primary" type="submit">${ve ? "Kaydet" : "Aracı ekle"}</button>${ve ? '<button class="btn" type="button" data-va="cancel">Vazgeç</button>' : ""}<span class="msg" id="v-msg" role="status"></span></div></form></details>
     <div class="card"><h3>Araçlar <small>${FL.vehicles.length} kayıt</small></h3><div class="tablewrap"><table><thead><tr><th>Plaka</th><th>Model</th><th class="n">Kapasite</th><th>Bugünkü kullanım</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
-      ${FL.vehicles.map((c) => `<tr style="${c.off ? "opacity:.65" : ""}"><td>${esc(c.plate)}${c.demo ? ' <span class="pill wait">örnek</span>' : ""}</td><td>${esc(c.model || "—")}</td><td class="n">${c.cap}</td><td>${c.off ? "—" : vTrips(c)}</td><td>${c.off ? '<span class="pill wait">Serviste</span>' : '<span class="pill ok">Aktif</span>'}</td>
+      ${FL.vehicles.map((c) => `<tr style="${c.off ? "opacity:.65" : ""}"><td>${esc(c.plate)}${c.demo ? ' <span class="pill wait">örnek</span>' : ""}</td><td>${esc(c.model || "—")}</td><td class="n">${c.cap}</td><td>${c.off ? "—" : vTrips(c)}</td><td>${c.off ? '<span class="pill wait">Serviste</span>' : '<span class="pill ok">Aktif</span>'}${c.reserve ? ' <span class="pill">Yedek</span>' : ""}${docPills(c.docs, Planner.VEHICLE_DOCS)}</td>
         <td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-va="${c.off ? "on" : "off"}" data-id="${c.id}">${c.off ? "Plana al" : "Serviste"}</button><button type="button" class="btn sm" data-va="edit" data-id="${c.id}">Düzenle</button><button type="button" class="btn sm ${pconf === "v" + c.id ? "bad" : ""}" data-va="del" data-id="${c.id}">${pconf === "v" + c.id ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`).join("") || '<tr><td colspan="6">Henüz araç yok. Yukarıdan ekle.</td></tr>'}
     </tbody></table></div></div>
     <div class="card"><button type="button" class="btn" data-fl="reset">Kayıtları sil ve örnek isimlere dön</button></div>`;
@@ -982,8 +1045,9 @@ function submitDriver() {
   if (from && to && toMin(from) >= toMin(to)) { msg.textContent = "“Önce çalışmaz” saati “sonra çalışmaz” saatinden küçük olmalı."; return; }
   if (FL.drivers.some((d) => d.id !== dedit && Planner.norm(d.name) === Planner.norm(name))) { msg.textContent = "Bu adla bir şoför zaten var."; return; }
   const e = dedit != null ? FL.drivers.find((d) => d.id === dedit) : null;
-  if (e) { Object.assign(e, { name, from, to, phone }); delete e.demo; } else FL.drivers.push({ id: fid(), name, from, to, phone });
-  dedit = null; saveFleet(); flflash = `${name} ${e ? "güncellendi" : "eklendi"}.`; render();
+  const docs = readDocs("dd", Planner.DRIVER_DOCS), reserve = !!(g("d-res") && g("d-res").checked);
+  if (e) { Object.assign(e, { name, from, to, phone }); if (docs) e.docs = docs; else delete e.docs; if (reserve) e.reserve = true; else delete e.reserve; delete e.demo; } else FL.drivers.push({ id: fid(), name, from, to, phone, ...(docs ? { docs } : {}), ...(reserve ? { reserve: true } : {}) });
+  dedit = null; saveFleet(); logChange(`Şoför ${e ? "güncellendi" : "eklendi"}: ${name}${reserve ? " (yedek)" : ""}`); flflash = `${name} ${e ? "güncellendi" : "eklendi"}.`; render();
 }
 function submitVehicle() {
   const g = (id) => document.getElementById(id), msg = g("v-msg");
@@ -992,8 +1056,9 @@ function submitVehicle() {
   if (!Number.isFinite(cap) || cap < 2 || cap > 80) { msg.textContent = "Kapasite 2 ile 80 arasında olmalı."; return; }
   if (FL.vehicles.some((v) => v.id !== vedit && normPlate(v.plate) === normPlate(plate))) { msg.textContent = "Bu plaka zaten kayıtlı."; return; }
   const e = vedit != null ? FL.vehicles.find((v) => v.id === vedit) : null;
-  if (e) { Object.assign(e, { plate, model, cap }); delete e.demo; } else FL.vehicles.push({ id: fid(), plate, model, cap });
-  vedit = null; saveFleet(); flflash = `${plate} ${e ? "güncellendi" : "eklendi"}.`; render();
+  const docs = readDocs("vd", Planner.VEHICLE_DOCS), reserve = !!(g("v-res") && g("v-res").checked);
+  if (e) { Object.assign(e, { plate, model, cap }); if (docs) e.docs = docs; else delete e.docs; if (reserve) e.reserve = true; else delete e.reserve; delete e.demo; } else FL.vehicles.push({ id: fid(), plate, model, cap, ...(docs ? { docs } : {}), ...(reserve ? { reserve: true } : {}) });
+  vedit = null; saveFleet(); logChange(`Araç ${e ? "güncellendi" : "eklendi"}: ${plate}${reserve ? " (yedek)" : ""}`); flflash = `${plate} ${e ? "güncellendi" : "eklendi"}.`; render();
 }
 /** Excel'den yapıştırılan satırlarla toplu şoför / araç ekler. Hatalı ve tekrar eden satırlar atlanır, nedeni söylenir. */
 function bulkFleet(kind) {
@@ -1026,10 +1091,19 @@ function fleetAction(kind, act, id) {
   if (!e) return;
   const label = kind === "d" ? e.name : e.plate;
   if (act === "edit") { if (kind === "d") dedit = id; else vedit = id; pconf = null; render(); focusOn(kind === "d" ? "dadd" : "vadd"); return; }
-  if (act === "off" || act === "on") { if (act === "off") e.off = true; else delete e.off; pconf = null; saveFleet(); flflash = `${label} ${act === "off" ? (kind === "d" ? "bugün yok" : "serviste") : "plana alındı"}.`; return render(); }
+  if (act === "off" || act === "on") {
+    if (act === "off") e.off = true; else delete e.off;
+    logChange(`${kind === "d" ? "Şoför" : "Araç"} ${act === "off" ? (kind === "d" ? "bugün yok" : "serviste") : "plana alındı"}: ${label}`);
+    pconf = null; saveFleet(); refresh(); // atamayı yeniden kur: sonucu aynı mesajda söyle (tek düğmeyle yeniden dağıtım)
+    const fi = vehicles.fleetIssues || [], ru = vehicles.reserveUsed || { drivers: [], vehicles: [] };
+    const nameOf = (list, id, key) => (list.find((x) => String(x.id) === id) || {})[key];
+    const reserves = [...ru.drivers.map((id) => nameOf(FL.drivers, id, "name")), ...ru.vehicles.map((id) => nameOf(FL.vehicles, id, "plate"))].filter(Boolean);
+    const note = act === "off" ? (fi.length ? ` Plan yeniden atandı ama ${fi.length} eksik kaldı: ${fi[0]}` : reserves.length ? ` Plan yeniden atandı; yedekten devreye alınan: ${reserves.join(", ")}.` : " Plan yeniden atandı, eksik yok.") : "";
+    flflash = `${label} ${act === "off" ? (kind === "d" ? "bugün yok" : "serviste") : "plana alındı"}.${note}`; return render();
+  }
   if (act === "del") {
     if (pconf !== kind + id) { pconf = kind + id; return render(); }
-    const i = list.indexOf(e); list.splice(i, 1); pconf = null; saveFleet(); flflash = `${label} kaldırıldı.`; render();
+    const i = list.indexOf(e); list.splice(i, 1); pconf = null; saveFleet(); logChange(`${kind === "d" ? "Şoför" : "Araç"} silindi: ${label}`); flflash = `${label} kaldırıldı.`; render();
   }
 }
 function fleetGlobal(act) {
@@ -1100,6 +1174,13 @@ async function locate(address, la, ln) {
 }
 
 /* ---- Personel: ekle / düzenle / bugün yok / kaldır ---- */
+/** "12345" → "Pzt-Cum", "135" → "Pzt, Çar, Cum" (formda ve listede okunur gösterim). */
+function daysText(d) {
+  const ab = ["", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"], n = [...d].map(Number);
+  if (!n.length) return "";
+  const run = n.every((x, i) => i === 0 || x === n[i - 1] + 1);
+  return run && n.length > 2 ? `${ab[n[0]]}-${ab[n[n.length - 1]]}` : n.map((x) => ab[x]).join(", ");
+}
 function personForm() {
   const e = pedit != null ? W.find((w) => w.id === pedit) : null;
   const wopts = WP.map((w, i) => `<option value="${i}" ${e && e.wid === i ? "selected" : ""}>${esc(w.name)}</option>`).join("");
@@ -1110,6 +1191,8 @@ function personForm() {
       <label>Giriş saati<input id="f-shift" type="time" required value="${e ? e.shift : "08:00"}"></label>
       <label>Çıkış saati (boşsa giriş + ${cfg.shiftLenMin / 60} sa)<input id="f-exit" type="time" value="${e && e.exit ? e.exit : ""}"></label>
       <label>Telefon (isteğe bağlı)<input id="f-phone" inputmode="tel" placeholder="0532 123 45 67" value="${esc(e && e.phone ? e.phone : "")}"></label>
+      <label>Çalışma günleri <small>boş = her gün; örn. Pzt-Cum, Hafta içi, Cmt</small><input id="f-days" placeholder="Pzt-Cum" value="${esc(e && e.days ? daysText(e.days) : "")}"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input id="f-safe" type="checkbox" ${e && e.safe ? "checked" : ""}> Çıkışta önce bırakılsın <small>(örn. gece güvenliği tercihi; nedeni kayda yazılmaz)</small></label>
       <label class="wide">Ev adresi<input id="f-addr" required placeholder="Mahalle, cadde, no, ilçe/il" value="${esc(e ? e.address : "")}"></label>
       <details class="wide"><summary>Konumu elle gir (adres bulunamazsa)</summary><div class="form" style="margin-top:8px"><label>Enlem<input id="f-lat" inputmode="decimal" placeholder="40.9876"></label><label>Boylam<input id="f-lng" inputmode="decimal" placeholder="29.0543"></label></div></details>
       <div class="row wide"><button class="btn primary" type="submit" id="f-ok">${e ? "Kaydet" : "Adresi bul ve ekle"}</button>${e ? '<button class="btn" type="button" data-pa="cancel">Vazgeç</button>' : ""}<span class="msg" id="f-msg" role="status"></span></div>
@@ -1124,15 +1207,17 @@ async function submitPerson() {
   if (!WP[wid]) { msg.textContent = "Firma seç."; return; }
   const rawPh = g("f-phone").value.trim(), phone = rawPh ? Planner.normalizePhoneTR(rawPh) : "";
   if (rawPh && !phone) { msg.textContent = "Telefon geçersiz. Örnek: 0532 123 45 67"; return; }
+  const days = Planner.parseWorkDays(g("f-days") ? g("f-days").value : "");
+  if (days === null) { msg.textContent = "Çalışma günleri anlaşılamadı. Örnek: Pzt-Cum, Hafta içi, Cmt, Pzt,Çar,Cum."; return; }
   const e = pedit != null ? W.find((w) => w.id === pedit) : null;
   if (!e && W.some((w) => w.name.toLocaleLowerCase("tr-TR") === name.toLocaleLowerCase("tr-TR") && w.address === addr)) { msg.textContent = "Bu kişi bu adresle zaten listede."; return; }
   btn.disabled = true; msg.textContent = "Konum aranıyor…";
   try {
     const manual = g("f-lat").value.trim() || g("f-lng").value.trim();
     const pos = e && !manual && e.address === addr ? { lat: e.lat, lng: e.lng } : await locate(addr, g("f-lat").value, g("f-lng").value);
-    const rec = { name, address: addr, lat: pos.lat, lng: pos.lng, wid, shift, exit: exit || undefined, phone: phone || undefined };
+    const rec = { name, address: addr, lat: pos.lat, lng: pos.lng, wid, shift, exit: exit || undefined, phone: phone || undefined, days: days || undefined, safe: g("f-safe") && g("f-safe").checked ? true : undefined };
     if (e) Object.assign(e, rec); else W.push({ id: nextId++, ...rec });
-    pedit = null; pfails = []; replan();
+    pedit = null; pfails = []; replan(); logChange(`Personel ${e ? "güncellendi" : "eklendi"}: ${name} (${WP[wid].name}, ${shift})`);
     pflash = `${name} ${e ? "güncellendi" : "eklendi"}. Plan yeniden hesaplandı: ${planLine()}.`; render();
   } catch (err) { msg.textContent = err.message; btn.disabled = false; }
 }
@@ -1143,12 +1228,14 @@ function personAction(act, id) {
   pconf = pconf === id && act === "del" ? pconf : null;
   if (act === "off" || act === "on") {
     if (act === "off") w.off = true; else delete w.off;
+    logChange(`Personel ${act === "off" ? "bugün yok" : "plana alındı"}: ${w.name}`);
     replan(); pfails = []; pflash = `${w.name} ${act === "off" ? "bugün yok olarak işaretlendi, plandan çıkarıldı" : "plana geri alındı"}. ${planLine()}.`; return render();
   }
   if (act === "del") {
     if (pconf !== id) { pconf = id; return render(); }
     const running = inProgress(id); // yolda işaretlenmiş kişi silinmez: sefer kaydı bozulmasın
     if (running) w.off = true; else W = W.filter((x) => x.id !== id);
+    logChange(`Personel ${running ? "yolda olduğu için silinmedi, bugün yok" : "silindi"}: ${w.name}`);
     pconf = null; replan(); pfails = [];
     pflash = running ? `${w.name} yolda olan bir seferde işaretlendiği için silinmedi, “bugün yok” olarak tutuldu. ${planLine()}.` : `${w.name} kaldırıldı. ${planLine()}.`; render();
   }
@@ -1177,13 +1264,16 @@ function parseDelimited(text) {
     out.push(cur); return out;
   });
 }
+/* Excel okuyucu (SheetJS). Önce güncel sürüm (0.20.3: 0.18.5'te bildirilen CVE-2023-30533 prototip kirliliği açığı kapandı) resmî
+   adresten denenir; bu adres engelliyse (örn. artifact görüntüleyici yalnızca cdnjs'e izin verir) cdnjs'deki 0.18.5'e düşülür.
+   Dosya tarayıcıda okunur, veri hiçbir yere gönderilmez; yalnızca kütüphane indirilir. */
+const XLSX_URLS = ["https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"];
 function loadXlsx() {
-  return new Promise((res, rej) => {
+  const one = (src) => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = () => (window.XLSX ? res() : rej(new Error("bos"))); s.onerror = () => rej(new Error("yuklenemedi")); document.head.appendChild(s); });
+  return new Promise(async (res, rej) => {
     if (window.XLSX) return res();
-    const s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-    s.onload = res; s.onerror = () => rej(new Error("Excel okuyucu yüklenemedi. Dosyayı CSV olarak kaydet veya Excel'den kopyalayıp yapıştır."));
-    document.head.appendChild(s);
+    for (const u of XLSX_URLS) { try { await one(u); return res(); } catch (e) {} }
+    rej(new Error("Excel okuyucu yüklenemedi. Dosyayı CSV olarak kaydet veya Excel'den kopyalayıp yapıştır."));
   });
 }
 async function readFileRows(file) {
@@ -1199,7 +1289,7 @@ function buildUpload(rows, defWid, defShift) {
   if (rows.length > 5001) return { error: "En fazla 5000 personel satırı yüklenebilir. Dosyayı parçalara böl." };
   const head = rows[0].map((h) => Planner.norm(h)), A = Planner.HEADER_ALIASES;
   const find = (al) => head.findIndex((h) => al.includes(h));
-  const ix = { fn: find(A.firstName), ln: find(A.lastName), name: find(COLS.name), addr: find(A.address), wp: find(A.workplace), shift: find(A.shift), exit: find(A.exit), lat: find(COLS.lat), lng: find(COLS.lng), sicil: find(COLS.sicil), off: find(COLS.off), phone: find(COLS.phone) };
+  const ix = { days: find(A.days), fn: find(A.firstName), ln: find(A.lastName), name: find(COLS.name), addr: find(A.address), wp: find(A.workplace), shift: find(A.shift), exit: find(A.exit), lat: find(COLS.lat), lng: find(COLS.lng), sicil: find(COLS.sicil), off: find(COLS.off), phone: find(COLS.phone) };
   if (ix.addr < 0 || (ix.name < 0 && ix.fn < 0)) return { error: "Başlık satırında Ad (veya Ad Soyad) ve Adres sütunları bulunamadı. Şablonu indirip kullan." };
   const wpIdx = new Map(WP.map((w, i) => [Planner.norm(w.name), i]));
   const out = [];
@@ -1212,14 +1302,16 @@ function buildUpload(rows, defWid, defShift) {
     row.wid = fv ? wpIdx.get(Planner.norm(fv)) : defWid;
     row.shift = sv ? Planner.normalizeShift(sv) : defShift;
     row.exit = ev ? Planner.normalizeShift(ev) : null;
+    const dv = c(ix.days); row.days = Planner.parseWorkDays(dv);
     if (!row.name || !row.address) row.err = "Ad veya adres boş";
+    else if (row.days === null) row.err = `Geçersiz çalışma günleri: ${dv}`;
     else if (row.wid === undefined || row.wid === null) row.err = fv ? `Bilinmeyen firma: ${fv} (Firmalar sayfasından ekle)` : "Firma seçilmedi";
     else if (!row.shift) row.err = `Geçersiz giriş saati: ${sv}`;
     else if (ev && !row.exit) row.err = `Geçersiz çıkış saati: ${ev}`;
     out.push(row);
   });
   if (!out.length) return { error: "Başlıktan sonra satır yok." };
-  return { rows: out, header: rows[0], hasOff: ix.off >= 0, hasPhone: ix.phone >= 0 };
+  return { rows: out, header: rows[0], hasOff: ix.off >= 0, hasPhone: ix.phone >= 0, hasDays: ix.days >= 0 };
 }
 
 /* ---- Günü hazırla: Excel (tam liste) → fark → uygula → plan → şoförlere gönder ---- */
@@ -1254,6 +1346,7 @@ function computeDiff(up) {
     if (w.shift !== r.shift) diffs.push({ f: "shift", label: "Giriş", from: w.shift, to: r.shift });
     if ((w.exit || "") !== (r.exit || "")) diffs.push({ f: "exit", label: "Çıkış", from: w.exit || "—", to: r.exit || "—" });
     if (up.hasPhone && (w.phone || "") !== (r.phone || "") && (r.phone || !r.phoneRaw)) diffs.push({ f: "phone", label: "Telefon", from: w.phone ? maskPhone(w.phone) : "—", to: r.phone ? maskPhone(r.phone) : "—" });
+    if (up.hasDays && (w.days || "") !== (r.days || "")) diffs.push({ f: "days", label: "Çalışma günleri", from: w.days ? daysText(w.days) : "her gün", to: r.days ? daysText(r.days) : "her gün" });
     if (up.hasOff && !!w.off !== !!r.off) diffs.push({ f: "off", label: "Bugün", from: w.off ? "yok" : "gelecek", to: r.off ? "yok" : "gelecek" });
     if (r.sicil && w.sicil !== r.sicil) sicilSet.push({ w, sicil: r.sicil }); // sicilin ilk kez atanması değişiklik sayılmaz, sessizce işlenir
     if (diffs.length) changed.push({ w, row: r, diffs }); else same++;
@@ -1269,6 +1362,7 @@ const inProgress = (id) => groups.some((g) => g.trips.some((t) => t.stops.some((
 async function applyDiff() {
   if (hz.busy || !hz.diff) return;
   hz.busy = true; hz.msg = "";
+  await bkSafe("Excel uygulanmadan önce"); // yanlış dosya yüklenirse geri dönülebilsin
   const d = hz.diff, o = hz.opts, up = hz.up;
   const fails = d.dups.map((r) => `Satır ${r.line}: ${r.name} dosyada birden fazla, ilki kullanıldı.`);
   up.rows.filter((r) => !r.err && r.phoneRaw && !r.phone).forEach((r) => fails.push(`Satır ${r.line}: ${r.name} için telefon geçersiz (“${r.phoneRaw}”), boş bırakıldı.`));
@@ -1288,6 +1382,7 @@ async function applyDiff() {
       else if (x.f === "shift") patch.shift = c.row.shift;
       else if (x.f === "exit") patch.exit = c.row.exit || undefined;
       else if (x.f === "phone") patch.phone = c.row.phone || undefined;
+      else if (x.f === "days") patch.days = c.row.days || undefined;
     }
     Object.assign(c.w, patch);
     if (c.diffs.some((x) => x.f === "off")) { if (c.row.off) c.w.off = true; else delete c.w.off; }
@@ -1297,7 +1392,7 @@ async function applyDiff() {
     say(`${++step} / ${total} · ${r.name}`);
     try {
       const p = await where(r);
-      W.push({ id: nextId++, name: r.name, address: r.address, lat: p.lat, lng: p.lng, wid: r.wid, shift: r.shift, exit: r.exit || undefined, sicil: r.sicil || undefined, phone: r.phone || undefined, off: up.hasOff && r.off ? true : undefined }); nAdd++;
+      W.push({ id: nextId++, name: r.name, address: r.address, lat: p.lat, lng: p.lng, wid: r.wid, shift: r.shift, exit: r.exit || undefined, sicil: r.sicil || undefined, phone: r.phone || undefined, days: r.days || undefined, off: up.hasOff && r.off ? true : undefined }); nAdd++;
     } catch (e) { fails.push(`Satır ${r.line}: ${r.name} eklenemedi. ${e.message}`); }
   }
   if (o.remove) {
@@ -1309,6 +1404,7 @@ async function applyDiff() {
   hz.busy = false; hz.up = null; hz.diff = null; hz.fails = fails;
   replan();
   hz.msg = `Uygulandı: ${nAdd} yeni, ${nUpd} güncellenen, ${nRem} ayrılan${kept ? ` (${kept} kişi yolda olduğu için listede “bugün yok” olarak tutuldu)` : ""}. Plan yeniden hesaplandı: ${planLine()}.${fails.length ? ` ${fails.length} uyarı var.` : ""}`;
+  logChange(`Excel uygulandı${hz.src ? " (" + hz.src + ")" : ""}: ${nAdd} yeni, ${nUpd} güncellenen, ${nRem} ayrılan${fails.length ? `, ${fails.length} uyarı` : ""}`);
   render();
 }
 function setHz(rows, src) {
@@ -1324,7 +1420,7 @@ const errCsv = () => {
   const u = hz.up; if (!u || !u.rows) return "";
   return csvOf([[...u.header, "Hata"], ...u.rows.filter((r) => r.err).map((r) => [...u.header.map((_, i) => r.raw[i] ?? ""), r.err])]);
 };
-const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok", "Telefon"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", "", "0532 123 45 67"]];
+const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok", "Telefon", "Çalışma Günleri"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", "", "0532 123 45 67", "Pzt-Cum"]];
 const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "Alış aracı", "Şoför", "Çıkış", "Dönüş saati"],
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
@@ -1390,7 +1486,41 @@ function driverPageHtml(v) {
 }
 
 /* ---- Çalışma dosyası: tüm durumu tek dosyaya kaydet / aç ---- */
-const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "pw-v1", "opt-v1", "yol-v1", "yol-ayar"];
+const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "pw-v1", "opt-v1", "yol-v1", "yol-ayar", "log-v1"];
+
+/* ---- Değişiklik kaydı: kim/ne zaman değil (tek kullanıcılı yerel panel), NE değişti ---- */
+let changeLog = [];
+try { changeLog = JSON.parse(localStorage.getItem("log-v1") || "[]"); if (!Array.isArray(changeLog)) changeLog = []; } catch (e) { changeLog = []; }
+function logChange(m) {
+  changeLog.push({ t: new Date().toISOString(), m: String(m).slice(0, 240) });
+  if (changeLog.length > 300) changeLog.splice(0, changeLog.length - 300);
+  try { localStorage.setItem("log-v1", JSON.stringify(changeLog)); } catch (e) {}
+}
+
+/* ---- Otomatik yedek: bu tarayıcının IndexedDB'sinde son 20 anlık görüntü (günde bir + büyük değişiklikten önce) ----
+   Tarayıcı verisi silinirse bu yedekler de gider: asıl yedek "Çalışma dosyasını kaydet" ile alınan dosyadır. */
+const BK_MAX = 20;
+function bkOpen() {
+  return new Promise((res, rej) => {
+    try { if (typeof indexedDB === "undefined") return rej(new Error("IndexedDB yok")); const r = indexedDB.open("servis-backup", 1); r.onupgradeneeded = () => r.result.createObjectStore("snap", { keyPath: "at" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("engellendi")); } catch (e) { rej(e); }
+  });
+}
+const bkTx = (db, mode, fn) => new Promise((res, rej) => { const tx = db.transaction("snap", mode), st = tx.objectStore("snap"), r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+async function bkList() { const db = await bkOpen(); try { return ((await bkTx(db, "readonly", (s) => s.getAll())) || []).sort((a, b) => (a.at < b.at ? 1 : -1)); } finally { db.close(); } }
+async function bkSave(reason) {
+  const db = await bkOpen();
+  try {
+    const text = workFile();
+    await bkTx(db, "readwrite", (s) => s.put({ at: new Date().toISOString(), reason, bytes: text.length, people: W.length, data: text }));
+    const all = ((await bkTx(db, "readonly", (s) => s.getAllKeys())) || []).sort();
+    if (all.length > BK_MAX) await bkTx(db, "readwrite", (s) => { all.slice(0, all.length - BK_MAX).forEach((k) => s.delete(k)); return null; });
+  } finally { db.close(); }
+}
+/** Bir yedeği (at) ya da hepsini (at verilmezse) siler. Kişisel veri silme talebinde yedeklerden de temizlemek için. */
+async function bkDelete(at) { const db = await bkOpen(); try { await bkTx(db, "readwrite", (s) => { if (at) s.delete(at); else s.clear(); return null; }); } finally { db.close(); } }
+/** Bugün hiç otomatik yedek yoksa ve veri varsa bir tane alır. Hata verirse sessizce geçer (yedek ek güvence, çalışmayı engellemez). */
+async function bkAuto() { if (!W.length) return; const l = await bkList(); if (!l.some((x) => x.at.slice(0, 10) === todayIso())) await bkSave("Günlük otomatik yedek"); }
+const bkSafe = (reason) => bkSave(reason).catch(() => {});
 function workFile() {
   const data = {};
   WORK_KEYS.forEach((k) => { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} });
@@ -1400,6 +1530,8 @@ function loadWorkFile(text) {
   let o; try { o = JSON.parse(text); } catch (e) { throw new Error("Dosya okunamadı. Panelin kaydettiği bir çalışma dosyası seç."); }
   if (!o || o.app !== "servis-paneli" || typeof o.data !== "object") throw new Error("Bu bir çalışma dosyası değil.");
   Object.keys(o.data).filter((k) => WORK_KEYS.includes(k) && typeof o.data[k] === "string").forEach((k) => { try { localStorage.setItem(k, o.data[k]); } catch (e) {} });
+  // dosyadan gelen kayıt listesine ekle (bellekteki eski kaydın üstüne yazma: sayfa yenilenecek)
+  try { const l = JSON.parse(localStorage.getItem("log-v1") || "[]"); l.push({ t: new Date().toISOString(), m: "Çalışma dosyası açıldı" }); localStorage.setItem("log-v1", JSON.stringify(l.slice(-300))); } catch (e) {}
   if (typeof location !== "undefined" && location.reload) location.reload();
 }
 
@@ -1430,7 +1562,7 @@ function pageHazirla() {
       title: "Bu sayfayı nasıl kullanırım?",
       purpose: "Her gün (veya liste değiştikçe) yapılan işi tek yerde toplar: müşterinin gönderdiği Excel'i yükle, neyin değiştiğini gör, onayla, planı hesapla ve şoförlere gönder.",
       steps: ["Müşterinin Excel dosyasını seç ya da hücreleri kopyalayıp yapıştır. Dosya her seferinde tam liste olmalı; sistem eski listeyle karşılaştırır.", "Yeni, değişen ve dosyada olmayan kişileri gör. Hatalı satır varsa “Hatalı satırları indir”le dosyayı müşteriye geri gönder. İstemediğin değişikliğin kutusunu kaldır, sonra uygula.", "O gün gelmeyenleri Excel'deki “Bugün Yok” sütununa x yazdırarak ya da Personel sayfasından işaretle.", "Planı gör, şoförlere WhatsApp mesajını gönder (her satırda ayrı düğme). Gönderdiğini “Gönderildi” kutusuyla işaretle. Şoför sayfasını indirip ayrıca da yollayabilirsin.", "Çalışmanı “Çalışma dosyasını kaydet”le yedekle."],
-      note: "Excel sütunları: Sicil No (varsa eşleşmeyi kesinleştirir), Ad, Soyad, Adres, Firma, Giriş Saati, Çıkış Saati, Bugün Yok. Sicil yoksa kişiler ad ile eşleşir (aynı firmada aynı adlı iki kişiyi telefon ya da sicil ayırır); aynı adlı kişiler için sicil kullan. Telefon (isteğe bağlı) yolcuya WhatsApp bildirimi ve şoförün yolcuyu araması için okunur. WhatsApp mesajı yalnızca şoförün kendi seferlerindeki yolcu adlarını ve adreslerini içerir; bu, kişisel verinin WhatsApp üzerinden iletilmesi demektir, müşteriyle ve aydınlatma metniyle uyumlu olmalıdır.",
+      note: "Excel sütunları: Sicil No (varsa eşleşmeyi kesinleştirir), Ad, Soyad, Adres, Firma, Giriş Saati, Çıkış Saati, Bugün Yok, Telefon, Çalışma Günleri (boş = her gün; Pzt-Cum, Hafta içi, Cmt gibi). Sicil yoksa kişiler ad ile eşleşir (aynı firmada aynı adlı iki kişiyi telefon ya da sicil ayırır); aynı adlı kişiler için sicil kullan. Telefon (isteğe bağlı) yolcuya WhatsApp bildirimi ve şoförün yolcuyu araması için okunur. WhatsApp mesajı yalnızca şoförün kendi seferlerindeki yolcu adlarını ve adreslerini içerir; bu, kişisel verinin WhatsApp üzerinden iletilmesi demektir, müşteriyle ve aydınlatma metniyle uyumlu olmalıdır.",
     })}
     <h1>Günü hazırla</h1>
     ${hz.msg ? `<div class="card" role="status"><b>${esc(hz.msg)}</b>${hz.fails.length ? `<ul class="assume">${li(hz.fails.map(esc), 10)}</ul>` : ""}</div>` : ""}
@@ -1443,7 +1575,7 @@ function pageHazirla() {
       <p class="assume">Dosya bu tarayıcıda okunur, sunucuya gönderilmez. Yalnızca adresler konum bulmak için OpenStreetMap arama servisine gider.</p></div>
     ${diffCard}
     <div class="card"><h3>3 · Bugün yok <small>${off.length} kişi</small></h3>
-      <p class="assume" style="margin-top:0">${off.length ? esc(off.slice(0, 12).map((w) => w.name).join(", ")) + (off.length > 12 ? " …" : "") : "Plandan çıkarılan kimse yok."} Excel'de “Bugün Yok” sütununa x yaz ya da Personel sayfasında satırdan işaretle.</p>
+      <p class="assume" style="margin-top:0">${off.length ? esc(off.slice(0, 12).map((w) => `${w.name} (${WP[w.wid] ? WP[w.wid].name : "—"})`).join(", ")) + (off.length > 12 ? " …" : "") : "Plandan çıkarılan kimse yok."} Excel'de “Bugün Yok” sütununa x yaz ya da Personel sayfasında satırdan işaretle.</p>
       <div class="row"><button type="button" class="btn" data-pg="personel">Personel sayfasına git</button></div></div>
     <div class="card"><h3>4 · Plan <small>${planLine()}</small></h3>
       <div class="row"><button type="button" class="btn primary" data-pg="planla">Planı ayarla ve yeniden hesapla</button><button type="button" class="btn" data-pg="araclar" ${vs.length ? "" : "disabled"}>Araçlar ve Rotalar</button><button type="button" class="btn" data-pg="filo">Şoförler ve Araçlar</button></div>
@@ -1452,9 +1584,32 @@ function pageHazirla() {
       ${vs.length ? `<div class="sendlist">${sendRows}</div>
       <div class="row" style="margin-top:8px"><button type="button" class="btn" id="hz-allpages" ${FL ? "" : "disabled"}>Tüm şoför sayfalarını indir</button><span class="msg" id="hz-smsg" role="status"></span></div>
       <p class="assume">WhatsApp düğmesi mesajı hazır şekilde WhatsApp'ta açar; göndermek için sen “Gönder”e basarsın. Telefon numarasını Şoförler ve Araçlar sayfasında girersin. “Sayfa indir”, şoförün telefonunda internetsiz açılan, yalnızca kendi seferlerini içeren bir dosyadır (WhatsApp'tan dosya olarak yollarsın).</p>` : '<p class="assume" style="margin-top:0">Plan yok. Önce Excel yükle.</p>'}</div>
+    <div class="card" id="bk-card"><h3>Otomatik yedekler ve değişiklik kaydı <small>bu tarayıcıda</small></h3>
+      <div class="row"><button type="button" class="btn" id="bk-now">Şimdi yedekle</button><span class="msg" id="bk-msg" role="status"></span></div>
+      <div id="bk-list" class="assume" style="margin-top:8px">Yedekler okunuyor…</div>
+      <details style="margin-top:8px"><summary>Değişiklik kaydı (son ${Math.min(changeLog.length, 40)} işlem)</summary>
+        <ul class="assume" id="chg-list">${changeLog.slice(-40).reverse().map((x) => `<li>${esc(new Date(x.t).toLocaleString("tr-TR"))} · ${esc(x.m)}</li>`).join("") || "<li>Henüz kayıt yok.</li>"}</ul></details>
+      <p class="assume">Yedekler bu tarayıcının içinde tutulur: tarayıcı verisi silinirse onlar da gider. Asıl yedek, aşağıdaki “Çalışma dosyasını kaydet” ile aldığın dosyadır; bunu düzenli olarak al. Değişiklik kaydında kullanıcı adı yoktur (panel tek kullanıcılı, giriş yok).</p></div>
     <div class="card"><h3>6 · Dosyalar</h3>
       <div class="row"><button type="button" class="btn" id="hz-plancsv" ${vs.length ? "" : "disabled"}>Plan tablosu (CSV)</button><button type="button" class="btn" id="hz-perscsv" ${vs.length ? "" : "disabled"}>Personel servis saatleri (CSV)</button><button type="button" class="btn" id="hz-save">Çalışma dosyasını kaydet</button><label class="btn" style="cursor:pointer">Çalışma dosyasını aç<input id="hz-open" type="file" accept=".json" style="display:none"></label><span class="msg" id="hz-fmsg" role="status"></span></div>
       <p class="assume">Çalışma dosyası tüm veriyi (personel, plan, şoför ve araç kayıtları) tek dosyada yedekler; başka bilgisayarda “aç” ile devam edilir. İçinde ad ve adres vardır, e-postayla dolaştırma.</p></div>`;
+}
+let bkConfirm = null;
+async function fillBackups() {
+  const box = document.getElementById("bk-list"); if (!box) return;
+  let list;
+  try { list = await bkList(); } catch (e) { box.textContent = "Bu tarayıcıda otomatik yedek kullanılamıyor (özel pencere olabilir). Çalışma dosyasını elle kaydet."; return; }
+  if (!document.getElementById("bk-list")) return;
+  box.innerHTML = list.length ? `<table><thead><tr><th>Zaman</th><th>Neden</th><th class="n">Kişi</th><th class="n">Boyut</th><th></th></tr></thead><tbody>${list.slice(0, 10).map((s) => `<tr><td>${esc(new Date(s.at).toLocaleString("tr-TR"))}</td><td>${esc(s.reason)}</td><td class="n">${s.people}</td><td class="n">${Math.round(s.bytes / 1024)} KB</td><td><div class="row" style="gap:4px"><button type="button" class="btn sm ${bkConfirm === s.at ? "bad" : ""}" data-bkr="${esc(s.at)}">${bkConfirm === s.at ? "Geri yüklemek için tekrar bas" : "Geri yükle"}</button><button type="button" class="btn sm" data-bkd="${esc(s.at)}">Sil</button></div></td></tr>`).join("")}</tbody></table>${list.length > 10 ? `<p class="assume">… ve ${list.length - 10} eski yedek daha (en çok ${BK_MAX} tutulur).</p>` : ""}<div class="row" style="margin-top:6px"><button type="button" class="btn sm ${bkConfirm === "all" ? "bad" : ""}" id="bk-clear">${bkConfirm === "all" ? "Tüm yedekleri silmek için tekrar bas" : "Tüm yedekleri sil"}</button><span class="msg">Kişisel veri silme talebinde yedeklerden de temizlemek için.</span></div>` : "Henüz yedek yok. Veri yüklenince günde bir kez otomatik alınır.";
+  box.querySelectorAll("[data-bkd]").forEach((b) => b.onclick = async () => { try { await bkDelete(b.dataset.bkd); logChange("Bir yedek silindi"); } catch (e) {} fillBackups(); });
+  const clr = box.querySelector("#bk-clear");
+  if (clr) clr.onclick = async () => { if (bkConfirm !== "all") { bkConfirm = "all"; return fillBackups(); } bkConfirm = null; try { await bkDelete(); logChange("Tüm yedekler silindi"); } catch (e) {} fillBackups(); };
+  box.querySelectorAll("[data-bkr]").forEach((b) => b.onclick = async () => {
+    const at = b.dataset.bkr;
+    if (bkConfirm !== at) { bkConfirm = at; return fillBackups(); }
+    bkConfirm = null;
+    try { const snap = list.find((x) => x.at === at); await bkSafe("Geri yüklemeden önce"); loadWorkFile(snap.data); } catch (e) { const m = document.getElementById("bk-msg"); if (m) m.textContent = e.message; }
+  });
 }
 function afterHazirla() {
   const g = (id) => document.getElementById(id), on = (id, ev, fn) => { const el = g(id); if (el) el.addEventListener(ev, fn); };
@@ -1468,6 +1623,8 @@ function afterHazirla() {
   [["hz-add", "add"], ["hz-upd", "update"], ["hz-rem", "remove"]].forEach(([id, k]) => on(id, "change", (e) => { hz.opts[k] = e.target.checked; render(); }));
   on("hz-plancsv", "click", async () => msg("hz-fmsg", dlMsg(await downloadText("servis-plani.csv", planCsv()), "Plan tablosu")));
   on("hz-perscsv", "click", async () => msg("hz-fmsg", dlMsg(await downloadText("personel-servis-saatleri.csv", personCsv()), "Liste")));
+  fillBackups();
+  on("bk-now", "click", async () => { try { await bkSave("Elle alınan yedek"); logChange("Elle yedek alındı"); msg("bk-msg", "Yedek alındı."); fillBackups(); } catch (e) { msg("bk-msg", "Bu tarayıcıda otomatik yedek kullanılamıyor (özel pencere olabilir). Çalışma dosyasını kaydet."); } });
   on("hz-save", "click", async () => msg("hz-fmsg", dlMsg(await downloadText(`calisma-dosyasi-${todayIso()}.json`, workFile(), "application/json"), "Çalışma dosyası")));
   on("hz-open", "change", async (e) => { const f = e.target.files[0]; if (!f) return; try { loadWorkFile(await f.text()); } catch (err) { msg("hz-fmsg", err.message); } });
   on("hz-allpages", "click", async () => { let n = 0; for (const v of vehicles) { if (v.driverMissing) continue; const r = await downloadText(`sefer-${slug(v.driver)}-${todayIso()}.html`, driverPageHtml(v), "text/html"); if (r === "saved") n++; else if (r === "declined") break; } msg("hz-smsg", `${n} şoför sayfası indirildi.`); });
@@ -1499,18 +1656,103 @@ function pagePersonel() {
       <div class="tablewrap"><table><thead><tr><th>Ad Soyad</th><th>Firma</th><th class="n">Giriş</th><th>Alış aracı</th><th class="n">Sıra</th><th class="n">Alış</th><th>Dönüş</th><th>Konum</th><th>İşlem</th></tr></thead><tbody id="ptb"></tbody></table></div><p class="assume" id="pcount"></p></div>`;
 }
 function fillPersonel() {
-  const sm = sharedMap(), q = pq.trim().toLocaleLowerCase("tr-TR"), tr = new Map(tripRows().map((p) => [p.id, p]));
+  const sm = sharedMap(), dc = dataChecks(), q = pq.trim().toLocaleLowerCase("tr-TR"), tr = new Map(tripRows().map((p) => [p.id, p]));
   const rows = W.filter((w) => (pf === "all" || String(w.wid) === pf) && (pv === "all" || (tr.get(w.id) && String(tr.get(w.id).v.idx) === pv)) && (!q || (w.name + " " + w.address).toLocaleLowerCase("tr-TR").includes(q)))
     .sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0));
   const acts = (w) => `<div class="row" style="gap:4px"><button type="button" class="btn sm" data-pa="${w.off ? "on" : "off"}" data-id="${w.id}">${w.off ? "Plana al" : "Bugün yok"}</button><button type="button" class="btn sm" data-pa="edit" data-id="${w.id}">Düzenle</button><button type="button" class="btn sm ${pconf === w.id ? "bad" : ""}" data-pa="del" data-id="${w.id}">${pconf === w.id ? "Silmek için tekrar bas" : "Kaldır"}</button></div>`;
   document.getElementById("ptb").innerHTML = rows.map((w) => {
     const p = tr.get(w.id), sh = sm.get(ptKey(w));
-    if (!p) return `<tr style="opacity:.65"><td>${esc(w.name)}<small>${esc(w.address)}</small></td><td>${esc(WP[w.wid] ? WP[w.wid].name : "—")}</td><td class="n">${w.shift}</td><td colspan="5">${w.off ? '<span class="pill wait">Bugün yok · plan dışı</span>' : "Plana girmedi"}</td><td>${acts(w)}</td></tr>`;
-    return `<tr><td>${esc(w.name)}<small>${esc(w.address)}</small></td><td>${esc(WP[p.wid].name)}</td><td class="n">${p.shift}</td><td><span class="sw" style="background:${p.v.color}"></span>${p.v.plate}</td><td class="n">${p.seq}</td><td class="n">${clock(p.when)}</td><td>${p.back ? `<span class="clock" style="text-align:left">${clock(p.back.when)}</span><small>çıkış ${p.back.t.shift} · ${p.back.v.plate}</small>` : "—"}</td><td>${sh > 1 ? `<span class="pill wait">Cadde düzeyi · ${sh} kişi</span>` : `<span class="pill ok">Tekil nokta</span>`}</td><td>${acts(w)}</td></tr>`;
+    if (!p) return `<tr style="opacity:.65"><td>${esc(w.name)}${personFlags(w, dc)}<small>${esc(w.address)}</small></td><td>${esc(WP[w.wid] ? WP[w.wid].name : "—")}</td><td class="n">${w.shift}</td><td colspan="5">${w.off ? '<span class="pill wait">Bugün yok · plan dışı</span>' : !worksOn(w, planDate) ? `<span class="pill">${isHoliday(planDate) ? "Servis yapılmayan gün" : "Bu gün çalışmıyor"}${w.days ? " · " + esc(daysText(w.days)) : ""}</span>` : "Plana girmedi"}</td><td>${acts(w)}</td></tr>`;
+    return `<tr><td>${esc(w.name)}${personFlags(w, dc)}<small>${esc(w.address)}</small></td><td>${esc(WP[p.wid].name)}</td><td class="n">${p.shift}</td><td><span class="sw" style="background:${p.v.color}"></span>${p.v.plate}</td><td class="n">${p.seq}</td><td class="n">${clock(p.when)}</td><td>${p.back ? `<span class="clock" style="text-align:left">${clock(p.back.when)}</span><small>çıkış ${p.back.t.shift} · ${p.back.v.plate}</small>` : "—"}</td><td>${sh > 1 ? `<span class="pill wait">Cadde düzeyi · ${sh} kişi</span>` : `<span class="pill ok">Tekil nokta</span>`}</td><td>${acts(w)}</td></tr>`;
   }).join("") || `<tr><td colspan="9">Eşleşen personel yok.</td></tr>`;
   const off = W.filter((w) => w.off).length;
   document.getElementById("pcount").textContent = `${rows.length} / ${W.length} kişi gösteriliyor${off ? `, ${off} kişi bugün yok` : ""}.`;
   bindActions();
+}
+
+/* ---- Veri kontrolü: şüpheli adres (firmaya çok uzak), aynı adlı kişiler, ortak telefon ---- */
+const FAR_KM = 50; // kuş uçuşu; Gebze–Pendik gibi sanayi koridorunda normal servis mesafesinin üstü (varsayım, uyarı eşiği)
+function dataChecks() {
+  const far = [], byName = new Map(), byPhone = new Map();
+  W.forEach((w) => {
+    const f = WP[w.wid];
+    if (f && Number.isFinite(w.lat) && hav(w, f) > FAR_KM) far.push({ w, km: hav(w, f) });
+    const k = Planner.norm(w.name).replace(/\s+/g, " "); (byName.get(k) || byName.set(k, []).get(k)).push(w);
+    if (w.phone) (byPhone.get(w.phone) || byPhone.set(w.phone, []).get(w.phone)).push(w);
+  });
+  return { far, sameName: [...byName.values()].filter((a) => a.length > 1), sharedPhone: [...byPhone.values()].filter((a) => a.length > 1) };
+}
+function personFlags(w, dc) {
+  let h = "";
+  if (dc.far.some((x) => x.w.id === w.id)) h += ` <span class="pill wait" title="Adres firmaya kuş uçuşu ${FAR_KM} km'den uzak: yanlış konum olabilir">Uzak adres</span>`;
+  if (dc.sameName.some((a) => a.includes(w))) h += ` <span class="pill" title="Aynı adlı başka kişi var: firma ve adresle ayırt et">Aynı ad</span>`;
+  if (dc.sharedPhone.some((a) => a.includes(w))) h += ` <span class="pill" title="Bu telefon başka bir kişide de kayıtlı">Ortak telefon</span>`;
+  if (w.safe) h += ` <span class="pill" title="Çıkış seferinde bırakış sırasının başına alınır">Önce bırak</span>`;
+  return h;
+}
+/** "Ad Soyad" ya da "Ad Soyad ; Firma" satırlarıyla toplu 'bugün yok'. Birden çok kişiyle eşleşen ad atlanır ve açıkça söylenir. */
+function markOffBulk(text) {
+  const res = { marked: [], already: [], notFound: [], ambiguous: [] };
+  for (const line of String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const [n, f] = line.split(/\t|;/).map((x) => x.trim());
+    const key = Planner.norm(n).replace(/\s+/g, " ");
+    let hits = W.filter((w) => Planner.norm(w.name).replace(/\s+/g, " ") === key);
+    if (f) hits = hits.filter((w) => WP[w.wid] && Planner.norm(WP[w.wid].name) === Planner.norm(f));
+    if (!hits.length) res.notFound.push(line);
+    else if (hits.length > 1) res.ambiguous.push(`${n} (${hits.map((w) => (WP[w.wid] ? WP[w.wid].name : "—")).join(" / ")})`);
+    else if (hits[0].off) res.already.push(hits[0].name);
+    else { hits[0].off = true; res.marked.push(hits[0].name); }
+  }
+  return res;
+}
+
+/* ---- Firma sözleşmesi (hakediş için): fiyatlar TL olarak girilir, hesapta kuruşa çevrilir. Varsayılan fiyat YOKTUR. ---- */
+const numTr = (s) => { const t = String(s ?? "").trim().replace(",", "."); if (t === "") return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
+const penText = (pen) => (pen || []).map((x) => `${x.m}:${x.tl}`).join("; ");
+function parsePen(s) {
+  const out = [];
+  for (const part of String(s || "").split(/[;\n]/).map((x) => x.trim()).filter(Boolean)) {
+    const m = part.match(/^(\d+(?:[.,]\d+)?)\s*[:=]\s*(\d+(?:[.,]\d+)?)$/);
+    if (!m) return null;
+    out.push({ m: Number(m[1].replace(",", ".")), tl: Number(m[2].replace(",", ".")) });
+  }
+  return out;
+}
+function contractFields(e) {
+  const c = (e && e.contract) || {}, v = (x) => (x == null ? "" : esc(String(x)));
+  return `<details class="wide" ${e && e.contract ? "open" : ""}><summary>Sözleşme ve fiyat (hakediş için, isteğe bağlı)</summary><div class="form" style="margin-top:8px">
+    <label>Km başı fiyat (TL)<input id="g-km" inputmode="decimal" value="${v(c.perKm)}"></label>
+    <label>Sefer başı fiyat (TL)<input id="g-trip" inputmode="decimal" value="${v(c.perTrip)}"></label>
+    <label>Araç-gün fiyatı (TL)<input id="g-day" inputmode="decimal" value="${v(c.perDay)}"></label>
+    <label>KDV (%)<input id="g-vat" inputmode="decimal" value="${v(c.vat != null ? c.vat : 20)}"></label>
+    <label>Gecikme toleransı (dk)<input id="g-grace" inputmode="decimal" value="${v(c.grace != null ? c.grace : 0)}"></label>
+    <label class="wide">Gecikme cezası basamakları <small>“dakika:TL” çiftleri, noktalı virgülle: 10:200; 20:500</small><input id="g-pen" value="${esc(penText(c.pen))}"></label>
+    <label>Firma İK / yetkili kişi<input id="g-hrn" value="${v(c.hrName)}"></label>
+    <label>Yetkili telefonu<input id="g-hrp" inputmode="tel" value="${v(c.hrPhone)}"></label>
+    <label>Sözleşme başlangıç<input id="g-cs" type="date" value="${v(c.start)}"></label>
+    <label>Sözleşme bitiş<input id="g-ce" type="date" value="${v(c.end)}"></label>
+    <p class="assume wide" style="margin:0">Fiyatlar sözleşmenden gelir; panel varsayılan fiyat önermez. Boş bırakılan firma hakedişe girmez.</p></div></details>`;
+}
+/** Formdaki sözleşme alanlarını okur. Boşsa null (sözleşme yok); geçersizse {error}. */
+function readContract() {
+  const g = (id) => document.getElementById(id) ? document.getElementById(id).value : "";
+  const perKm = numTr(g("g-km")), perTrip = numTr(g("g-trip")), perDay = numTr(g("g-day")), vat = numTr(g("g-vat")), grace = numTr(g("g-grace"));
+  const pen = parsePen(g("g-pen")), hrName = g("g-hrn").trim(), hrPhone = g("g-hrp").trim(), start = g("g-cs"), end = g("g-ce");
+  const priced = [perKm, perTrip, perDay].some((x) => x != null);
+  if (!priced && !hrName && !hrPhone && !start && !end && !g("g-pen").trim()) return null;
+  for (const [n, x] of [["Km fiyatı", perKm], ["Sefer fiyatı", perTrip], ["Araç-gün fiyatı", perDay]]) if (x != null && (!(x >= 0) || x > 1e7)) return { error: `${n} geçersiz.` };
+  if (vat != null && !(vat >= 0 && vat <= 100)) return { error: "KDV 0 ile 100 arasında olmalı." };
+  if (grace != null && !(grace >= 0 && grace <= 600)) return { error: "Gecikme toleransı 0 ile 600 dk arasında olmalı." };
+  if (pen === null) return { error: "Ceza basamakları “dakika:TL” biçiminde olmalı (örn. 10:200; 20:500)." };
+  if (start && end && end < start) return { error: "Sözleşme bitişi başlangıçtan önce olamaz." };
+  return { perKm, perTrip, perDay, vat: vat != null ? vat : 20, grace: grace != null ? grace : 0, pen, hrName, hrPhone, start, end };
+}
+/** Firmanın sözleşmesinden hakediş fiyat kartı (kuruş). Hiç fiyat girilmemişse null. */
+function rateCardOf(i) {
+  const c = WP[i] && WP[i].contract;
+  if (!c || ![c.perKm, c.perTrip, c.perDay].some((x) => x != null && x > 0)) return null;
+  const k = (x) => Math.round((x || 0) * 100);
+  return { perKmKurus: k(c.perKm), perTripKurus: k(c.perTrip), perVehicleDayKurus: k(c.perDay), lateGraceMin: c.grace || 0, latePenalties: (c.pen || []).map((x) => ({ lateMin: x.m, kurus: k(x.tl) })), vatRatePercent: c.vat != null ? c.vat : 20 };
 }
 
 /* ---- Firmalar ---- */
@@ -1530,10 +1772,11 @@ function pageFirma() {
         <label>Firma adı<input id="g-name" required value="${esc(e ? e.name : "")}"></label>
         <label class="wide">Firma adresi<input id="g-addr" required placeholder="Organize sanayi bölgesi, ilçe/il" value="${esc(e ? e.address : "")}"></label>
         <details class="wide"><summary>Konumu elle gir (adres bulunamazsa)</summary><div class="form" style="margin-top:8px"><label>Enlem<input id="g-lat" inputmode="decimal"></label><label>Boylam<input id="g-lng" inputmode="decimal"></label></div></details>
+        ${contractFields(e)}
         <div class="row wide"><button class="btn primary" type="submit" id="g-ok">${e ? "Kaydet" : "Adresi bul ve ekle"}</button>${e ? '<button class="btn" type="button" data-fa="cancel">Vazgeç</button>' : ""}<span class="msg" id="g-msg" role="status"></span></div>
       </form></details>
-    <div class="card"><div class="tablewrap"><table><thead><tr><th>Firma</th><th>Adres</th><th class="n">Personel</th><th>Giriş saatleri</th><th>İşlem</th></tr></thead><tbody>
-      ${WP.map((w, i) => { const s = stat(i); return `<tr><td>${esc(w.name)}</td><td>${esc(w.address)}</td><td class="n">${s.n}${s.off ? `<small>${s.off} kişi bugün yok</small>` : ""}</td><td>${s.shifts.join(", ") || "—"}</td><td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-fa="edit" data-id="${i}">Düzenle</button><button type="button" class="btn sm ${pconf === "f" + i ? "bad" : ""}" data-fa="del" data-id="${i}" ${s.n ? "disabled title=\"Önce personeli taşı veya kaldır\"" : ""}>${pconf === "f" + i ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`; }).join("") || `<tr><td colspan="5">Henüz firma yok.</td></tr>`}
+    <div class="card"><div class="tablewrap"><table><thead><tr><th>Firma</th><th>Adres</th><th class="n">Personel</th><th>Giriş saatleri</th><th>Sözleşme</th><th>İşlem</th></tr></thead><tbody>
+      ${WP.map((w, i) => { const s = stat(i), ct = w.contract, ended = ct && ct.end && ct.end < todayIso(); return `<tr><td>${esc(w.name)}</td><td>${esc(w.address)}</td><td class="n">${s.n}${s.off ? `<small>${s.off} kişi bugün yok</small>` : ""}</td><td>${s.shifts.join(", ") || "—"}</td><td>${rateCardOf(i) ? `<span class="pill ${ended ? "bad" : "ok"}">${ended ? "Süresi bitti" : "Fiyat tanımlı"}</span>${ct.hrName ? `<small>${esc(ct.hrName)}${ct.hrPhone ? " · " + esc(ct.hrPhone) : ""}</small>` : ""}` : `<span class="pill wait">Fiyat yok</span>`}</td><td><div class="row" style="gap:4px"><button type="button" class="btn sm" data-fa="edit" data-id="${i}">Düzenle</button><button type="button" class="btn sm ${pconf === "f" + i ? "bad" : ""}" data-fa="del" data-id="${i}" ${s.n ? "disabled title=\"Önce personeli taşı veya kaldır\"" : ""}>${pconf === "f" + i ? "Silmek için tekrar bas" : "Kaldır"}</button></div></td></tr>`; }).join("") || `<tr><td colspan="6">Henüz firma yok.</td></tr>`}
     </tbody></table></div></div>`;
 }
 async function submitFirm() {
@@ -1546,8 +1789,10 @@ async function submitFirm() {
     const manual = g("g-lat").value.trim() || g("g-lng").value.trim();
     const pos = e && !manual && e.address === addr ? { lat: e.lat, lng: e.lng } : await locate(addr, g("g-lat").value, g("g-lng").value);
     const rec = { name, address: addr, lat: pos.lat, lng: pos.lng };
-    if (e) Object.assign(e, rec); else WP.push(rec);
-    fedit = null; replan(); fflash = `${name} ${e ? "güncellendi" : "eklendi"}. ${planLine()}.`; render();
+    const ct = readContract();
+    if (ct && ct.error) { msg.textContent = ct.error; btn.disabled = false; return; }
+    if (e) { Object.assign(e, rec); if (ct) e.contract = ct; else delete e.contract; } else WP.push(ct ? { ...rec, contract: ct } : rec);
+    fedit = null; replan(); logChange(`Firma ${e ? "güncellendi" : "eklendi"}: ${name}${ct ? " (sözleşme kaydedildi)" : ""}`); fflash = `${name} ${e ? "güncellendi" : "eklendi"}. ${planLine()}.`; render();
   } catch (err) { msg.textContent = err.message; btn.disabled = false; }
 }
 function firmAction(act, i) {
@@ -1557,7 +1802,7 @@ function firmAction(act, i) {
     if (W.some((w) => w.wid === i)) return;
     if (pconf !== "f" + i) { pconf = "f" + i; return render(); }
     const name = WP[i].name; WP.splice(i, 1); W.forEach((w) => { if (w.wid > i) w.wid--; }); pconf = null; fedit = null;
-    replan(); fflash = `${name} kaldırıldı.`; render();
+    replan(); logChange(`Firma silindi: ${name}`); fflash = `${name} kaldırıldı.`; render();
   }
 }
 function afterFirma() { const f = document.getElementById("fform"); if (f) f.addEventListener("submit", (e) => { e.preventDefault(); submitFirm(); }); }
@@ -1576,6 +1821,7 @@ const PLAN_FIELDS = [
   ["p-span", "Mesai aralığı sınırı (sa)", 1, 24, (c) => c.maxSpanMin / 60, (v, c) => { c.maxSpanMin = Math.round(v * 60); }],
   ["p-cont", "Kesintisiz sürüş sınırı (sa)", 0.5, 12, (c) => c.maxContinuousDriveMin / 60, (v, c) => { c.maxContinuousDriveMin = Math.round(v * 60); }],
   ["p-break", "Mola sayılan bekleme (dk)", 5, 180, (c) => c.breakMin, (v, c) => { c.breakMin = Math.round(v); }],
+  ["p-gap", "Seferler arası en uzun bekleme (sa, 0 = sınırsız)", 0, 12, (c) => (c.maxIdleGapMin || 0) / 60, (v, c) => { c.maxIdleGapMin = Math.round(v * 60); }],
 ];
 function applyPlanForm() {
   const next = { ...cfg };
@@ -1586,7 +1832,7 @@ function applyPlanForm() {
   }
   next.includeReturn = document.getElementById("p-ret").checked; next.enforceLimits = document.getElementById("p-lim").checked;
   cfg = next; applyCfg(); capacity = cfg.capacity;
-  replan(); planflash = `Plan yeniden hesaplandı: ${planLine()}.`; render();
+  replan(); logChange("Plan ayarları değiştirildi"); planflash = `Plan yeniden hesaplandı: ${planLine()}.`; render();
 }
 function pagePlanla() {
   const vs = vehicles, trips = vs.flatMap((v) => v.trips), off = W.filter((w) => w.off), over = vs.filter((v) => v.duty.over).length;
@@ -1613,6 +1859,15 @@ function pagePlanla() {
         <div class="row wide"><button class="btn primary" type="submit">Planı yeniden hesapla</button><button class="btn" type="button" id="p-reset">Varsayılana dön</button></div>
       </form>
       <p class="assume">Yeniden hesaplamada, aynı kalan seferlerin şoför ekranındaki ilerlemesi korunur; değişen seferler baştan başlar.</p></div>
+    <div class="card"><h3>Garaj <small>${cfg.garage ? "tanımlı" : "tanımlı değil"}</small></h3>
+      <div class="form"><label class="wide">Garaj adresi<input id="gar-addr" placeholder="Garajın adresi (ilçe/il)" value="${esc(cfg.garage ? cfg.garage.address || "" : "")}"></label>
+        <label>Enlem (elle)<input id="gar-lat" inputmode="decimal"></label><label>Boylam (elle)<input id="gar-lng" inputmode="decimal"></label>
+        <div class="row wide"><button type="button" class="btn primary" id="gar-go">Garajı bul ve kaydet</button>${cfg.garage ? '<button type="button" class="btn" id="gar-del">Garajı kaldır</button>' : ""}<span class="msg" id="gar-msg" role="status"></span></div></div>
+      <p class="assume">Garaj tanımlıysa her şoförün mesaisine ve km'sine garajdan ilk alışa ve son bırakıştan garaja yol eklenir (bu yol şu an hakedişe değil, maliyete ve mesaiye yazılır). Plan zincirleri garajı bilmeden kurulur; garaj dahil süre sınırı aşılırsa şoför “süre aşımı” olarak işaretlenir.</p></div>
+    <div class="card"><h3>Servis yapılmayan günler <small>${(cfg.holidays || []).length} gün</small></h3>
+      <label class="field">Her satıra bir tarih (YYYY-AA-GG): bayram, tatil gibi hiç servis olmayan günler<textarea id="hol-text" style="width:100%;box-sizing:border-box;min-height:70px;margin-top:6px" placeholder="2026-12-25">${esc((cfg.holidays || []).join("\n"))}</textarea></label>
+      <div class="row" style="margin-top:6px"><button type="button" class="btn" id="hol-save">Kaydet</button><span class="msg" id="hol-msg" role="status"></span></div>
+      <p class="assume">Bu günler için plan günü seçildiğinde kimse plana girmez. Resmî tatil takvimi otomatik gelmez, günleri sen yazarsın. Bir günü sadece bazı kişiler için kapatmak istersen o kişilerin “Çalışma günleri”ni düzenle.</p></div>
     ${routeCard()}
     <div class="card"><h3>Bugün yok <small>${off.length} kişi</small></h3>
       ${off.length ? `<ul class="msglist">${off.map((w) => `<li><div><b>${esc(w.name)} <span>· ${esc(WP[w.wid] ? WP[w.wid].name : "—")} · giriş ${w.shift}</span></b></div><button type="button" class="btn sm" data-pa="on" data-id="${w.id}">Plana al</button></li>`).join("")}</ul>` : '<p class="assume" style="margin-top:0">Plandan çıkarılan kimse yok. Gelmeyen biri için Personel sayfasında satırdaki “Bugün yok”a bas.</p>'}
@@ -1625,7 +1880,21 @@ function afterPlanla() {
   afterRoutes();
   const g = (id) => document.getElementById(id);
   g("planform").addEventListener("submit", (e) => { e.preventDefault(); applyPlanForm(); });
-  g("p-reset").onclick = () => { cfg = { ...Planner.DEFAULT_CONFIG }; applyCfg(); capacity = cfg.capacity; replan(); planflash = `Varsayılan ayarlara dönüldü: ${planLine()}.`; render(); };
+  g("hol-save").onclick = () => {
+    const lines = g("hol-text").value.split(/[\r\n,;]+/).map((x) => x.trim()).filter(Boolean), bad = lines.filter((x) => !/^\d{4}-\d{2}-\d{2}$/.test(x) || Number.isNaN(new Date(x + "T00:00:00Z").getTime()));
+    if (bad.length) { g("hol-msg").textContent = `Tarih biçimi YYYY-AA-GG olmalı: ${bad.slice(0, 2).join(", ")}`; return; }
+    cfg = { ...cfg, holidays: [...new Set(lines)].sort() }; saveData(); replan(); logChange(`Servis yapılmayan günler güncellendi (${cfg.holidays.length} gün)`); planflash = `Servis yapılmayan günler kaydedildi (${cfg.holidays.length}). ${planLine()}.`; render();
+  };
+  /* garaj ve tatil günleri ayar değil kayıttır: varsayılana dönüşte silinmez */
+  g("p-reset").onclick = () => { cfg = { ...Planner.DEFAULT_CONFIG, ...(cfg.garage ? { garage: cfg.garage } : {}), ...(cfg.holidays ? { holidays: cfg.holidays } : {}) }; applyCfg(); capacity = cfg.capacity; replan(); planflash = `Varsayılan ayarlara dönüldü: ${planLine()}.`; render(); };
+  g("gar-go").onclick = async () => {
+    const msg = g("gar-msg"), addr = g("gar-addr").value.trim();
+    if (!addr && !g("gar-lat").value.trim()) { msg.textContent = "Adres ya da enlem/boylam yaz."; return; }
+    msg.textContent = "Konum aranıyor…";
+    try { const p = await locate(addr || "garaj", g("gar-lat").value, g("gar-lng").value); cfg = { ...cfg, garage: { address: addr, lat: p.lat, lng: p.lng } }; saveData(); logChange(`Garaj tanımlandı: ${addr || "elle konum"}`); planflash = "Garaj kaydedildi: mesai ve km garaj yolunu içerir."; render(); }
+    catch (e) { msg.textContent = e.message; }
+  };
+  if (g("gar-del")) g("gar-del").onclick = () => { const { garage, ...rest } = cfg; cfg = rest; saveData(); logChange("Garaj kaldırıldı"); planflash = "Garaj kaldırıldı."; render(); };
   g("p-dl").onclick = async () => { g("p-msg").textContent = dlMsg(await downloadText("servis-plani.csv", planCsv()), "Plan tablosu"); };
   g("p-copy").onclick = async () => { g("p-msg").textContent = (await copyText(planCsv().replace(/^﻿/, "").split("\r\n").map((r) => r.replace(/";"/g, "\t").replace(/^"|"$/g, "").replace(/""/g, '"')).join("\n"))) ? "Kopyalandı. Excel'e yapıştır." : "Kopyalanamadı."; };
 }
@@ -1872,6 +2141,62 @@ function fillMaliyet() {
     <tr><td colspan="6">Genel toplam</td><td class="n">${tl(grand)}</td></tr>
     <tr><td colspan="6">Kişi başı aylık maliyet (${activeW().length} kişi)</td><td class="n">${tl(grand / (activeW().length || 1))}</td></tr></tfoot>`;
 }
+/* ---- Hakediş (TAHMİN): bugünkü planın firma bazında, her firmanın kendi sözleşme fiyatıyla çalışma günü sayısıyla çarpımı ---- */
+const hk = { days: 22, deadhead: false, msg: "" };
+const kt = (k) => (k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+function hakedisCalc() {
+  const d = todayIso(), cards = {}, recs = [];
+  WP.forEach((_, i) => { const c = rateCardOf(i); if (c) cards[String(i)] = c; });
+  vehicles.forEach((v) => v.trips.forEach((t, k) => {
+    const dhKm = hk.deadhead && k > 0 ? v.dh[k - 1].km : 0; // boş geçiş km'si, o boş geçişin hizmet ettiği (sonraki) seferin firmasına yazılır
+    recs.push({ tripId: `${v.idx}-${k}`, firmId: String(t.wid), date: d, vehicleId: String(v.idx), plannedKm: Math.round((t.km + dhKm) * 100) / 100 });
+  }));
+  const r = Planner.computeSettlementByFirm({ period: d.slice(0, 7), cards, trips: recs });
+  const n = hk.days, m = (x) => x * n;
+  const rows = r.firms.map((f) => {
+    const wi = Number(f.firmId), name = WP[wi] ? WP[wi].name : f.firmId, s = f.settlement;
+    if (!s) return { wi, name, none: true };
+    const t = s.totals;
+    return { wi, name, none: false, trips: m(t.trips), km: Math.round(m(t.km)), gross: m(t.grossKurus), sub: m(t.subtotalKurus), vat: m(t.vatKurus), total: m(t.totalKurus), kmK: m(s.lines.reduce((a, l) => a + l.kmKurus, 0)), tripK: m(s.lines.reduce((a, l) => a + l.tripKurus, 0)), dayK: m(s.lines.reduce((a, l) => a + l.dayKurus, 0)), vehicles: s.lines.length };
+  });
+  return { rows, issues: r.issues.filter((x) => !/fiyat kartı/.test(x)), none: rows.filter((x) => x.none) };
+}
+function hakedisCsv() {
+  const c = hakedisCalc(), out = [["TAHMİN: bugünkü plan × çalışma günü; gerçek hakediş gerçekleşen km ve varış saatleriyle yapılır. Gecikme cezası dahil değildir."], [`Çalışma günü: ${hk.days}`, `Boş geçiş km'si: ${hk.deadhead ? "dahil" : "hariç"}`], [], ["Firma", "Sefer", "Km", "Km bedeli (TL)", "Sefer bedeli (TL)", "Araç-gün bedeli (TL)", "Ara toplam (TL)", "KDV (TL)", "Genel toplam (TL)"]];
+  const n = (k) => (k / 100).toFixed(2).replace(".", ",");
+  c.rows.filter((r) => !r.none).forEach((r) => out.push([r.name, r.trips, r.km, n(r.kmK), n(r.tripK), n(r.dayK), n(r.sub), n(r.vat), n(r.total)]));
+  c.none.forEach((r) => out.push([r.name, "fiyat tanımlı değil", "", "", "", "", "", "", ""]));
+  return csvOf(out);
+}
+function pageHakedis() {
+  return `${help("hakedis", {
+      title: "Bu sayfayı nasıl kullanırım?",
+      purpose: "Her firmaya kendi sözleşme fiyatıyla ne kadar hakediş çıkacağının TAHMİNİ. Bugünkü planın seferleri ve km'si firmaya göre ayrılır, çalışma günü sayısıyla çarpılır. Firmaya vereceğin teklifin ve aylık gelirinin kabaca ne olacağını görürsün.",
+      steps: ["Firmalar sayfasında her firmanın sözleşme fiyatlarını (km, sefer, araç-gün, KDV, gecikme cezası) gir.", "Aşağıya aylık çalışma gününü yaz.", "Tabloda her firmanın seferi, km'si ve tutarı çıkar; fiyatı girilmeyen firma ayrıca uyarılır.", "“Firma ekstresi taslağını indir” ile Excel'de açılan dosyayı al."],
+      note: "Bu bir TAHMİN: bugünkü planın tüm çalışma günlerinde aynı olduğu varsayılır, gecikme cezası hesaba katılmaz ve gerçekleşen km yerine planlanan km kullanılır. Araç-gün bedeli şoför zinciri (plandaki her şoför-araç) başına sayılır; aynı zincir bir gün birden fazla firmaya hizmet veriyorsa seferlerin payına göre bölünür. Sözleşmen farklı sayıyorsa (örn. fiziksel araç başına) rakam farklı çıkar. Gerçek hakediş, gerçekleşen km ve varış saatleriyle (şoför işaretleri) yapılmalıdır; bu panelde o veri henüz akmıyor.",
+    })}
+    <h1>Hakediş (tahmin)</h1>
+    <div class="card"><div class="form">
+      <label>Aylık çalışma günü<input type="number" id="hk-days" min="1" max="31" value="${hk.days}"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input id="hk-dh" type="checkbox" ${hk.deadhead ? "checked" : ""}> Boş geçiş km'sini de hakedişe kat <small>sözleşmen boş km'yi ödüyorsa</small></label></div></div>
+    <div class="card"><h3>Firma bazında hakediş <small>Tahmini · bugünkü plan × gün</small></h3><div class="tablewrap" id="hk-tbl"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hk-csv">Firma ekstresi taslağını indir</button><span class="msg" id="hk-msg" role="status"></span></div></div>`;
+}
+function fillHakedis() {
+  const c = hakedisCalc(), ok = c.rows.filter((r) => !r.none), sum = (f) => ok.reduce((a, r) => a + f(r), 0);
+  const noContract = WP.map((w, i) => ({ w, i })).filter(({ i }) => !rateCardOf(i) && W.some((p) => p.wid === i && !p.off));
+  document.getElementById("hk-tbl").innerHTML = (ok.length ? `<table><thead><tr><th>Firma</th><th class="n">Araç</th><th class="n">Sefer</th><th class="n">Km</th><th class="n">Km bedeli</th><th class="n">Sefer bedeli</th><th class="n">Araç-gün</th><th class="n">Ara toplam</th><th class="n">KDV</th><th class="n">Toplam</th></tr></thead><tbody>
+    ${ok.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${r.vehicles}</td><td class="n">${r.trips}</td><td class="n">${r.km.toLocaleString("tr-TR")}</td><td class="n">${kt(r.kmK)}</td><td class="n">${kt(r.tripK)}</td><td class="n">${kt(r.dayK)}</td><td class="n">${kt(r.sub)}</td><td class="n">${kt(r.vat)}</td><td class="n"><b>${kt(r.total)}</b></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Toplam</td><td class="n"></td><td class="n">${sum((r) => r.trips)}</td><td class="n">${sum((r) => r.km).toLocaleString("tr-TR")}</td><td class="n">${kt(sum((r) => r.kmK))}</td><td class="n">${kt(sum((r) => r.tripK))}</td><td class="n">${kt(sum((r) => r.dayK))}</td><td class="n">${kt(sum((r) => r.sub))}</td><td class="n">${kt(sum((r) => r.vat))}</td><td class="n">${kt(sum((r) => r.total))}</td></tr></tfoot></table>` : `<p class="assume">Henüz hiçbir firmanın fiyatı girilmedi. Firmalar sayfasında “Sözleşme ve fiyat” bölümünü doldur.</p>`)
+    + (noContract.length ? `<p class="assume" style="color:var(--bad)">Fiyatı girilmediği için hakedişe GİRMEYEN firmalar: ${noContract.map(({ w }) => esc(w.name)).join(", ")}. Firmalar sayfasından fiyat gir.</p>` : "")
+    + c.issues.map((x) => `<p class="assume">${esc(x)}</p>`).join("");
+}
+function afterHakedis() {
+  fillHakedis();
+  document.getElementById("hk-days").addEventListener("input", (e) => { hk.days = Math.min(31, Math.max(1, Math.round(Number(e.target.value) || 1))); fillHakedis(); });
+  document.getElementById("hk-dh").addEventListener("change", (e) => { hk.deadhead = e.target.checked; fillHakedis(); });
+  document.getElementById("hk-csv").addEventListener("click", async () => { const r = await downloadText("firma-ekstre-taslagi.csv", hakedisCsv()); document.getElementById("hk-msg").textContent = dlMsg(r, "Ekstre taslağı"); });
+}
 function pageSorun() {
   const open = issues.filter((x) => x.status === "Açık").length, byType = {}, byCar = {};
   issues.forEach((x) => { byType[x.type] = (byType[x.type] || 0) + 1; byCar[x.plate] = (byCar[x.plate] || 0) + 1; });
@@ -1925,6 +2250,13 @@ function attention() {
   const slack = vehicles.reduce((a, v) => a + v.dh.filter((d) => d.slack < 0).length, 0); if (slack) out.push(["bad", `${slack} boş geçişte araç sonraki seferin ilk durağına yetişemiyor`, "araclar"]);
   const overs = vehicles.filter((v) => v.duty.over).length; if (overs) out.push(["bad", `${overs} şoför çalışma süresi sınırını aşıyor`, "araclar"]);
   const fi = vehicles.fleetIssues || []; if (fi.length) out.push(["bad", `${fi.length} şoför/araç eksiği: ${fi[0]}`, "filo"]);
+  const dc = dataChecks();
+  if (dc.far.length) out.push(["wait", `${dc.far.length} kişinin adresi firmaya ${FAR_KM} km'den uzak (yanlış konum olabilir): ${dc.far.slice(0, 2).map((x) => x.w.name).join(", ")}${dc.far.length > 2 ? " …" : ""}`, "personel"]);
+  if (dc.sameName.length) out.push(["wait", `${dc.sameName.length} aynı ad var (${dc.sameName.slice(0, 2).map((a) => a[0].name).join(", ")}${dc.sameName.length > 2 ? " …" : ""}): “bugün yok” işaretlerken firmaya dikkat et`, "personel"]);
+  if (dc.sharedPhone.length) out.push(["wait", `${dc.sharedPhone.length} telefon birden fazla kişide kayıtlı: aynı numaraya birden çok mesaj gider`, "personel"]);
+  const da = docAlerts();
+  if (da.expired.length) out.push(["bad", `${da.expired.length} belge süresi dolmuş, plana atanmıyor: ${da.expired[0]}`, "filo"]);
+  if (da.soon.length) out.push(["wait", `${da.soon.length} belge 30 gün içinde doluyor: ${da.soon[0]}`, "filo"]);
   const op = issues.filter((x) => x.status === "Açık").length; if (op) out.push(["bad", `${op} açık sorun kaydı`, "sorun"]);
   const longN = vehicles.reduce((a, v) => a + v.trips.filter((t) => t.long).length, 0); if (longN) out.push(["wait", `${longN} sefer ${MAX_TRIP} dakikayı aşıyor`, "genel"]);
   return out;
@@ -1946,11 +2278,17 @@ function pageBugun() {
     })}
     <h1>Bugün <small style="font-weight:400;color:var(--muted)">${new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</small></h1>
     ${bflash ? `<div class="card" role="status"><b>${esc(bflash)}</b></div>` : ""}
+    <div class="card"><h3>Plan günü <small>${esc(WD_TR[weekdayNo(planDate)])}, ${esc(trDate(planDate))}${planDate === docToday() ? " (bugün)" : ""}</small></h3>
+      <div class="row"><label style="flex:0 1 auto">Hangi gün için plan?<input id="bg-date" type="date" value="${esc(planDate)}"></label>${planDate !== docToday() ? '<button type="button" class="btn" id="bg-today">Bugüne dön</button>' : ""}</div>
+      <p class="assume" style="margin:8px 0 0">${isHoliday(planDate) ? `<b style="color:var(--bad)">Bu gün “servis yapılmayan gün” (Planlayıcı sayfasındaki liste): kimse plana girmedi.</b> ` : ""}${(() => { const n = W.filter((w) => !w.off && !worksOn(w, planDate)).length; return n && !isHoliday(planDate) ? `${n} kişi bu gün çalışmadığı için (çalışma günleri) plana girmedi. ` : ""; })()}Kişilerin çalışma günleri Excel'de “Çalışma Günleri” sütunuyla ya da Personel sayfasında girilir; boşsa her gün çalışır. Hafta sonu ve bayram planı için günü değiştir.</p></div>
     <div class="card"><h3>1 · Personel listesi ${pill(has)}</h3>
       <p style="margin:0 0 10px">${has ? `<b>${act.length}</b> personel · ${WP.length} firma${off.length ? ` · <b>${off.length}</b> kişi bugün yok` : ""}` : "Henüz personel yok. Müşterinin Excel listesini yükle."}</p>
       <div class="row"><button type="button" class="btn ${has ? "" : "primary"}" data-pg="hazirla" data-focus="hz-file">${has ? "Excel’i yükle / güncelle" : "Excel yükle"}</button><button type="button" class="btn" id="bg-tpl">Excel şablonunu indir</button><span class="msg" id="bg-msg" role="status"></span></div>
       <div class="field" style="margin-top:14px"><label>Bugün gelmeyen biri mi var? Adını yaz<input id="bg-q" placeholder="Ad Soyad" autocomplete="off" value="${esc(bq)}"></label></div>
-      <div id="bg-res"></div></div>
+      <div id="bg-res"></div>
+      <details style="margin-top:10px"><summary>Birden fazla kişi gelmiyor (listeyi yapıştır)</summary>
+        <label class="field" style="margin-top:8px">Her satıra bir kişi: “Ad Soyad” ya da “Ad Soyad ; Firma”. Aynı ad birden fazla firmada varsa firmayı da yaz.<textarea id="bg-bulk" style="width:100%;box-sizing:border-box;min-height:90px;margin-top:6px" placeholder="Ayşe Yılmaz&#10;Mehmet Kaya ; Firma adı"></textarea></label>
+        <div class="row"><button type="button" class="btn" id="bg-bulkgo">Gelmeyenleri işaretle</button></div></details></div>
     <div class="card"><h3>2 · Plan ${pill(hasPlan)}</h3>
       ${hasPlan ? `<div class="tiles"><div class="tile"><span>Şoför</span><b>${nDrv}</b></div><div class="tile"><span>Araç (en yoğun an)</span><b>${peakVehicles(vehicles)}</b></div><div class="tile"><span>Sefer</span><b>${vehicles.reduce((a, v) => a + v.trips.length, 0)}</b></div><div class="tile"><span>Yolcu</span><b>${rows.length}</b></div></div>
       <ul class="alerts" style="margin-top:10px">${att.length ? att.map(([c, t, pg]) => `<li><span class="pill ${c}">Dikkat</span><span>${esc(t)} <button type="button" class="btn sm" data-pg="${pg}">Aç</button></span></li>`).join("") : '<li><span class="pill ok">Sorun yok</span><span>Plan kurallara uygun, dikkat isteyen nokta görünmüyor.</span></li>'}</ul>` : '<p style="margin:0 0 10px">Plan, personel listesi yüklenince kendiliğinden hesaplanır.</p>'}
@@ -1973,7 +2311,7 @@ function afterBugun() {
     const q = Planner.norm(bq), el = g("bg-res"); if (!el) return;
     if (!q) { el.innerHTML = ""; return; }
     const hits = W.filter((w) => Planner.norm(w.name).includes(q)).slice(0, 6);
-    el.innerHTML = hits.length ? hits.map((w) => `<div class="row" style="justify-content:space-between;margin-top:6px"><span>${esc(w.name)} <small style="color:var(--muted)">· ${esc(WP[w.wid] ? WP[w.wid].name : "—")} · ${w.shift}${w.off ? " · bugün yok" : ""}</small></span><button type="button" class="btn sm ${w.off ? "" : "bad"}" data-bg="${w.id}">${w.off ? "Plana geri al" : "Bugün yok"}</button></div>`).join("") : '<p class="assume">Bu adla kimse bulunamadı.</p>';
+    el.innerHTML = hits.length ? hits.map((w) => `<div class="row" style="justify-content:space-between;margin-top:6px"><span>${esc(w.name)} <small style="color:var(--muted)">· ${esc(WP[w.wid] ? WP[w.wid].name : "—")} · ${w.shift}${w.phone ? " · " + esc(maskPhone(w.phone)) : ""}${w.off ? " · bugün yok" : ""}</small></span><button type="button" class="btn sm ${w.off ? "" : "bad"}" data-bg="${w.id}">${w.off ? "Plana geri al" : "Bugün yok"}</button></div>`).join("") : '<p class="assume">Bu adla kimse bulunamadı.</p>';
     el.querySelectorAll("[data-bg]").forEach((b) => b.onclick = () => {
       const w = W.find((x) => x.id === Number(b.dataset.bg)); if (!w) return;
       if (w.off) delete w.off; else w.off = true;
@@ -1981,6 +2319,16 @@ function afterBugun() {
     });
   };
   on("bg-q", "input", (e) => { bq = e.target.value; fillRes(); });
+  on("bg-date", "change", (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; planDate = v; replan(); bflash = `Plan günü ${WD_TR[weekdayNo(v)]}, ${trDate(v)}: ${planLine()}.`; render(); });
+  on("bg-today", "click", () => { planDate = docToday(); replan(); bflash = `Plan günü bugüne döndü: ${planLine()}.`; render(); });
+  on("bg-bulkgo", "click", () => {
+    const r = markOffBulk(g("bg-bulk").value);
+    if (!r.marked.length && !r.already.length && !r.notFound.length && !r.ambiguous.length) { bflash = "Yapıştırılacak satır yok."; return render(); }
+    if (r.marked.length) { replan(); logChange(`Toplu bugün yok: ${r.marked.length} kişi`); }
+    const part = [r.marked.length ? `${r.marked.length} kişi bugün yok olarak işaretlendi` : "", r.already.length ? `${r.already.length} kişi zaten işaretliydi` : "",
+      r.ambiguous.length ? `${r.ambiguous.length} ad birden fazla kişiyle eşleşti, atlandı (satıra “; Firma” ekle): ${r.ambiguous.slice(0, 3).join("; ")}` : "", r.notFound.length ? `${r.notFound.length} satırda kimse bulunamadı: ${r.notFound.slice(0, 3).join("; ")}` : ""].filter(Boolean);
+    bflash = part.join(". ") + (r.marked.length ? `. ${planLine()}.` : "."); render();
+  });
   fillRes();
   on("bg-tpl", "click", async () => msg("bg-msg", dlMsg(await downloadText("personel-sablonu.csv", csvOf(templateRows())), "Şablon")));
   on("bg-pph", "change", (e) => { OPT.pphone = e.target.checked; saveOpt(); msg("bg-omsg", e.target.checked ? "Şoför sayfasına yolcu telefonu eklenecek." : "Şoför sayfasında yolcu telefonu olmayacak."); });
@@ -2030,7 +2378,7 @@ function afterYolcu() {
 }
 
 /* ---------- Çatı ---------- */
-const PAGEFN = { bugun: pageBugun, yolcu: pageYolcu, hazirla: pageHazirla, genel: pageGenel, planla: pagePlanla, firma: pageFirma, filo: pageFilo, araclar: pageAraclar, personel: pagePersonel, sofor: pageSofor, simulasyon: pageSimulasyon, bildirim: pageBildirim, maliyet: pageMaliyet, sorun: pageSorun };
+const PAGEFN = { bugun: pageBugun, yolcu: pageYolcu, hazirla: pageHazirla, genel: pageGenel, planla: pagePlanla, firma: pageFirma, filo: pageFilo, araclar: pageAraclar, personel: pagePersonel, sofor: pageSofor, simulasyon: pageSimulasyon, bildirim: pageBildirim, maliyet: pageMaliyet, hakedis: pageHakedis, sorun: pageSorun };
 function render() {
   if (timer) { clearInterval(timer); timer = null; }
   refresh();
@@ -2053,6 +2401,7 @@ function render() {
   if (page === "araclar") afterAraclar();
   if (page === "bildirim") afterBildirim();
   if (page === "sorun") afterSorun();
+  if (page === "hakedis") afterHakedis();
   if (page === "sofor") afterSofor();
   if (page === "personel") {
     fillPersonel();
@@ -2083,4 +2432,5 @@ if (DRIVER_MODE) {
 document.getElementById("nav").addEventListener("click", (e) => { const b = e.target.closest("[data-page]"); if (!b) return; page = b.dataset.page; flash = ""; render(); window.scrollTo(0, 0); });
 document.getElementById("tenant").addEventListener("change", (e) => { tenant = e.target.value; render(); });
 render();
+if (!DRIVER_MODE) { try { bkAuto().catch(() => {}); } catch (e) {} } // günde bir otomatik yedek (hata verirse sessiz)
 </script>
