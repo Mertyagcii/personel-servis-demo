@@ -329,9 +329,81 @@ const weekdayNo = (iso) => ((new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7) 
 const WD_TR = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const isHoliday = (iso) => (cfg.holidays || []).includes(iso);
 const worksOn = (w, iso) => !isHoliday(iso) && (!w.days || w.days.includes(String(weekdayNo(iso))));
-const activeW = () => W.filter((w) => !w.off && worksOn(w, planDate));
+const activeW = () => { applySchedule(); return W.filter((w) => !w.off && worksOn(w, planDate)); };
 let dataVer = 0;
 const planCache = new Map();
+/* ---- Aylık vardiya çizelgesi: satır = kişi, sütun = ayın günleri, hücre = vardiya kodu (S/A/G…) ya da saat; diğer her şey (H, İ, Y, R, boş) o gün çalışmıyor demektir.
+   Plan günü seçilince kişinin vardiyası ve "bugün yok" durumu çizelgeden gelir; çizelgede olmayan kişi ve çizelgesi olmayan aylar etkilenmez. ---- */
+let schedFlash = "";
+let SCHED = { codes:{ S: "06:00", A: "14:00", G: "22:00" }, rows: {} }, schedKey = "", schedVer = 0;
+try { const s0 = JSON.parse(localStorage.getItem("cizelge-v1") || "null"); if (s0 && typeof s0 === "object" && s0.rows && typeof s0.rows === "object" && !Array.isArray(s0.rows)) SCHED = { codes: { ...SCHED.codes, ...(s0.codes && typeof s0.codes === "object" ? s0.codes : {}) }, rows: s0.rows }; } catch (e) {}
+const saveSched = () => { try { localStorage.setItem("cizelge-v1", JSON.stringify(SCHED)); } catch (e) {} };
+const schedName = (s) => Planner.norm(s).replace(/\s+/g, " ");
+/** Bir çizelge hücresi: {work, shift} ya da {work:false}. Kod (S/A/G veya Sabah/Akşam/Gece) ya da "06:00", "06:00-14:00" gibi saat çalışma günüdür. */
+function cellInfo(raw) {
+  const s = String(raw == null ? "" : raw).trim(); if (!s) return { work: false, empty: true };
+  const u = s.toLocaleUpperCase("tr-TR"), k = { SABAH: "S", "AKŞAM": "A", AKSAM: "A", GECE: "G" }[u] || u;
+  if (Object.prototype.hasOwnProperty.call(SCHED.codes, k) && SCHED.codes[k]) return { work: true, shift: SCHED.codes[k] };
+  const t = /^(\d{1,2})[:.](\d{2})/.exec(s); if (t) { const sh = Planner.normalizeShift(`${t[1]}:${t[2]}`); if (sh) return { work: true, shift: sh }; }
+  return { work: false };
+}
+function applySchedule() {
+  const key = `${planDate}|${schedVer}|${dataVer}|${W.length}`; if (key === schedKey) return; schedKey = key;
+  const mon = planDate.slice(0, 7), di = Number(planDate.slice(8)) - 1;
+  for (const w of W) {
+    const arr = (SCHED.rows[schedName(w.name)] || {})[mon];
+    if (!Array.isArray(arr)) { if (w.s0 !== undefined) { w.shift = w.s0; delete w.s0; if (w.so) { w.off = false; delete w.so; } } continue; }
+    if (w.s0 === undefined) w.s0 = w.shift;
+    const c = cellInfo(arr[di]);
+    if (c.work) { w.shift = c.shift; if (w.so) { w.off = false; delete w.so; } }
+    else if (!w.off) { w.off = true; w.so = 1; }
+  }
+}
+function headerDay(c, month) {
+  const s = String(c == null ? "" : c).trim(); let m;
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return `${m[1]}-${m[2]}-${m[3]}`;
+  if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s))) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  if ((m = /^(\d{1,2})(?:\s+\S+)?$/.exec(s)) && month) { const d = Number(m[1]); if (d >= 1 && d <= new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()) return `${month}-${String(d).padStart(2, "0")}`; }
+  return null;
+}
+/** Tablo → { people:[{name, sicil, cells:{iso:raw}}], dayCount, months } ya da { error }. Başlık satırı ilk 15 satırda aranır. */
+function parseSchedule(rows, month) {
+  let hi = -1, dayCols = [];
+  for (let i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) {
+    const cols = []; (rows[i] || []).forEach((c, j) => { const d = headerDay(c, month); if (d) cols.push([j, d]); });
+    if (cols.length >= 5) { hi = i; dayCols = cols; }
+  }
+  if (hi < 0) return { error: "Gün sütunları bulunamadı. Üst satırda ayın günleri (1, 2, 3… ya da 1 Pzt, 2 Sal… ya da tarih) olmalı." };
+  const head = rows[hi].map((h) => schedName(h));
+  let nameCol = head.findIndex((h) => /^(ad[ıi]?\s*soyad[ıi]?|isim|personel|çalışan|calisan|ad soyad)/.test(h));
+  const first = head.findIndex((h) => /^ad[ıi]?$/.test(h)), last = head.findIndex((h) => /^soyad[ıi]?$/.test(h)), sic = head.findIndex((h) => /sicil/.test(h));
+  if (nameCol < 0 && !(first >= 0 && last >= 0)) return { error: "Ad Soyad sütunu bulunamadı (başlık: Ad Soyad, Adı Soyadı, İsim ya da ayrı Ad ve Soyad)." };
+  const people = [];
+  for (const r of rows.slice(hi + 1)) {
+    const name = (nameCol >= 0 ? String(r[nameCol] ?? "") : `${r[first] ?? ""} ${r[last] ?? ""}`).trim().replace(/\s+/g, " ");
+    if (!name) continue;
+    const cells = {}; dayCols.forEach(([j, iso]) => { cells[iso] = String(r[j] == null ? "" : r[j]).trim(); });
+    people.push({ name, sicil: sic >= 0 ? String(r[sic] ?? "").trim() : "", cells });
+  }
+  if (!people.length) return { error: "Çizelgede kişi satırı yok." };
+  return { people, dayCount: dayCols.length, months: [...new Set(dayCols.map(([, d]) => d.slice(0, 7)))] };
+}
+/** Çizelgeyi kaydeder (aynı ayın eski çizelgesinin üzerine yazar) ve personel eşleşmesini özetler. */
+function importSchedule(rows, month) {
+  const p = parseSchedule(rows, month); if (p.error) return p;
+  const names = new Set(W.map((w) => schedName(w.name)));
+  for (const x of p.people) {
+    const key = schedName(x.name), cur = SCHED.rows[key] || (SCHED.rows[key] = {});
+    for (const mon of p.months) { const n = new Date(Date.UTC(Number(mon.slice(0, 4)), Number(mon.slice(5, 7)), 0)).getUTCDate(); cur[mon] = Array.from({ length: n }, (_, i) => x.cells[`${mon}-${String(i + 1).padStart(2, "0")}`] || ""); }
+  }
+  const inSched = new Set(p.people.map((x) => schedName(x.name)));
+  const res = { people: p.people.length, months: p.months, dayCount: p.dayCount, matched: p.people.filter((x) => names.has(schedName(x.name))).length, noPerson: p.people.filter((x) => !names.has(schedName(x.name))).map((x) => x.name), noSched: W.filter((w) => !inSched.has(schedName(w.name)) && !w.left).map((w) => w.name) };
+  const unknown = new Set(); p.people.forEach((x) => Object.values(x.cells).forEach((c) => { const s = String(c).trim(); if (s && !cellInfo(s).work && !/^(h|i|İ|y|r|x|-|izin|rapor|yıllık|yillik|hafta tatili|off)$/i.test(s)) unknown.add(s); }));
+  res.unknownCodes = [...unknown].slice(0, 8);
+  schedVer++; saveSched(); replan(); logChange(`Aylık vardiya çizelgesi içeri alındı (${res.months.join(", ")}, ${res.people} kişi, ${res.matched} eşleşti)`);
+  return res;
+}
+function clearSchedule() { SCHED.rows = {}; schedVer++; saveSched(); replan(); logChange("Aylık vardiya çizelgesi silindi"); }
 /** Sunucudaki planlayıcının aynı kodu: aktif personel + firmalar + ayarlar → araç başına sefer listesi. */
 function planFor(cap) {
   const key = dataVer + ":" + cap;
@@ -1493,11 +1565,12 @@ function computeDiff(up) {
     const diffs = [];
     if (nk(w.address) !== nk(r.address)) diffs.push({ f: "address", label: "Adres", from: w.address, to: r.address });
     if (w.wid !== r.wid) diffs.push({ f: "wid", label: "Firma", from: WP[w.wid] ? WP[w.wid].name : "—", to: WP[r.wid].name });
-    if (w.shift !== r.shift) diffs.push({ f: "shift", label: "Giriş", from: w.shift, to: r.shift });
+    const baseShift = w.s0 !== undefined ? w.s0 : w.shift; // çizelge o günün vardiyasını w.shift'e yazar; Excel'le karşılaştırılan kişinin KENDİ vardiyasıdır
+    if (baseShift !== r.shift) diffs.push({ f: "shift", label: "Giriş", from: baseShift, to: r.shift });
     if ((w.exit || "") !== (r.exit || "")) diffs.push({ f: "exit", label: "Çıkış", from: w.exit || "—", to: r.exit || "—" });
     if (up.hasPhone && (w.phone || "") !== (r.phone || "") && (r.phone || !r.phoneRaw)) diffs.push({ f: "phone", label: "Telefon", from: w.phone ? maskPhone(w.phone) : "—", to: r.phone ? maskPhone(r.phone) : "—" });
     if (up.hasDays && (w.days || "") !== (r.days || "")) diffs.push({ f: "days", label: "Çalışma günleri", from: w.days ? daysText(w.days) : "her gün", to: r.days ? daysText(r.days) : "her gün" });
-    if (up.hasOff && !!w.off !== !!r.off) diffs.push({ f: "off", label: "Bugün", from: w.off ? "yok" : "gelecek", to: r.off ? "yok" : "gelecek" });
+    if (up.hasOff && !!(w.off && !w.so) !== !!r.off) diffs.push({ f: "off", label: "Bugün", from: w.off ? "yok" : "gelecek", to: r.off ? "yok" : "gelecek" });
     if (r.sicil && w.sicil !== r.sicil) sicilSet.push({ w, sicil: r.sicil }); // sicilin ilk kez atanması değişiklik sayılmaz, sessizce işlenir
     if (diffs.length) changed.push({ w, row: r, diffs }); else same++;
   }
@@ -1534,8 +1607,10 @@ async function applyDiff() {
       else if (x.f === "phone") patch.phone = c.row.phone || undefined;
       else if (x.f === "days") patch.days = c.row.days || undefined;
     }
+    if (patch.shift !== undefined && c.w.s0 !== undefined) { c.w.s0 = patch.shift; delete patch.shift; } // çizelgeli kişide Excel'in vardiyası kişinin temel vardiyasıdır
     Object.assign(c.w, patch);
-    if (c.diffs.some((x) => x.f === "off")) { if (c.row.off) c.w.off = true; else delete c.w.off; }
+    if (c.diffs.some((x) => x.f === "off")) { delete c.w.so; if (c.row.off) c.w.off = true; else delete c.w.off; }
+    if (c.w.s0 !== undefined) schedKey = ""; // çizelge o günün vardiyasını yeniden uygulasın
     nUpd++;
   }
   if (o.add) for (const r of d.added) {
@@ -1637,7 +1712,7 @@ function driverPageHtml(v) {
 }
 
 /* ---- Çalışma dosyası: tüm durumu tek dosyaya kaydet / aç ---- */
-const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "pw-v1", "opt-v1", "yol-v1", "yol-ayar", "log-v1", "ref-v1", "act-v1", "fuel-v1"];
+const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "pw-v1", "opt-v1", "yol-v1", "yol-ayar", "log-v1", "ref-v1", "act-v1", "fuel-v1", "cizelge-v1"];
 
 /* ---- Değişiklik kaydı: kim/ne zaman değil (tek kullanıcılı yerel panel), NE değişti ---- */
 let changeLog = [];
@@ -1750,6 +1825,13 @@ function pageHazirla() {
     })}
     <h1>Günü hazırla</h1>
     ${hz.msg ? `<div class="card" role="status"><b>${esc(hz.msg)}</b>${hz.fails.length ? `<ul class="assume">${li(hz.fails.map(esc), 10)}</ul>` : ""}</div>` : ""}
+    <div class="card"><h3>Aylık vardiya çizelgesi <small>isteğe bağlı</small></h3>
+      <p class="assume">Müşteri vardiyaları ay boyunca değişiyorsa: satır = kişi, sütun = ayın günleri olan çizelgeyi yükle. Plan günü seçince her kişinin o günkü vardiyası ve izni çizelgeden gelir. Kişiler ad soyadla eşleşir. Hücrede kod (S/A/G), saat (06:00) ya da Sabah/Akşam/Gece olabilir; H, Y, R, İ ve boş hücre o gün çalışmıyor demektir.</p>
+      <div class="form"><label>Dosya<input id="sc-file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt"></label>
+        <label>Ay <small>başlıkta tarih yoksa</small><input id="sc-month" type="month" value="${esc(planDate.slice(0, 7))}"></label>
+        <label>S kodu = giriş<input id="sc-S" type="time" value="${esc(SCHED.codes.S || "")}"></label><label>A kodu = giriş<input id="sc-A" type="time" value="${esc(SCHED.codes.A || "")}"></label><label>G kodu = giriş<input id="sc-G" type="time" value="${esc(SCHED.codes.G || "")}"></label></div>
+      ${schedFlash ? `<p class="msg" role="status">${schedFlash}</p>` : ""}
+      <p class="assume">${Object.keys(SCHED.rows).length ? `Kayıtlı çizelge: ${Object.keys(SCHED.rows).length} kişi. <button type="button" class="btn sm" id="sc-clear">Çizelgeyi sil</button>` : "Henüz çizelge yüklenmedi."}</p></div>
     <div class="card"><h3>1 · Excel'i yükle <small>tam liste</small></h3>
       <div class="form"><label>Dosya (.xlsx, .csv)<input id="hz-file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt"></label>
         <label>Firma sütunu yoksa firma<select id="hz-wid">${wopts}</select></label>
@@ -1800,6 +1882,16 @@ function afterHazirla() {
   const g = (id) => document.getElementById(id), on = (id, ev, fn) => { const el = g(id); if (el) el.addEventListener(ev, fn); };
   const msg = (id, t) => { const el = g(id); if (el) el.textContent = t; };
   on("hz-file", "change", async (e) => { const f = e.target.files[0]; if (!f) return; msg("hz-msg", "Dosya okunuyor…"); try { setHz(await readFileRows(f), f.name); } catch (err) { msg("hz-msg", err.message); } });
+  on("sc-file", "change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const res = importSchedule(await readFileRows(f), (g("sc-month").value || planDate.slice(0, 7)).slice(0, 7));
+      schedFlash = res.error ? esc(res.error) : `${res.months.join(", ")} çizelgesi alındı: ${res.people} kişi, ${res.matched} tanesi personel listesiyle eşleşti.${res.noPerson.length ? ` Personelde olmayan ${res.noPerson.length} ad: ${res.noPerson.slice(0, 4).map(esc).join(", ")}${res.noPerson.length > 4 ? " …" : ""}.` : ""}${res.noSched.length ? ` Çizelgede olmayan ${res.noSched.length} personel (vardiyaları değişmedi): ${res.noSched.slice(0, 4).map(esc).join(", ")}${res.noSched.length > 4 ? " …" : ""}.` : ""}${res.unknownCodes.length ? ` Tanınmayan kodlar (çalışmıyor sayıldı): ${res.unknownCodes.map(esc).join(", ")}.` : ""}`;
+    } catch (err) { schedFlash = esc(err.message); }
+    render();
+  });
+  ["S", "A", "G"].forEach((k) => on(`sc-${k}`, "change", (e) => { const v = Planner.normalizeShift(e.target.value); if (v) { SCHED.codes[k] = v; schedVer++; saveSched(); replan(); schedFlash = `${k} kodu artık ${v} girişi.`; render(); } }));
+  on("sc-clear", "click", () => { clearSchedule(); schedFlash = "Çizelge silindi; kişilerin kendi vardiyaları geçerli."; render(); });
   on("hz-read", "click", () => { const t = g("hz-paste").value; if (!t.trim()) return msg("hz-msg", "Yapıştırılacak bir şey yok."); setHz(parseDelimited(t), "yapıştırma"); });
   on("hz-tpl", "click", async () => msg("hz-msg", dlMsg(await downloadText("personel-sablonu.csv", csvOf(templateRows())), "Şablon")));
   on("hz-go", "click", applyDiff);
