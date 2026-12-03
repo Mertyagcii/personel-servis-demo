@@ -887,9 +887,20 @@ function contractAlerts() {
   return res;
 }
 /** Önceki filo ataması (zincirin yolcu kümesine göre): replan/arıza sonrası ilgisiz zincirlerin şoförü ve plakası değişmesin. */
-let lastAsg = new Map(); // anahtar: plan günü + zincir parmak izi (başka günün ataması taşınmaz)
-const chainSig = (b) => planDate + "|" + b.trips.map((t) => t.stops.map((s) => s.id).sort((x, y) => x - y).join(",") + t.kind).join("|");
-function fleetAssign(base) {
+/** Önceki filo ataması (zincirlerin yolcu kümesine göre, bulanık eşleşme): replan/arıza/yenileme sonrası ilgisiz zincirlerin şoförü ve plakası değişmesin,
+    zincirin içeriği biraz değişse (biri gelmedi) de eşleşir. Tarayıcıda saklanır (asg-v1); yalnızca aynı plan günü için geçerlidir. */
+let ASG = [];
+try { ASG = JSON.parse(localStorage.getItem("asg-v1") || "[]"); if (!Array.isArray(ASG)) ASG = []; } catch (e) { ASG = []; }
+const saveAsg = () => { try { localStorage.setItem("asg-v1", JSON.stringify(ASG.filter((e) => e.date >= planDate.slice(0, 7) + "-01" || e.date === planDate).slice(-600))); } catch (e) {} };
+const chainIds = (b) => b.trips.flatMap((t) => t.stops.map((s) => s.id));
+const ovl = (ids, set) => { let n = 0; for (const x of ids) if (set.has(x)) n++; return n; };
+/** Zincire en çok yolcu paylaşan kayıtlı zincir (en az yarısı ortak, daha önce eşleşmemiş). */
+function matchAsg(b, used) {
+  const ids = chainIds(b); let best = null, bn = 0;
+  for (const e of ASG) { if (e.date !== planDate || (used && used.has(e))) continue; const n = ovl(ids, new Set(e.ids)); if (n > bn) { bn = n; best = e; } }
+  return best && bn * 2 >= ids.length ? best : null;
+}
+const cloneAsg = () => JSON.parse(JSON.stringify(ASG));function fleetAssign(base) {
   const sample = (i) => FLEET[i] || { driver: `Şoför ${i + 1}`, model: "Servis aracı", plate: `34 ÖRN ${String(i + 1).padStart(3, "0")}` };
   if (!FL) {
     // Kayıt yokken örnek plakalar: araçlar zincirler arasında paylaşılır (en yoğun an kadar farklı plaka), her zincire ayrı plaka verilmez
@@ -905,11 +916,14 @@ function fleetAssign(base) {
   }));
   const hm = (t) => (t ? toMin(t) : null);
   const today = docToday();
-  const sigs = base.map(chainSig), prefer = { drivers: sigs.map((s) => (lastAsg.get(s) || {}).d || null), vehicles: sigs.map((s, i) => (lastAsg.get(s) || {}).v || base[i].trips.map(() => null)) };
+  const usedE = new Set(), matched = base.map((b) => { const e = matchAsg(b, usedE); if (e) usedE.add(e); return e; });
+  const prefer = { drivers: matched.map((e) => (e && e.d) || null), vehicles: matched.map((e, i) => base[i].trips.map((t) => { if (!e) return null; const ids = t.stops.map((s) => s.id); let best = null, bn = 0; for (const x of e.trips) { const n = ovl(ids, new Set(x.ids)); if (n > bn) { bn = n; best = x; } } return best && bn * 2 >= ids.length ? best.vid : null; })) };
+  // gelmeyen şoför (bugün yok) ertesi gün kendiliğinden kalkar
+  FL.drivers.forEach((d) => { if (d.off && !d.left) { if (d.offOn === undefined) d.offOn = planDate; else if (d.offOn < planDate) { delete d.off; delete d.offOn; } } else if (d.offOn !== undefined) delete d.offOn; });
   const r = Planner.assignResources(chains,
     FL.drivers.map((d) => ({ id: String(d.id), name: d.name, earliestMin: hm(d.from), latestMin: hm(d.to), off: !!d.off, reserve: !!d.reserve, blockedReason: Planner.blockReason(Planner.docStatus(d.docs, Planner.DRIVER_DOCS, today)) })),
     FL.vehicles.map((v) => ({ id: String(v.id), plate: v.plate, model: v.model, capacity: v.cap, off: !!v.off, downFromMin: v.down && v.down.on === planDate ? (v.down.from ? toMin(v.down.from) : -1e9) : null, reserve: !!v.reserve, blockedReason: Planner.blockReason(Planner.docStatus(v.docs, Planner.VEHICLE_DOCS, today)) })), prefer);
-  lastAsg = new Map(sigs.map((s, i) => [s, { d: r.drivers[i], v: r.vehicles[i] }]));
+  ASG = ASG.filter((e) => e.date !== planDate).concat(base.map((b, i) => ({ date: planDate, ids: chainIds(b), d: r.drivers[i], trips: b.trips.map((t, n) => ({ ids: t.stops.map((s) => s.id), vid: r.vehicles[i][n] })) }))); saveAsg();
   const dById = new Map(FL.drivers.map((d) => [String(d.id), d])), vById = new Map(FL.vehicles.map((v) => [String(v.id), v]));
   return {
     issues: r.issues, blocked: r.blocked, reserveUsed: r.reserveUsed,
@@ -1494,7 +1508,7 @@ const downOf = (v) => (v.down && v.down.on === planDate ? v.down : null);
 const tripDesc = (v, t) => `${v.driver} · ${t.wp.name} ${t.out ? "çıkış" : "giriş"} ${t.shift} · kalkış ${clock(t.start)} · ${t.stops.length} kişi`;
 function breakdownRun(vid, fromHHMM, apply) {
   const v = FL && FL.vehicles.find((x) => String(x.id) === String(vid)); if (!v) return null;
-  const from = fromHHMM ? toMin(fromHHMM) : -1e9, old = v.down, oldAsg = new Map(lastAsg), snap = () => vehicles.map((x) => ({ driver: x.driver, trips: x.trips.map((t) => ({ vid: t.vid, plate: t.plate })) }));
+  const from = fromHHMM ? toMin(fromHHMM) : -1e9, old = v.down, oldAsg = cloneAsg(), snap = () => vehicles.map((x) => ({ driver: x.driver, trips: x.trips.map((t) => ({ vid: t.vid, plate: t.plate })) }));
   const before = snap(), desc = vehicles.map((x) => x.trips.map((t) => tripDesc(x, t))), starts = vehicles.map((x) => x.trips.map((t) => t.start));
   v.down = { on: planDate, from: fromHHMM || "" }; refresh();
   const after = snap(), rows = [], moved = new Set(), collateral = [];
@@ -1504,16 +1518,16 @@ function breakdownRun(vid, fromHHMM, apply) {
     else if (a.plate !== t.plate) { collateral.push(`${desc[i][n]}: ${t.plate} → ${a.plate}`); moved.add(b.driver); }
   }));
   const issues = [...(vehicles.fleetIssues || [])], idle = vehicles.idle || { vehicles: [], drivers: [] };
-  if (!apply) { if (old) v.down = old; else delete v.down; lastAsg = oldAsg; refresh(); lastAsg = oldAsg; }
+  if (!apply) { if (old) v.down = old; else delete v.down; ASG = oldAsg; refresh(); ASG = oldAsg; saveAsg(); }
   else { saveFleet(); logChange(`Araç arızası: ${v.plate}, ${trDate(planDate)} ${fromHHMM || "gün başından"} itibaren; ${rows.length} sefer devredildi`); }
   return { plate: v.plate, rows, collateral, issues, idle, notify: [...moved] };
 }
 function driverCover(did, rid) {
   const d = FL && FL.drivers.find((x) => String(x.id) === String(did)); if (!d) return null;
-  const v = vehicles.find((x) => x.driverId === String(did)), sig = v ? chainSig(v) : null;
-  d.off = true; if (v && rid) lastAsg.set(sig, { d: String(rid), v: (lastAsg.get(sig) || {}).v }); else if (sig) lastAsg.delete(sig);
+  const v = vehicles.find((x) => x.driverId === String(did)), e = v ? matchAsg(v) : null, vi = v ? v.idx : -1;
+  d.off = true; d.offOn = planDate; if (e) e.d = rid ? String(rid) : null; saveAsg();
   saveFleet(); refresh();
-  const nv = v ? vehicles.find((x) => chainSig(x) === sig) : null, to = nv && nv.driverId ? nv.driver : null;
+  const nv = vi >= 0 ? vehicles[vi] : null, to = nv && nv.driverId ? nv.driver : null;
   logChange(`Şoför yok: ${d.name}; zincir ${to ? to + " şoföre verildi" : "sahipsiz kaldı"}`);
   return { name: d.name, to, hadChain: !!v, issues: [...(vehicles.fleetIssues || [])], idle: vehicles.idle || { vehicles: [], drivers: [] } };
 }
@@ -1975,7 +1989,7 @@ function driverPageHtml(v) {
 }
 
 /* ---- Çalışma dosyası: tüm durumu tek dosyaya kaydet / aç ---- */
-const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "pw-v1", "opt-v1", "yol-v1", "yol-ayar", "log-v1", "ref-v1", "act-v1", "fuel-v1", "cizelge-v1"];
+const WORK_KEYS = ["veri-v1", "plan-v2", "filo-v1", "issues-v1", "outbox-v1", "geo-v1", "wa-v1", "pw-v1", "opt-v1", "yol-v1", "yol-ayar", "log-v1", "ref-v1", "act-v1", "fuel-v1", "cizelge-v1", "asg-v1"];
 
 /* ---- Değişiklik kaydı: kim/ne zaman değil (tek kullanıcılı yerel panel), NE değişti ---- */
 let changeLog = [];
