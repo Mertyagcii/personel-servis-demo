@@ -274,7 +274,7 @@
 </div>
 <div id="print-area" aria-hidden="true"></div>
 
-<script>"use strict";var Planner=(()=>{var _=Object.defineProperty;var be=Object.getOwnPropertyDescriptor;var Me=Object.getOwnPropertyNames;var ke=Object.prototype.hasOwnProperty;var xe=(e,t)=>{for(var n in t)_(e,n,{get:t[n],enumerable:!0})},ye=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of Me(t))!ke.call(e,i)&&i!==n&&_(e,i,{get:()=>t[i],enumerable:!(r=be(t,i))||r.enumerable});return e};var Le=e=>ye(_({},"__esModule",{value:!0}),e);var _e={};xe(_e,{DEFAULT_CONFIG:()=>$,DRIVER_DOCS:()=>ae,HEADER_ALIASES:()=>pe,SAME_SPOT_DWELL_MIN:()=>B,SAME_SPOT_M:()=>G,SPLIT_SHIFT_WARN_MIN:()=>F,VEHICLE_DOCS:()=>oe,assignResources:()=>ie,blockReason:()=>ce,clockStr:()=>O,computeSettlementByFirm:()=>se,docStatus:()=>ue,dropOrder:()=>A,dutyOf:()=>Y,isInTurkey:()=>ee,nominatimQueries:()=>de,norm:()=>J,normalizePhoneTR:()=>fe,normalizeShift:()=>he,parseWorkDays:()=>ge,planDay:()=>ne,soonText:()=>me,spotDwell:()=>U,suggestSharedStops:()=>re,toMin:()=>w});var P=e=>e*Math.PI/180;function S(e,t){let n=P(t.lat-e.lat),r=P(t.lng-e.lng),i=Math.sin(n/2)**2+Math.cos(P(e.lat))*Math.cos(P(t.lat))*Math.sin(r/2)**2;return 2*6371e3*Math.asin(Math.sqrt(i))}function ee(e){return e.lat>=35.8&&e.lat<=42.2&&e.lng>=25.6&&e.lng<=44.9}function z(e,t,n=S){if(e.length===0)return{stops:[],totalDistanceM:0};let r=[...e],i=0;for(let l=1;l<r.length;l++)n(r[l],t)>n(r[i],t)&&(i=l);let u=[r.splice(i,1)[0]];for(;r.length>0;){let l=u[u.length-1],s=n(l,t),a=0,c=1/0;for(let o=0;o<r.length;o++){let h=n(l,r[o]),b=Math.max(0,n(r[o],t)-s),M=h+.5*b;M<c&&(c=M,a=o)}u.push(r.splice(a,1)[0])}return Se(u,t,n),{stops:u,totalDistanceM:ve(u,t,n)}}function ve(e,t,n){let r=0;for(let i=0;i<e.length-1;i++)r+=n(e[i],e[i+1]);return r+n(e[e.length-1],t)}function Se(e,t,n){let r=e.length;if(r<3)return;let i=s=>s+1<r?e[s+1]:t,u=!0,l=0;for(;u&&l++<100;){u=!1;for(let s=-1;s<r-1;s++)for(let a=s+1;a<r;a++){let c=s>=0?n(e[s],e[s+1]):0,o=s>=0?n(e[s],e[a]):0,h=n(e[a],i(a)),b=n(e[s+1],i(a));o+b<c+h-1e-6&&(Te(e,s+1,a),u=!0)}}}function Te(e,t,n){for(;t<n;)[e[t],e[n]]=[e[n],e[t]],t++,n--}function E(e,t,n){if(n<1)throw new Error("Ara\xE7 kapasitesi en az 1 olmal\u0131");let r=[...e],i=[];for(;r.length>0;){let u=0;for(let s=1;s<r.length;s++)S(r[s],t)>S(r[u],t)&&(u=s);let l=r.splice(u,1)[0];r.sort((s,a)=>S(s,l)-S(a,l)),i.push([l,...r.splice(0,n-1)])}return i}var $={capacity:14,speedKmh:35,roadFactor:1.3,dwellMin:2,dropMin:1,bufferMin:10,maxTripMin:90,shiftLenMin:540,includeReturn:!0,enforceLimits:!0,maxDriveMin:540,maxSpanMin:720,maxContinuousDriveMin:270,breakMin:45,maxIdleGapMin:0},F=180;function w(e){let[t,n]=e.split(":").map(Number);return t*60+n}function O(e){let t=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}function Ke(e,t){let n=w(e.shift);if(!e.exit)return n+t.shiftLenMin;let r=w(e.exit);return r<=n?r+1440:r}var Re=(e,t,n)=>S(e,t)*n.roadFactor,Ie=(e,t)=>e/1e3/t.speedKmh*60,V=(e,t,n)=>{let r=n.travel?.(e,t);if(r)return r;let i=Re(e,t,n);return{meters:i,minutes:Ie(i,n)}},C=e=>e.reduce((t,n)=>t+n,0),G=40,B=.5;function U(e,t,n){return t>0&&S(e[t-1],e[t])<G?Math.min(B,n):n}function we(e,t,n,r){let i=[...e,t],u=e.map((c,o)=>V(i[o],i[o+1],r)),l=w(n)-r.bufferMin,s=new Array(e.length),a=0;for(let c=e.length-1;c>=0;c--)a+=u[c].minutes+U(e,c,r.dwellMin),s[c]=l-a;return{kind:"in",workplaceId:t.id,shift:n,atMin:w(n),stops:e,stopMin:s,startMin:s[0],endMin:l,distanceM:C(u.map(c=>c.meters)),driveMin:C(u.map(c=>c.minutes)),startLoc:e[0],endLoc:t}}function A(e){return e.some(t=>t.dropFirst)?[...e.filter(t=>t.dropFirst),...e.filter(t=>!t.dropFirst)]:e}function te(e,t,n,r){let i=[t,...e],u=e.map((a,c)=>V(i[c],i[c+1],r)),l=new Array(e.length),s=n;for(let a=0;a<e.length;a++)s+=u[a].minutes,l[a]=s,s+=r.dropMin;return{kind:"out",workplaceId:t.id,shift:O(n),atMin:n,stops:e,stopMin:l,startMin:n,endMin:s,distanceM:C(u.map(a=>a.meters)),driveMin:C(u.map(a=>a.minutes)),startLoc:t,endLoc:e[e.length-1]}}function Y(e,t=$){let n=0,r=0,i=0;e.trips.forEach((o,h)=>{r+=o.driveMin,n+=o.driveMin,i=Math.max(i,r);let b=e.deadheads[h];b&&(r+=b.minutes,n+=b.minutes,i=Math.max(i,r),b.slackMin>=t.breakMin&&(r=0))});let u=e.trips[0].startMin,l=e.trips[e.trips.length-1].endMin,s=e.deadheads.map(o=>Math.max(0,o.slackMin)),a=s.reduce((o,h)=>o+h,0),c=s.length?Math.max(...s):0;return{driveMin:n,spanMin:l-u,startMin:u,endMin:l,maxContinuousMin:i,idleMin:a,maxGapMin:c,splitShift:c>F}}var $e=(e,t=$)=>e.driveMin<=t.maxDriveMin&&e.spanMin<=t.maxSpanMin&&e.maxContinuousMin<=t.maxContinuousDriveMin;function ne(e,t,n={}){let r={...$,...n},i=new Map(t.map(a=>[a.id,a])),u=new Map;for(let a of e){let c=`${a.workplaceId}|${a.shift}|${Ke(a,r)}`;(u.get(c)??u.set(c,[]).get(c)).push(a)}let l=[];for(let[a,c]of u){let[o,h,b]=a.split("|"),M=i.get(o);if(!M)throw new Error(`Firma bulunamad\u0131: ${o}`);let k=c.filter(p=>!p.noIn),L=r.includeReturn?c.filter(p=>!p.noOut):[],K=(p,g)=>E(p,M,Math.ceil(p.length/g)).map(y=>we(z(y,M).stops,M,h,r)),m=p=>p.every(g=>g.endMin-g.startMin<=r.maxTripMin),d=[];if(k.length){let p=Math.ceil(k.length/r.capacity);d=K(k,p);let g=v=>Math.max(...v.map(f=>f.endMin-f.startMin)),y=g(d);for(let v=p+1;!m(d)&&v<=Math.min(k.length,p+3);v++){let f=K(k,v);if(m(f)){d=f;break}let x=g(f);x<=y-20&&x<=y*.85&&(d=f,y=x)}}if(l.push(...d),L.length===c.length&&k.length===c.length)for(let p of d)l.push(te(A([...p.stops].reverse()),M,Number(b),r));else if(L.length){let p=Math.ceil(L.length/r.capacity);for(let g of E(L,M,Math.ceil(L.length/p)))l.push(te(A(z(g,M).stops.reverse()),M,Number(b),r))}}l.sort((a,c)=>a.startMin-c.startMin);let s=[];for(let a of l){let c=null;for(let o of s){let h=o.trips[o.trips.length-1],{meters:b,minutes:M}=V(h.endLoc,a.startLoc,r),k=a.startMin-(h.endMin+M);if(k<0||r.maxIdleGapMin>0&&k>r.maxIdleGapMin)continue;let L={minutes:M,distanceM:b,slackMin:k};if(r.enforceLimits){let K={id:o.id,trips:[...o.trips,a],deadheads:[...o.deadheads,L]};if(!$e(Y(K,r),r))continue}(!c||k<c.dh.slackMin)&&(c={v:o,dh:L})}c?(c.v.trips.push(a),c.v.deadheads.push(c.dh)):s.push({id:`Ara\xE7 ${s.length+1}`,trips:[a],deadheads:[]})}return{vehicles:s}}var j=e=>({lat:e.reduce((t,n)=>t+n.lat,0)/e.length,lng:e.reduce((t,n)=>t+n.lng,0)/e.length});function re(e,t={}){let n=t.radiusM??300,r=Math.max(2,t.minSize??3),i=new Map;for(let l of e){let s=`${l.wid}|${l.shift}`;(i.get(s)??i.set(s,[]).get(s)).push(l)}let u=[];for(let[,l]of i){let s=[...l].sort((a,c)=>a.lat-c.lat||a.lng-c.lng||String(a.id).localeCompare(String(c.id)));for(;s.length;){let a=s[0],c=a,o=s.filter(h=>S(a,h)<=n);for(let h=0;h<4&&(c=j(o),o=s.filter(b=>S(c,b)<=n),!!o.length);h++);if(o.length||(o=[a]),c=j(o),o=o.filter(h=>S(c,h)<=n),o.length>=r){c=j(o),u.push({center:c,members:o.map(b=>b.id),maxWalkM:Math.round(Math.max(...o.map(b=>S(c,b)))),wid:a.wid,shift:a.shift});let h=new Set(o.map(b=>b.id));s=s.filter(b=>!h.has(b.id))}else s=s.slice(1)}}return u.sort((l,s)=>s.members.length-l.members.length||l.maxWalkM-s.maxWalkM)}var N=e=>{let t=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`};function ie(e,t,n){let r=[],i=e.map(()=>null),u=e.map(m=>m.trips.map(()=>null)),l=[];for(let m of t)!m.off&&m.blockedReason&&l.push(`\u015Eof\xF6r ${m.name}: ${m.blockedReason}; plana atanmad\u0131.`);for(let m of n)!m.off&&m.blockedReason&&l.push(`Ara\xE7 ${m.plate}: ${m.blockedReason}; plana atanmad\u0131.`);let s=t.filter(m=>!m.off&&!m.blockedReason),a=new Set,c=e.map((m,d)=>d).sort((m,d)=>e[m].startMin-e[d].startMin);for(let m of c){let d=e[m],p=s.filter(g=>!a.has(g.id)&&(g.earliestMin==null||d.startMin>=g.earliestMin)&&(g.latestMin==null||d.endMin<=g.latestMin));p.sort((g,y)=>+!!g.reserve-+!!y.reserve||+(g.earliestMin==null&&g.latestMin==null)-+(y.earliestMin==null&&y.latestMin==null)),p.length?(i[m]=p[0].id,a.add(p[0].id)):r.push(`${N(d.startMin)}\u2013${N(d.endMin)} aras\u0131 \xE7al\u0131\u015Facak uygun \u015Fof\xF6r yok.`)}let o=n.filter(m=>!m.off&&!m.blockedReason),h=new Map(o.map(m=>[m.id,-1/0])),b=e.flatMap((m,d)=>m.trips.map((p,g)=>({ci:d,ti:g,t:p}))).sort((m,d)=>m.t.startMin-d.t.startMin||m.ci-d.ci),M=new Map;for(let{ci:m,ti:d,t:p}of b){let g=x=>x.capacity>=p.load&&(h.get(x.id)??-1/0)<=p.startMin,y=M.get(m),v=y?o.find(x=>x.id===y):void 0,f=v&&g(v)?v:void 0;if(f||(f=o.filter(g).sort((T,R)=>+!!T.reserve-+!!R.reserve||T.capacity-R.capacity||h.get(R.id)-h.get(T.id))[0]),f)u[m][d]=f.id,h.set(f.id,p.endMin),M.set(m,f.id);else{let x=o.some(T=>T.capacity>=p.load);r.push(x?`${N(p.startMin)} seferi i\xE7in bo\u015F ara\xE7 yok.`:`${N(p.startMin)} seferi ${p.load} yolcu ta\u015F\u0131yor; kapasitesi yeten ara\xE7 yok.`)}}let k=new Set(t.filter(m=>m.reserve).map(m=>m.id)),L=new Set(n.filter(m=>m.reserve).map(m=>m.id)),K={drivers:[...new Set(i.filter(m=>!!m&&k.has(m)))],vehicles:[...new Set(u.flat().filter(m=>!!m&&L.has(m)))]};return{drivers:i,vehicles:u,issues:r,blocked:l,reserveUsed:K}}var H=(e,t)=>Math.round(e*t/100);var W=e=>Number.isInteger(e)&&e>=0,D=e=>Math.round(e*100)/100;function De(e){let t=[];W(e.perKmKurus)||t.push("km fiyat\u0131 kuru\u015F cinsinden, negatif olmayan tam say\u0131 olmal\u0131"),W(e.perTripKurus)||t.push("sefer fiyat\u0131 ge\xE7ersiz"),W(e.perVehicleDayKurus)||t.push("ara\xE7-g\xFCn fiyat\u0131 ge\xE7ersiz"),(!Number.isFinite(e.lateGraceMin)||e.lateGraceMin<0)&&t.push("gecikme tolerans\u0131 ge\xE7ersiz"),(!Number.isFinite(e.vatRatePercent)||e.vatRatePercent<0||e.vatRatePercent>100)&&t.push("KDV oran\u0131 ge\xE7ersiz");for(let n of e.latePenalties)(!Number.isFinite(n.lateMin)||n.lateMin<0||!W(n.kurus))&&t.push(`gecikme basama\u011F\u0131 ge\xE7ersiz: ${JSON.stringify(n)}`);return t}function Pe(e,t){if(e.plannedArriveMin==null||e.actualArriveMin==null)return{lateMin:0,kurus:0};let n=Math.round(e.actualArriveMin-e.plannedArriveMin);if(n<=t.lateGraceMin)return{lateMin:Math.max(0,n),kurus:0};let r=[...t.latePenalties].filter(i=>n>=i.lateMin).sort((i,u)=>u.lateMin-i.lateMin)[0];return{lateMin:n,kurus:r?r.kurus:0}}function se(e){let{period:t}=e;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t))throw new Error(`D\xF6nem "YYYY-AA" bi\xE7iminde olmal\u0131: ${t}`);let n=[],r=new Set,i=e.trips.filter(o=>o.date.startsWith(t)&&!r.has(o.tripId)&&(r.add(o.tripId),!0)),u=i.filter(o=>!o.firmId).length;u&&n.push(`${u} seferde firma kodu yok; firma bazl\u0131 hakedi\u015Fe girmedi.`);let l=i.filter(o=>o.firmId),s=new Map;for(let o of l)s.set(`${o.vehicleId}|${o.date}`,(s.get(`${o.vehicleId}|${o.date}`)??0)+1);let a=[...new Set(l.map(o=>o.firmId))].sort(),c=[];for(let o of a){let h=e.cards[o],b=l.filter(f=>f.firmId===o);if(!h){let f=`Firma ${o}: fiyat kart\u0131 (s\xF6zle\u015Fme) yok, ${b.length} sefer i\xE7in hakedi\u015F hesaplanmad\u0131.`;c.push({firmId:o,settlement:null,issues:[f]}),n.push(f);continue}let M=Ce({period:t,card:{...h,perVehicleDayKurus:0},trips:b}),k=new Map;for(let f of b)k.set(`${f.vehicleId}|${f.date}`,(k.get(`${f.vehicleId}|${f.date}`)??0)+1);let L=new Map;for(let[f,x]of k){let[T]=f.split("|");L.set(T,(L.get(T)??0)+h.perVehicleDayKurus*(x/s.get(f)))}let K=M.lines.map(f=>{let x=Math.round(L.get(f.vehicleId)??0);return{...f,dayKurus:x,grossKurus:f.kmKurus+f.tripKurus+x}}),m=f=>K.reduce((x,T)=>x+f(T),0),d=m(f=>f.grossKurus),p=m(f=>f.penaltyKurus),g=Math.max(0,d-p),y=H(g,h.vatRatePercent),v=[...M.issues];p>d&&v.push("Toplam ceza br\xFCt hakedi\u015Ften b\xFCy\xFCk; net hakedi\u015F s\u0131f\u0131ra \xE7ekildi, s\xF6zle\u015Fmeyi kontrol et."),c.push({firmId:o,issues:v,settlement:{period:t,lines:K,issues:v,totals:{trips:m(f=>f.trips),km:D(m(f=>f.km)),grossKurus:d,penaltyKurus:p,subtotalKurus:g,vatKurus:y,totalKurus:g+y,fuelKurus:0,marginKurus:g}}})}return{firms:c,issues:n}}function Ce(e){let{period:t,card:n}=e,r=[];if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t))throw new Error(`D\xF6nem "YYYY-AA" bi\xE7iminde olmal\u0131: ${t}`);let i=De(n);if(i.length)throw new Error(`Fiyat kart\u0131 ge\xE7ersiz: ${i.join("; ")}`);let u=new Set,l=new Map,s=0,a=0,c=0;for(let d of e.trips){if(!d.date.startsWith(t)){s++;continue}if(u.has(d.tripId)){a++;continue}u.add(d.tripId);let p=l.get(d.vehicleId)??{days:new Set,trips:[]};p.days.add(d.date),p.trips.push(d),l.set(d.vehicleId,p)}s&&r.push(`${s} kay\u0131t d\xF6nem d\u0131\u015F\u0131nda oldu\u011Fu i\xE7in hesaba kat\u0131lmad\u0131.`),a&&r.push(`${a} tekrar eden sefer kayd\u0131 yok say\u0131ld\u0131 (ayn\u0131 sefer kodu).`);let o=new Map;for(let d of e.fuel??[]){if(!d.date.startsWith(t))continue;let p=o.get(d.vehicleId)??{liters:0,kurus:0};p.liters+=d.liters,p.kurus+=d.totalKurus,o.set(d.vehicleId,p)}let h=[];for(let[d,p]of[...l].sort((g,y)=>g[0].localeCompare(y[0]))){let g=0,y=0,v=0;for(let I of p.trips){let X=I.actualKm!=null&&Number.isFinite(I.actualKm)&&I.actualKm>=0;X||c++,g+=D(X?I.actualKm:I.plannedKm);let Z=Pe(I,n);Z.kurus>0&&(y+=Z.kurus,v++)}g=D(g);let f=Math.round(g*n.perKmKurus),x=p.trips.length*n.perTripKurus,T=p.days.size*n.perVehicleDayKurus,R=o.get(d)??{liters:0,kurus:0};h.push({vehicleId:d,days:p.days.size,trips:p.trips.length,km:g,kmKurus:f,tripKurus:x,dayKurus:T,grossKurus:f+x+T,lateTrips:v,penaltyKurus:y,fuelLiters:D(R.liters),fuelKurus:R.kurus})}c&&r.push(`${c} seferde ger\xE7ekle\u015Fen km yok, planlanan km kullan\u0131ld\u0131.`);let b=d=>h.reduce((p,g)=>p+d(g),0),M=b(d=>d.grossKurus),k=b(d=>d.penaltyKurus);k>M&&r.push("Toplam ceza br\xFCt hakedi\u015Ften b\xFCy\xFCk; net hakedi\u015F s\u0131f\u0131ra \xE7ekildi, s\xF6zle\u015Fmeyi kontrol et.");let L=Math.max(0,M-k),K=H(L,n.vatRatePercent),m=b(d=>d.fuelKurus);return{period:t,lines:h,issues:r,totals:{trips:b(d=>d.trips),km:D(b(d=>d.km)),grossKurus:M,penaltyKurus:k,subtotalKurus:L,vatKurus:K,totalKurus:L+K,fuelKurus:m,marginKurus:L-m}}}var ae={ehliyet:"Ehliyet",src:"SRC belgesi",psiko:"Psikoteknik"},oe={muayene:"Ara\xE7 muayenesi",sigorta:"Trafik sigortas\u0131",koltuk:"Koltuk ferdi kaza sigortas\u0131",yetki:"Yetki belgesi"},Ae=/^\d{4}-\d{2}-\d{2}$/,q=e=>{let[t,n,r]=e.split("-").map(Number),i=Date.UTC(t,n-1,r),u=new Date(i);return u.getUTCFullYear()===t&&u.getUTCMonth()===n-1&&u.getUTCDate()===r?i/864e5:NaN},Ne=(e,t)=>q(t)-q(e);function ue(e,t,n,r=30){let i={expired:[],soon:[],invalid:[]};if(!e)return i;for(let[u,l]of Object.entries(t)){let s=(e[u]??"").trim();if(!s)continue;if(!Ae.test(s)||Number.isNaN(q(s))){i.invalid.push({key:u,label:l,value:s});continue}let a=Ne(n,s);a<0?i.expired.push({key:u,label:l,date:s}):a<=r&&i.soon.push({key:u,label:l,date:s,days:a})}return i}var le=e=>e.split("-").reverse().join(".");function ce(e){if(e.expired.length)return e.expired.map(t=>`${t.label} s\xFCresi dolmu\u015F (${le(t.date)})`).join(", ")}var me=e=>e.soon.map(t=>`${t.label} ${t.days===0?"bug\xFCn":t.days+" g\xFCn i\xE7inde"} doluyor (${le(t.date)})`).join(", ");function de(e){let[t,...n]=e.split(","),r=n.join(",").replace("/",", ").trim(),i=t.replace(/\bno\s*:?\s*\d+.*$/i,"").trim(),u=i.match(/^(.*?)\s+(mahallesi|mah\.?)\s+(.*)$/i),l=[e];return u?l.push(`${u[3]}, ${r}`,`${u[1]}, ${r}`):i&&l.push(`${i}, ${r}`),l}var pe={workplace:["firma","\u015Firket","sirket","i\u015Fyeri","isyeri","workplace","firma ad\u0131","firma adi","\u015Firket ad\u0131","sirket adi","\xE7al\u0131\u015Ft\u0131\u011F\u0131 firma","calistigi firma","i\u015Fyeri ad\u0131","isyeri adi"],exit:["\xE7\u0131k\u0131\u015F saati","cikis saati","\xE7\u0131k\u0131\u015F","cikis","exit","mesai biti\u015F","mesai bitis","vardiya biti\u015F","vardiya bitis","biti\u015F saati","bitis saati","\xE7\u0131k\u0131\u015F (mesai biti\u015Fi)"],shift:["giri\u015F saati","giris saati","giri\u015F","giris","vardiya","vardiya saati","shift","mesai ba\u015Flang\u0131\xE7","mesai baslangic","vardiya ba\u015Flang\u0131\xE7","vardiya baslangic","ba\u015Flang\u0131\xE7 saati","baslangic saati","vardiya giri\u015F","vardiya giris","vardiya (giri\u015F)"],days:["\xE7al\u0131\u015Fma g\xFCnleri","calisma gunleri","\xE7al\u0131\u015Fma g\xFCn\xFC","calisma gunu","\xE7al\u0131\u015Ft\u0131\u011F\u0131 g\xFCnler","calistigi gunler","g\xFCnler","gunler","haftal\u0131k plan","haftalik plan"],firstName:["ad","ad\u0131","isim","first name","firstname"],lastName:["soyad","soyad\u0131","last name","lastname"],address:["adres","ev adresi","address","adres bilgisi","adres bilgileri","ev adres","ikametgah adresi","ikametg\xE2h adresi","ikamet adresi","a\xE7\u0131k adres","acik adres","adres (ev)"],phone:["telefon","tel","cep","cep telefonu","gsm","phone","telefon no","telefon numaras\u0131","telefon numarasi","cep no","gsm no","cep tel","ileti\u015Fim","iletisim"]},J=e=>String(e??"").toLocaleLowerCase("tr-TR").trim();function fe(e){let t=String(e??"").replace(/\D/g,"");return t.startsWith("90")&&t.length===12?t=t.slice(2):t.startsWith("0")&&t.length===11&&(t=t.slice(1)),/^5\d{9}$/.test(t)?`+90${t}`:null}var We={pzt:1,pt:1,pazartesi:1,sal:2,sali:2,sal\u0131:2,car:3,\u00E7ar:3,carsamba:3,\u00E7ar\u015Famba:3,per:4,persembe:4,per\u015Fembe:4,cum:5,cuma:5,cmt:6,cumartesi:6,paz:7,pazar:7},Q=e=>/^[1-7]$/.test(e)?Number(e):We[e]??null;function ge(e){let t=J(e);if(!t)return"";t=t.replace(/hafta\s*i[cç]i/g,"1-5").replace(/hafta\s*sonu/g,"6,7").replace(/her\s*g[uü]n|t[uü]m\s*g[uü]nler|7\s*\/\s*7/g,"1-7"),t=t.replace(/\s*([-–—])\s*/g,"$1");let n=new Set;for(let i of t.split(/[,;+/\s]+/).filter(Boolean)){let u=i.match(/^([^-–—]+)[-–—]([^-–—]+)$/);if(u){let l=Q(u[1]),s=Q(u[2]);if(l==null||s==null)return null;for(let a=l;n.add(a),a!==s;a=a%7+1);}else{let l=Q(i);if(l==null)return null;n.add(l)}}let r=[...n].sort((i,u)=>i-u).join("");return r==="1234567"?"":r}function he(e){let t=String(e??"").trim(),n=t.match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/)??t.match(/^(\d{2})(\d{2})$/);if(!n)return null;let r=Number(n[1]),i=Number(n[2]);return r>23||i>59?null:`${String(r).padStart(2,"0")}:${String(i).padStart(2,"0")}`}return Le(_e);})();
+<script>"use strict";var Planner=(()=>{var E=Object.defineProperty;var be=Object.getOwnPropertyDescriptor;var Me=Object.getOwnPropertyNames;var ke=Object.prototype.hasOwnProperty;var xe=(e,t)=>{for(var n in t)E(e,n,{get:t[n],enumerable:!0})},ye=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let a of Me(t))!ke.call(e,a)&&a!==n&&E(e,a,{get:()=>t[a],enumerable:!(r=be(t,a))||r.enumerable});return e};var Le=e=>ye(E({},"__esModule",{value:!0}),e);var _e={};xe(_e,{DEFAULT_CONFIG:()=>P,DRIVER_DOCS:()=>ae,HEADER_ALIASES:()=>pe,SAME_SPOT_DWELL_MIN:()=>Y,SAME_SPOT_M:()=>U,SPLIT_SHIFT_WARN_MIN:()=>V,VEHICLE_DOCS:()=>oe,assignResources:()=>ie,blockReason:()=>ce,clockStr:()=>G,computeSettlementByFirm:()=>se,docStatus:()=>ue,dropOrder:()=>W,dutyOf:()=>H,isInTurkey:()=>ee,nominatimQueries:()=>me,norm:()=>Z,normalizePhoneTR:()=>fe,normalizeShift:()=>he,parseWorkDays:()=>ge,planDay:()=>ne,soonText:()=>de,spotDwell:()=>j,suggestSharedStops:()=>re,toMin:()=>D});var A=e=>e*Math.PI/180;function S(e,t){let n=A(t.lat-e.lat),r=A(t.lng-e.lng),a=Math.sin(n/2)**2+Math.cos(A(e.lat))*Math.cos(A(t.lat))*Math.sin(r/2)**2;return 2*6371e3*Math.asin(Math.sqrt(a))}function ee(e){return e.lat>=35.8&&e.lat<=42.2&&e.lng>=25.6&&e.lng<=44.9}function F(e,t,n=S){if(e.length===0)return{stops:[],totalDistanceM:0};let r=[...e],a=0;for(let d=1;d<r.length;d++)n(r[d],t)>n(r[a],t)&&(a=d);let l=[r.splice(a,1)[0]];for(;r.length>0;){let d=l[l.length-1],s=n(d,t),o=0,c=1/0;for(let u=0;u<r.length;u++){let h=n(d,r[u]),g=Math.max(0,n(r[u],t)-s),b=h+.5*g;b<c&&(c=b,o=u)}l.push(r.splice(o,1)[0])}return Se(l,t,n),{stops:l,totalDistanceM:ve(l,t,n)}}function ve(e,t,n){let r=0;for(let a=0;a<e.length-1;a++)r+=n(e[a],e[a+1]);return r+n(e[e.length-1],t)}function Se(e,t,n){let r=e.length;if(r<3)return;let a=s=>s+1<r?e[s+1]:t,l=!0,d=0;for(;l&&d++<100;){l=!1;for(let s=-1;s<r-1;s++)for(let o=s+1;o<r;o++){let c=s>=0?n(e[s],e[s+1]):0,u=s>=0?n(e[s],e[o]):0,h=n(e[o],a(o)),g=n(e[s+1],a(o));u+g<c+h-1e-6&&(Te(e,s+1,o),l=!0)}}}function Te(e,t,n){for(;t<n;)[e[t],e[n]]=[e[n],e[t]],t++,n--}function O(e,t,n){if(n<1)throw new Error("Ara\xE7 kapasitesi en az 1 olmal\u0131");let r=[...e],a=[];for(;r.length>0;){let l=0;for(let s=1;s<r.length;s++)S(r[s],t)>S(r[l],t)&&(l=s);let d=r.splice(l,1)[0];r.sort((s,o)=>S(s,d)-S(o,d)),a.push([d,...r.splice(0,n-1)])}return a}var P={capacity:14,speedKmh:35,roadFactor:1.3,dwellMin:2,dropMin:1,bufferMin:10,maxTripMin:90,shiftLenMin:540,includeReturn:!0,enforceLimits:!0,maxDriveMin:540,maxSpanMin:720,maxContinuousDriveMin:270,breakMin:45,maxIdleGapMin:0},V=180;function D(e){let[t,n]=e.split(":").map(Number);return t*60+n}function G(e){let t=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}function Ke(e,t){let n=D(e.shift);if(!e.exit)return n+t.shiftLenMin;let r=D(e.exit);return r<=n?r+1440:r}var Re=(e,t,n)=>S(e,t)*n.roadFactor,Ie=(e,t)=>e/1e3/t.speedKmh*60,B=(e,t,n)=>{let r=n.travel?.(e,t);if(r)return r;let a=Re(e,t,n);return{meters:a,minutes:Ie(a,n)}},N=e=>e.reduce((t,n)=>t+n,0),U=40,Y=.5;function j(e,t,n){return t>0&&S(e[t-1],e[t])<U?Math.min(Y,n):n}function we(e,t,n,r){let a=[...e,t],l=e.map((c,u)=>B(a[u],a[u+1],r)),d=D(n)-r.bufferMin,s=new Array(e.length),o=0;for(let c=e.length-1;c>=0;c--)o+=l[c].minutes+j(e,c,r.dwellMin),s[c]=d-o;return{kind:"in",workplaceId:t.id,shift:n,atMin:D(n),stops:e,stopMin:s,startMin:s[0],endMin:d,distanceM:N(l.map(c=>c.meters)),driveMin:N(l.map(c=>c.minutes)),startLoc:e[0],endLoc:t}}function W(e){return e.some(t=>t.dropFirst)?[...e.filter(t=>t.dropFirst),...e.filter(t=>!t.dropFirst)]:e}function te(e,t,n,r){let a=[t,...e],l=e.map((o,c)=>B(a[c],a[c+1],r)),d=new Array(e.length),s=n;for(let o=0;o<e.length;o++)s+=l[o].minutes,d[o]=s,s+=r.dropMin;return{kind:"out",workplaceId:t.id,shift:G(n),atMin:n,stops:e,stopMin:d,startMin:n,endMin:s,distanceM:N(l.map(o=>o.meters)),driveMin:N(l.map(o=>o.minutes)),startLoc:t,endLoc:e[e.length-1]}}function H(e,t=P){let n=0,r=0,a=0;e.trips.forEach((u,h)=>{r+=u.driveMin,n+=u.driveMin,a=Math.max(a,r);let g=e.deadheads[h];g&&(r+=g.minutes,n+=g.minutes,a=Math.max(a,r),g.slackMin>=t.breakMin&&(r=0))});let l=e.trips[0].startMin,d=e.trips[e.trips.length-1].endMin,s=e.deadheads.map(u=>Math.max(0,u.slackMin)),o=s.reduce((u,h)=>u+h,0),c=s.length?Math.max(...s):0;return{driveMin:n,spanMin:d-l,startMin:l,endMin:d,maxContinuousMin:a,idleMin:o,maxGapMin:c,splitShift:c>V}}var $e=(e,t=P)=>e.driveMin<=t.maxDriveMin&&e.spanMin<=t.maxSpanMin&&e.maxContinuousMin<=t.maxContinuousDriveMin;function ne(e,t,n={}){let r={...P,...n},a=new Map(t.map(o=>[o.id,o])),l=new Map;for(let o of e){let c=`${o.workplaceId}|${o.shift}|${Ke(o,r)}`;(l.get(c)??l.set(c,[]).get(c)).push(o)}let d=[];for(let[o,c]of l){let[u,h,g]=o.split("|"),b=a.get(u);if(!b)throw new Error(`Firma bulunamad\u0131: ${u}`);let M=c.filter(p=>!p.noIn),y=r.includeReturn?c.filter(p=>!p.noOut):[],T=(p,f)=>O(p,b,Math.ceil(p.length/f)).map(k=>we(F(k,b).stops,b,h,r)),K=p=>p.every(f=>f.endMin-f.startMin<=r.maxTripMin),i=[];if(M.length){let p=Math.ceil(M.length/r.capacity);i=T(M,p);let f=L=>Math.max(...L.map(m=>m.endMin-m.startMin)),k=f(i);for(let L=p+1;!K(i)&&L<=Math.min(M.length,p+3);L++){let m=T(M,L);if(K(m)){i=m;break}let x=f(m);x<=k-20&&x<=k*.85&&(i=m,k=x)}}if(d.push(...i),y.length===c.length&&M.length===c.length)for(let p of i)d.push(te(W([...p.stops].reverse()),b,Number(g),r));else if(y.length){let p=Math.ceil(y.length/r.capacity);for(let f of O(y,b,Math.ceil(y.length/p)))d.push(te(W(F(f,b).stops.reverse()),b,Number(g),r))}}d.sort((o,c)=>o.startMin-c.startMin);let s=[];for(let o of d){let c=null;for(let u of s){let h=u.trips[u.trips.length-1],{meters:g,minutes:b}=B(h.endLoc,o.startLoc,r),M=o.startMin-(h.endMin+b);if(M<0||r.maxIdleGapMin>0&&M>r.maxIdleGapMin)continue;let y={minutes:b,distanceM:g,slackMin:M};if(r.enforceLimits){let T={id:u.id,trips:[...u.trips,o],deadheads:[...u.deadheads,y]};if(!$e(H(T,r),r))continue}(!c||M<c.dh.slackMin)&&(c={v:u,dh:y})}c?(c.v.trips.push(o),c.v.deadheads.push(c.dh)):s.push({id:`Ara\xE7 ${s.length+1}`,trips:[o],deadheads:[]})}return{vehicles:s}}var q=e=>({lat:e.reduce((t,n)=>t+n.lat,0)/e.length,lng:e.reduce((t,n)=>t+n.lng,0)/e.length});function re(e,t={}){let n=t.radiusM??300,r=Math.max(2,t.minSize??3),a=new Map;for(let d of e){let s=`${d.wid}|${d.shift}`;(a.get(s)??a.set(s,[]).get(s)).push(d)}let l=[];for(let[,d]of a){let s=[...d].sort((o,c)=>o.lat-c.lat||o.lng-c.lng||String(o.id).localeCompare(String(c.id)));for(;s.length;){let o=s[0],c=o,u=s.filter(h=>S(o,h)<=n);for(let h=0;h<4&&(c=q(u),u=s.filter(g=>S(c,g)<=n),!!u.length);h++);if(u.length||(u=[o]),c=q(u),u=u.filter(h=>S(c,h)<=n),u.length>=r){c=q(u),l.push({center:c,members:u.map(g=>g.id),maxWalkM:Math.round(Math.max(...u.map(g=>S(c,g)))),wid:o.wid,shift:o.shift});let h=new Set(u.map(g=>g.id));s=s.filter(g=>!h.has(g.id))}else s=s.slice(1)}}return l.sort((d,s)=>s.members.length-d.members.length||d.maxWalkM-s.maxWalkM)}var _=e=>{let t=(Math.round(e)%1440+1440)%1440;return`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`};function ie(e,t,n,r){let a=[],l=e.map(()=>null),d=e.map(i=>i.trips.map(()=>null)),s=[];for(let i of t)!i.off&&i.blockedReason&&s.push(`\u015Eof\xF6r ${i.name}: ${i.blockedReason}; plana atanmad\u0131.`);for(let i of n)!i.off&&i.blockedReason&&s.push(`Ara\xE7 ${i.plate}: ${i.blockedReason}; plana atanmad\u0131.`);let o=t.filter(i=>!i.off&&!i.blockedReason),c=new Set,u=e.map((i,p)=>p).sort((i,p)=>e[i].startMin-e[p].startMin);for(let i of u){let p=e[i],f=o.filter(m=>!c.has(m.id)&&(m.earliestMin==null||p.startMin>=m.earliestMin)&&(m.latestMin==null||p.endMin<=m.latestMin));f.sort((m,x)=>+!!m.reserve-+!!x.reserve||+(m.earliestMin==null&&m.latestMin==null)-+(x.earliestMin==null&&x.latestMin==null));let k=r?.drivers?.[i],L=k?f.find(m=>m.id===k):void 0;L?(l[i]=L.id,c.add(L.id)):f.length?(l[i]=f[0].id,c.add(f[0].id)):a.push(`${_(p.startMin)}\u2013${_(p.endMin)} aras\u0131 \xE7al\u0131\u015Facak uygun \u015Fof\xF6r yok.`)}let h=n.filter(i=>!i.off&&!i.blockedReason),g=new Map(h.map(i=>[i.id,-1/0])),b=e.flatMap((i,p)=>i.trips.map((f,k)=>({ci:p,ti:k,t:f}))).sort((i,p)=>i.t.startMin-p.t.startMin||i.ci-p.ci),M=new Map;for(let{ci:i,ti:p,t:f}of b){let k=v=>v.capacity>=f.load&&(g.get(v.id)??-1/0)<=f.startMin,L=M.get(i),m=L?h.find(v=>v.id===L):void 0,x=r?.vehicles?.[i]?.[p],R=x?h.find(v=>v.id===x):void 0,I=R&&k(R)?R:m&&k(m)?m:void 0;if(I||(I=h.filter(k).sort((w,$)=>+!!w.reserve-+!!$.reserve||w.capacity-$.capacity||g.get($.id)-g.get(w.id))[0]),I)d[i][p]=I.id,g.set(I.id,f.endMin),M.set(i,I.id);else{let v=h.some(w=>w.capacity>=f.load);a.push(v?`${_(f.startMin)} seferi i\xE7in bo\u015F ara\xE7 yok.`:`${_(f.startMin)} seferi ${f.load} yolcu ta\u015F\u0131yor; kapasitesi yeten ara\xE7 yok.`)}}let y=new Set(t.filter(i=>i.reserve).map(i=>i.id)),T=new Set(n.filter(i=>i.reserve).map(i=>i.id)),K={drivers:[...new Set(l.filter(i=>!!i&&y.has(i)))],vehicles:[...new Set(d.flat().filter(i=>!!i&&T.has(i)))]};return{drivers:l,vehicles:d,issues:a,blocked:s,reserveUsed:K}}var Q=(e,t)=>Math.round(e*t/100);var z=e=>Number.isInteger(e)&&e>=0,C=e=>Math.round(e*100)/100;function De(e){let t=[];z(e.perKmKurus)||t.push("km fiyat\u0131 kuru\u015F cinsinden, negatif olmayan tam say\u0131 olmal\u0131"),z(e.perTripKurus)||t.push("sefer fiyat\u0131 ge\xE7ersiz"),z(e.perVehicleDayKurus)||t.push("ara\xE7-g\xFCn fiyat\u0131 ge\xE7ersiz"),(!Number.isFinite(e.lateGraceMin)||e.lateGraceMin<0)&&t.push("gecikme tolerans\u0131 ge\xE7ersiz"),(!Number.isFinite(e.vatRatePercent)||e.vatRatePercent<0||e.vatRatePercent>100)&&t.push("KDV oran\u0131 ge\xE7ersiz");for(let n of e.latePenalties)(!Number.isFinite(n.lateMin)||n.lateMin<0||!z(n.kurus))&&t.push(`gecikme basama\u011F\u0131 ge\xE7ersiz: ${JSON.stringify(n)}`);return t}function Pe(e,t){if(e.plannedArriveMin==null||e.actualArriveMin==null)return{lateMin:0,kurus:0};let n=Math.round(e.actualArriveMin-e.plannedArriveMin);if(n<=t.lateGraceMin)return{lateMin:Math.max(0,n),kurus:0};let r=[...t.latePenalties].filter(a=>n>=a.lateMin).sort((a,l)=>l.lateMin-a.lateMin)[0];return{lateMin:n,kurus:r?r.kurus:0}}function se(e){let{period:t}=e;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t))throw new Error(`D\xF6nem "YYYY-AA" bi\xE7iminde olmal\u0131: ${t}`);let n=[],r=new Set,a=e.trips.filter(u=>u.date.startsWith(t)&&!r.has(u.tripId)&&(r.add(u.tripId),!0)),l=a.filter(u=>!u.firmId).length;l&&n.push(`${l} seferde firma kodu yok; firma bazl\u0131 hakedi\u015Fe girmedi.`);let d=a.filter(u=>u.firmId),s=new Map;for(let u of d)s.set(`${u.vehicleId}|${u.date}`,(s.get(`${u.vehicleId}|${u.date}`)??0)+1);let o=[...new Set(d.map(u=>u.firmId))].sort(),c=[];for(let u of o){let h=e.cards[u],g=d.filter(m=>m.firmId===u);if(!h){let m=`Firma ${u}: fiyat kart\u0131 (s\xF6zle\u015Fme) yok, ${g.length} sefer i\xE7in hakedi\u015F hesaplanmad\u0131.`;c.push({firmId:u,settlement:null,issues:[m]}),n.push(m);continue}let b=Ce({period:t,card:{...h,perVehicleDayKurus:0},trips:g}),M=new Map;for(let m of g)M.set(`${m.vehicleId}|${m.date}`,(M.get(`${m.vehicleId}|${m.date}`)??0)+1);let y=new Map;for(let[m,x]of M){let[R]=m.split("|");y.set(R,(y.get(R)??0)+h.perVehicleDayKurus*(x/s.get(m)))}let T=b.lines.map(m=>{let x=Math.round(y.get(m.vehicleId)??0);return{...m,dayKurus:x,grossKurus:m.kmKurus+m.tripKurus+x}}),K=m=>T.reduce((x,R)=>x+m(R),0),i=K(m=>m.grossKurus),p=K(m=>m.penaltyKurus),f=Math.max(0,i-p),k=Q(f,h.vatRatePercent),L=[...b.issues];p>i&&L.push("Toplam ceza br\xFCt hakedi\u015Ften b\xFCy\xFCk; net hakedi\u015F s\u0131f\u0131ra \xE7ekildi, s\xF6zle\u015Fmeyi kontrol et."),c.push({firmId:u,issues:L,settlement:{period:t,lines:T,issues:L,totals:{trips:K(m=>m.trips),km:C(K(m=>m.km)),grossKurus:i,penaltyKurus:p,subtotalKurus:f,vatKurus:k,totalKurus:f+k,fuelKurus:0,marginKurus:f}}})}return{firms:c,issues:n}}function Ce(e){let{period:t,card:n}=e,r=[];if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(t))throw new Error(`D\xF6nem "YYYY-AA" bi\xE7iminde olmal\u0131: ${t}`);let a=De(n);if(a.length)throw new Error(`Fiyat kart\u0131 ge\xE7ersiz: ${a.join("; ")}`);let l=new Set,d=new Map,s=0,o=0,c=0;for(let i of e.trips){if(!i.date.startsWith(t)){s++;continue}if(l.has(i.tripId)){o++;continue}l.add(i.tripId);let p=d.get(i.vehicleId)??{days:new Set,trips:[]};p.days.add(i.date),p.trips.push(i),d.set(i.vehicleId,p)}s&&r.push(`${s} kay\u0131t d\xF6nem d\u0131\u015F\u0131nda oldu\u011Fu i\xE7in hesaba kat\u0131lmad\u0131.`),o&&r.push(`${o} tekrar eden sefer kayd\u0131 yok say\u0131ld\u0131 (ayn\u0131 sefer kodu).`);let u=new Map;for(let i of e.fuel??[]){if(!i.date.startsWith(t))continue;let p=u.get(i.vehicleId)??{liters:0,kurus:0};p.liters+=i.liters,p.kurus+=i.totalKurus,u.set(i.vehicleId,p)}let h=[];for(let[i,p]of[...d].sort((f,k)=>f[0].localeCompare(k[0]))){let f=0,k=0,L=0;for(let v of p.trips){let w=v.actualKm!=null&&Number.isFinite(v.actualKm)&&v.actualKm>=0;w||c++,f+=C(w?v.actualKm:v.plannedKm);let $=Pe(v,n);$.kurus>0&&(k+=$.kurus,L++)}f=C(f);let m=Math.round(f*n.perKmKurus),x=p.trips.length*n.perTripKurus,R=p.days.size*n.perVehicleDayKurus,I=u.get(i)??{liters:0,kurus:0};h.push({vehicleId:i,days:p.days.size,trips:p.trips.length,km:f,kmKurus:m,tripKurus:x,dayKurus:R,grossKurus:m+x+R,lateTrips:L,penaltyKurus:k,fuelLiters:C(I.liters),fuelKurus:I.kurus})}c&&r.push(`${c} seferde ger\xE7ekle\u015Fen km yok, planlanan km kullan\u0131ld\u0131.`);let g=i=>h.reduce((p,f)=>p+i(f),0),b=g(i=>i.grossKurus),M=g(i=>i.penaltyKurus);M>b&&r.push("Toplam ceza br\xFCt hakedi\u015Ften b\xFCy\xFCk; net hakedi\u015F s\u0131f\u0131ra \xE7ekildi, s\xF6zle\u015Fmeyi kontrol et.");let y=Math.max(0,b-M),T=Q(y,n.vatRatePercent),K=g(i=>i.fuelKurus);return{period:t,lines:h,issues:r,totals:{trips:g(i=>i.trips),km:C(g(i=>i.km)),grossKurus:b,penaltyKurus:M,subtotalKurus:y,vatKurus:T,totalKurus:y+T,fuelKurus:K,marginKurus:y-K}}}var ae={ehliyet:"Ehliyet",src:"SRC belgesi",psiko:"Psikoteknik"},oe={muayene:"Ara\xE7 muayenesi",sigorta:"Trafik sigortas\u0131",koltuk:"Koltuk ferdi kaza sigortas\u0131",yetki:"Yetki belgesi"},Ae=/^\d{4}-\d{2}-\d{2}$/,J=e=>{let[t,n,r]=e.split("-").map(Number),a=Date.UTC(t,n-1,r),l=new Date(a);return l.getUTCFullYear()===t&&l.getUTCMonth()===n-1&&l.getUTCDate()===r?a/864e5:NaN},Ne=(e,t)=>J(t)-J(e);function ue(e,t,n,r=30){let a={expired:[],soon:[],invalid:[]};if(!e)return a;for(let[l,d]of Object.entries(t)){let s=(e[l]??"").trim();if(!s)continue;if(!Ae.test(s)||Number.isNaN(J(s))){a.invalid.push({key:l,label:d,value:s});continue}let o=Ne(n,s);o<0?a.expired.push({key:l,label:d,date:s}):o<=r&&a.soon.push({key:l,label:d,date:s,days:o})}return a}var le=e=>e.split("-").reverse().join(".");function ce(e){if(e.expired.length)return e.expired.map(t=>`${t.label} s\xFCresi dolmu\u015F (${le(t.date)})`).join(", ")}var de=e=>e.soon.map(t=>`${t.label} ${t.days===0?"bug\xFCn":t.days+" g\xFCn i\xE7inde"} doluyor (${le(t.date)})`).join(", ");function me(e){let[t,...n]=e.split(","),r=n.join(",").replace("/",", ").trim(),a=t.replace(/\bno\s*:?\s*\d+.*$/i,"").trim(),l=a.match(/^(.*?)\s+(mahallesi|mah\.?)\s+(.*)$/i),d=[e];return l?d.push(`${l[3]}, ${r}`,`${l[1]}, ${r}`):a&&d.push(`${a}, ${r}`),d}var pe={workplace:["firma","\u015Firket","sirket","i\u015Fyeri","isyeri","workplace","firma ad\u0131","firma adi","\u015Firket ad\u0131","sirket adi","\xE7al\u0131\u015Ft\u0131\u011F\u0131 firma","calistigi firma","i\u015Fyeri ad\u0131","isyeri adi"],exit:["\xE7\u0131k\u0131\u015F saati","cikis saati","\xE7\u0131k\u0131\u015F","cikis","exit","mesai biti\u015F","mesai bitis","vardiya biti\u015F","vardiya bitis","biti\u015F saati","bitis saati","\xE7\u0131k\u0131\u015F (mesai biti\u015Fi)"],shift:["giri\u015F saati","giris saati","giri\u015F","giris","vardiya","vardiya saati","shift","mesai ba\u015Flang\u0131\xE7","mesai baslangic","vardiya ba\u015Flang\u0131\xE7","vardiya baslangic","ba\u015Flang\u0131\xE7 saati","baslangic saati","vardiya giri\u015F","vardiya giris","vardiya (giri\u015F)"],days:["\xE7al\u0131\u015Fma g\xFCnleri","calisma gunleri","\xE7al\u0131\u015Fma g\xFCn\xFC","calisma gunu","\xE7al\u0131\u015Ft\u0131\u011F\u0131 g\xFCnler","calistigi gunler","g\xFCnler","gunler","haftal\u0131k plan","haftalik plan"],firstName:["ad","ad\u0131","isim","first name","firstname"],lastName:["soyad","soyad\u0131","last name","lastname"],address:["adres","ev adresi","address","adres bilgisi","adres bilgileri","ev adres","ikametgah adresi","ikametg\xE2h adresi","ikamet adresi","a\xE7\u0131k adres","acik adres","adres (ev)"],phone:["telefon","tel","cep","cep telefonu","gsm","phone","telefon no","telefon numaras\u0131","telefon numarasi","cep no","gsm no","cep tel","ileti\u015Fim","iletisim"]},Z=e=>String(e??"").toLocaleLowerCase("tr-TR").trim();function fe(e){let t=String(e??"").replace(/\D/g,"");return t.startsWith("90")&&t.length===12?t=t.slice(2):t.startsWith("0")&&t.length===11&&(t=t.slice(1)),/^5\d{9}$/.test(t)?`+90${t}`:null}var We={pzt:1,pt:1,pazartesi:1,sal:2,sali:2,sal\u0131:2,car:3,\u00E7ar:3,carsamba:3,\u00E7ar\u015Famba:3,per:4,persembe:4,per\u015Fembe:4,cum:5,cuma:5,cmt:6,cumartesi:6,paz:7,pazar:7},X=e=>/^[1-7]$/.test(e)?Number(e):We[e]??null;function ge(e){let t=Z(e);if(!t)return"";t=t.replace(/hafta\s*i[cç]i/g,"1-5").replace(/hafta\s*sonu/g,"6,7").replace(/her\s*g[uü]n|t[uü]m\s*g[uü]nler|7\s*\/\s*7/g,"1-7"),t=t.replace(/\s*([-–—])\s*/g,"$1");let n=new Set;for(let a of t.split(/[,;+/\s]+/).filter(Boolean)){let l=a.match(/^([^-–—]+)[-–—]([^-–—]+)$/);if(l){let d=X(l[1]),s=X(l[2]);if(d==null||s==null)return null;for(let o=d;n.add(o),o!==s;o=o%7+1);}else{let d=X(a);if(d==null)return null;n.add(d)}}let r=[...n].sort((a,l)=>a-l).join("");return r==="1234567"?"":r}function he(e){let t=String(e??"").trim(),n=t.match(/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/)??t.match(/^(\d{2})(\d{2})$/);if(!n)return null;let r=Number(n[1]),a=Number(n[2]);return r>23||a>59?null:`${String(r).padStart(2,"0")}:${String(a).padStart(2,"0")}`}return Le(_e);})();
 </script>
 <script>
 const DATA = {"sampleFleet":true,"workplaces":[{"name":"Alfa Gıda","address":"Gebze Organize Sanayi Bölgesi, Gebze/Kocaeli","lat":40.85046,"lng":29.4253533,"contract":{"perKm":24,"perTrip":120,"perDay":650,"vat":20,"grace":5,"pen":[{"m":10,"tl":200},{"m":20,"tl":500}],"hrName":"","hrPhone":"","start":"","end":"","sample":true}},{"name":"Beta Plastik","address":"Dilovası OSB, Kocaeli","lat":40.8035371,"lng":29.5843011,"contract":{"perKm":25,"perTrip":120,"perDay":675,"vat":20,"grace":5,"pen":[{"m":10,"tl":200},{"m":20,"tl":500}],"hrName":"","hrPhone":"","start":"","end":"","sample":true}},{"name":"Gama Tekstil","address":"Aydınlı OSB, Tuzla","lat":40.8777499,"lng":29.3990553,"contract":{"perKm":26,"perTrip":120,"perDay":700,"vat":20,"grace":5,"pen":[{"m":10,"tl":200},{"m":20,"tl":500}],"hrName":"","hrPhone":"","start":"","end":"","sample":true}}],"workers":[{"name":"İrem Yılmaz","address":"Cevizli Mahallesi Ankara Caddesi No:47, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001000"},{"name":"Hakan Şahin","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:69, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001001"},{"name":"Can Erdoğan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:34, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001002"},{"name":"Ayşe Öztürk","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:75, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001003"},{"name":"Merve Arslan","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:34, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001004"},{"name":"Emre Kaya","address":"Altayçeşme Mahallesi Bağdat Caddesi No:2, Maltepe/İstanbul","lat":40.9471709,"lng":29.1076392,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001005"},{"name":"Elif Yılmaz","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:69, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001006"},{"name":"Ayşe Erdoğan","address":"Barbaros Mahallesi Halk Caddesi No:51, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001007"},{"name":"Murat Çelik","address":"Kaynarca Mahallesi Ankara Caddesi No:65, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001008"},{"name":"Mehmet Şimşek","address":"İçmeler Mahallesi Tuzla Caddesi No:55, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001009"},{"name":"Zeynep Kaya","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:89, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001010"},{"name":"Emre Polat","address":"Şekerpınar Mahallesi Atatürk Caddesi No:27, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001011"},{"name":"Zeynep Çetin","address":"Barbaros Mahallesi Halk Caddesi No:70, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001012"},{"name":"Mehmet Kılıç","address":"Cevizli Mahallesi Ankara Caddesi No:9, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001013"},{"name":"Murat Özkan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:3, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001014"},{"name":"Can Kılıç","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:35, Kadıköy/İstanbul","lat":40.9738998,"lng":29.0554666,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001015"},{"name":"Fatma Öztürk","address":"Şekerpınar Mahallesi Atatürk Caddesi No:83, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001016"},{"name":"Ayşe Güneş","address":"Caferağa Mahallesi Moda Caddesi No:37, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001017"},{"name":"Kemal Erdoğan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:64, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001018"},{"name":"Murat Aydın","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:54, Üsküdar/İstanbul","lat":41.026079,"lng":29.0447159,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001019"},{"name":"Emre Çelik","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:84, Gebze/Kocaeli","lat":40.8103239,"lng":29.5149467,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001020"},{"name":"Büşra Demir","address":"Kaynarca Mahallesi Ankara Caddesi No:7, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":0,"shift":"07:00","exit":"16:00","phone":"+905550001021"},{"name":"Hakan Doğan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:78, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001022"},{"name":"Mustafa Kılıç","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:50, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001023"},{"name":"Merve Kılıç","address":"Şekerpınar Mahallesi Atatürk Caddesi No:50, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001024"},{"name":"Ayşe Yılmaz","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:69, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001025"},{"name":"Ozan Demir","address":"Şekerpınar Mahallesi Atatürk Caddesi No:83, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001026"},{"name":"Hakan Kılıç","address":"Şekerpınar Mahallesi Atatürk Caddesi No:62, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001027"},{"name":"Elif Kılıç","address":"Altayçeşme Mahallesi Bağdat Caddesi No:54, Maltepe/İstanbul","lat":40.9471709,"lng":29.1076392,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001028"},{"name":"Merve Erdoğan","address":"Cevizli Mahallesi Ankara Caddesi No:34, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001029"},{"name":"Ayşe Aslan","address":"Cevizli Mahallesi Ankara Caddesi No:73, Kartal/İstanbul","lat":40.8815493,"lng":29.2130811,"wid":0,"shift":"08:00","exit":"17:00","phone":"+905550001030"},{"name":"Burak Doğan","address":"Şekerpınar Mahallesi Atatürk Caddesi No:85, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001031"},{"name":"Fatma Aslan","address":"Kaynarca Mahallesi Ankara Caddesi No:44, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001032"},{"name":"Deniz Çelik","address":"Kaynarca Mahallesi Ankara Caddesi No:62, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001033"},{"name":"Murat Aslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:4, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001034"},{"name":"Mehmet Erdoğan","address":"Kaynarca Mahallesi Ankara Caddesi No:65, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001035"},{"name":"İrem Çetin","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:37, Gebze/Kocaeli","lat":40.8056594,"lng":29.3760423,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001036"},{"name":"Elif Özkan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:1, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001037"},{"name":"Can Aslan","address":"İçmeler Mahallesi Tuzla Caddesi No:56, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001038"},{"name":"Kemal Polat","address":"İçmeler Mahallesi Tuzla Caddesi No:30, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001039"},{"name":"Ahmet Arslan","address":"Kaynarca Mahallesi Ankara Caddesi No:29, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001040"},{"name":"Ayşe Polat","address":"Cevizli Mahallesi Ankara Caddesi No:50, Kartal/İstanbul","lat":40.8840957,"lng":29.2060915,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001041"},{"name":"Ahmet Çetin","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:50, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"07:00","exit":"16:00","phone":"+905550001042"},{"name":"Kemal Aslan","address":"Şekerpınar Mahallesi Atatürk Caddesi No:41, Çayırova/Kocaeli","lat":40.8599397,"lng":29.3879979,"wid":1,"shift":"08:30","exit":"17:30","phone":"+905550001043"},{"name":"Mustafa Demir","address":"İçmeler Mahallesi Tuzla Caddesi No:3, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"08:30","exit":"17:30","phone":"+905550001044"},{"name":"Ayşe Şimşek","address":"İçmeler Mahallesi Tuzla Caddesi No:80, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":1,"shift":"08:30","exit":"17:30","phone":"+905550001045"},{"name":"Ozan Öztürk","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:64, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30","phone":"+905550001046"},{"name":"Fatma Arslan","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:45, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":1,"shift":"08:30","exit":"17:30","phone":"+905550001047"},{"name":"Murat Koç","address":"Kaynarca Mahallesi Ankara Caddesi No:63, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001048"},{"name":"Zeynep Şimşek","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:68, Gebze/Kocaeli","lat":40.8079796,"lng":29.5182476,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001049"},{"name":"İrem Aslan","address":"Kaynarca Mahallesi Ankara Caddesi No:14, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001050"},{"name":"Burak Yıldız","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:11, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001051"},{"name":"Ozan Yıldız","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:72, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001052"},{"name":"Deniz Öztürk","address":"Barbaros Mahallesi Halk Caddesi No:78, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001053"},{"name":"Selin Demir","address":"Osman Yılmaz Mahallesi Atatürk Caddesi No:71, Gebze/Kocaeli","lat":40.8079796,"lng":29.5182476,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001054"},{"name":"Hakan Yıldız","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:17, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001055"},{"name":"Kemal Aydın","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:35, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001056"},{"name":"Mustafa Yıldız","address":"İçmeler Mahallesi Tuzla Caddesi No:25, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001057"},{"name":"Hakan Polat","address":"Barbaros Mahallesi Halk Caddesi No:6, Ataşehir/İstanbul","lat":40.9869728,"lng":29.0998108,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001058"},{"name":"Ozan Yılmaz","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:30, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001059"},{"name":"Esra Özkan","address":"Caferağa Mahallesi Moda Caddesi No:77, Kadıköy/İstanbul","lat":40.9840631,"lng":29.0243788,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001060"},{"name":"Deniz Polat","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:70, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"08:00","exit":"17:00","phone":"+905550001061"},{"name":"Hakan Kurt","address":"İçmeler Mahallesi Tuzla Caddesi No:10, Tuzla/İstanbul","lat":40.8844067,"lng":29.4214158,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001062"},{"name":"Ayşe Kurt","address":"Fenerbahçe Mahallesi Bağdat Caddesi No:84, Kadıköy/İstanbul","lat":40.9780582,"lng":29.0467501,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001063"},{"name":"Esra Polat","address":"Bağlarbaşı Mahallesi Anıtlı Caddesi No:83, Darıca/Kocaeli","lat":40.7605289,"lng":29.3951976,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001064"},{"name":"Mustafa Doğan","address":"Altunizade Mahallesi Kuşbakışı Caddesi No:11, Üsküdar/İstanbul","lat":41.0270878,"lng":29.0421081,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001065"},{"name":"Büşra Şimşek","address":"Kaynarca Mahallesi Ankara Caddesi No:76, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001066"},{"name":"Ozan Kılıç","address":"Kaynarca Mahallesi Ankara Caddesi No:53, Pendik/İstanbul","lat":40.8935375,"lng":29.2453096,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001067"},{"name":"İrem Arslan","address":"Cumhuriyet Mahallesi İstanbul Caddesi No:35, Gebze/Kocaeli","lat":40.7920602,"lng":29.4262275,"wid":2,"shift":"16:00","exit":"01:00","phone":"+905550001068"}]};
@@ -328,82 +328,214 @@ let planDate = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 const weekdayNo = (iso) => ((new Date(iso + "T00:00:00Z").getUTCDay() + 6) % 7) + 1; // 1 = Pazartesi … 7 = Pazar
 const WD_TR = ["", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const isHoliday = (iso) => (cfg.holidays || []).includes(iso);
-const worksOn = (w, iso) => !isHoliday(iso) && (!w.days || w.days.includes(String(weekdayNo(iso))));
+const worksOn = (w, iso) => !isHoliday(iso) && (!w.only || w.only === iso) && (!w.days || w.days.includes(String(weekdayNo(iso)))); // w.only: yalnızca o güne eklenen geçici personel
 const activeW = () => { applySchedule(); return W.filter((w) => !w.off && worksOn(w, planDate)); };
 let dataVer = 0;
 const planCache = new Map();
 /* ---- Aylık vardiya çizelgesi: satır = kişi, sütun = ayın günleri, hücre = vardiya kodu (S/A/G…) ya da saat; diğer her şey (H, İ, Y, R, boş) o gün çalışmıyor demektir.
    Plan günü seçilince kişinin vardiyası ve "bugün yok" durumu çizelgeden gelir; çizelgede olmayan kişi ve çizelgesi olmayan aylar etkilenmez. ---- */
-let schedFlash = "";
-let SCHED = { codes:{ S: "06:00", A: "14:00", G: "22:00" }, rows: {} }, schedKey = "", schedVer = 0;
-try { const s0 = JSON.parse(localStorage.getItem("cizelge-v1") || "null"); if (s0 && typeof s0 === "object" && s0.rows && typeof s0.rows === "object" && !Array.isArray(s0.rows)) SCHED = { codes: { ...SCHED.codes, ...(s0.codes && typeof s0.codes === "object" ? s0.codes : {}) }, rows: s0.rows }; } catch (e) {}
+let schedFlash = "", schedFirm = "";
+let SCHED = { codes: { S: "06:00", A: "14:00", G: "22:00" }, rows: {}, sic: {}, over: {} }, schedKey = "", schedVer = 0;
+try {
+  const s0 = JSON.parse(localStorage.getItem("cizelge-v1") || "null"), isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  if (isObj(s0) && isObj(s0.rows)) SCHED = { codes: isObj(s0.codes) && Object.keys(s0.codes).length ? s0.codes : SCHED.codes, rows: s0.rows, sic: isObj(s0.sic) ? s0.sic : {}, over: isObj(s0.over) ? s0.over : {} };
+} catch (e) {}
 const saveSched = () => { try { localStorage.setItem("cizelge-v1", JSON.stringify(SCHED)); } catch (e) {} };
-const schedName = (s) => Planner.norm(s).replace(/\s+/g, " ");
-/** Bir çizelge hücresi: {work, shift} ya da {work:false}. Kod (S/A/G veya Sabah/Akşam/Gece) ya da "06:00", "06:00-14:00" gibi saat çalışma günüdür. */
+const TRFOLD = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+const fold = (s) => Planner.norm(s).replace(/[çğıöşü]/g, (c) => TRFOLD[c]);
+/** Ad anahtarı: küçük harf, Türkçe karakter ve noktalama gözetmez, sözcük sırası gözetmez ("YILMAZ, Ali" = "Ali Yılmaz"). */
+const schedName = (s) => fold(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean).sort().join(" ");
+const hdrNorm = (s) => fold(s).replace(/\s+/g, " ").trim();
+const OFF_TOKENS = new Set(["H", "HT", "İ", "I", "Y", "YI", "R", "RP", "RT", "İZİN", "IZIN", "İZİNLİ", "IZINLI", "RAPOR", "RAPORLU", "YILLIK", "DİNLENME", "DINLENME", "D", "OFF", "-", "–", "—", "HAFTA", "TATİL", "TATIL", "İT"]);
+/** Bir çizelge hücresi: {work, shift} ya da {work:false}. Kod (S/A/G, 1/2/3, X… Ayarlar'daki eşleme), Sabah/Akşam/Gece, "Vardiya 2", saat ("06:00", "06:00-14:00") ya da saat aralığı ("00-08") çalışma günüdür. */
 function cellInfo(raw) {
   const s = String(raw == null ? "" : raw).trim(); if (!s) return { work: false, empty: true };
-  const u = s.toLocaleUpperCase("tr-TR"), k = { SABAH: "S", "AKŞAM": "A", AKSAM: "A", GECE: "G" }[u] || u;
-  if (Object.prototype.hasOwnProperty.call(SCHED.codes, k) && SCHED.codes[k]) return { work: true, shift: SCHED.codes[k] };
+  if (/\([^)]*(izin|rapor|yarim)/.test(fold(s))) return { work: false, off: true }; // "S (yıllık izin)", "A (yarım gün izin)" çalışma günü değildir
+  const tok = s.split(/[\s(*+/,;]+/)[0], u = tok.toLocaleUpperCase("tr-TR"), alias = { SABAH: "S", "AKŞAM": "A", AKSAM: "A", GECE: "G" };
+  const has = (k) => Object.prototype.hasOwnProperty.call(SCHED.codes, k) && SCHED.codes[k];
+  const vm = /^(?:VARD[İI]YA|SHIFT|VRD)\s*[-.:]?\s*(\d+)/i.exec(s);
+  const k = vm ? vm[1] : alias[u] || u;
+  if (has(k)) return { work: true, shift: SCHED.codes[k] };
   const t = /^(\d{1,2})[:.](\d{2})/.exec(s); if (t) { const sh = Planner.normalizeShift(`${t[1]}:${t[2]}`); if (sh) return { work: true, shift: sh }; }
-  return { work: false };
+  const rg = /^(\d{1,2})\s*[-–]\s*(\d{1,2})$/.exec(tok); if (rg) { const sh = Planner.normalizeShift(`${rg[1]}:00`); if (sh) return { work: true, shift: sh }; }
+  return { work: false, off: OFF_TOKENS.has(u) || /^(Y\.?\s*[İI]Z|Ü\.?\s*[İI]Z|[İI]Z|RAPOR|HAFTA|TAT[İI]L|RES[İI]M)/.test(u) };
+}
+/** Çizelge satırı: önce firma kapsamlı (sicil, sonra ad), sonra tüm firmalar, en son eski biçim. */
+/** occ: aynı firmada aynı adlı kişilerin kaçıncısı (0 tabanlı). Sicil yoksa aynı adlılar dosyadaki sıraya göre eşleşir. */
+function schedRowOf(w, occ) {
+  const firm = WP[w.wid] ? WP[w.wid].name : "", nm = schedName(w.name);
+  if (occ === undefined) { occ = 0; for (const x of W) { if (x === w) break; if (x.wid === w.wid && schedName(x.name) === nm) occ++; } }
+  for (const sc of [firm, ""]) {
+    if (w.sicil) { const k = SCHED.sic[`${sc}|${schedName(w.sicil)}`]; if (k && SCHED.rows[`${sc}|${k}`]) return SCHED.rows[`${sc}|${k}`]; }
+    const r = SCHED.rows[`${sc}|${nm}${occ ? "#" + occ : ""}`]; if (r) return r;
+  }
+  return SCHED.rows[nm] || null;
+}
+/** O güne özel (son dakika) değişiklik: "on" geliyor, "off" gelmiyor, "HH:MM" o gün bu saatte geliyor. Çizelgeden ve kişinin kendi vardiyasından önce gelir. Anahtar kişi kimliğidir (aynı adlı iki kişi karışmaz). */
+const dayOverride = (w) => ((SCHED.over || {})[planDate] || {})[String(w.id)] || null;
+function setDayOverride(w, v) {
+  const o = SCHED.over || (SCHED.over = {}), d = o[planDate] || (o[planDate] = {}), k = String(w.id);
+  if (v) d[k] = v; else delete d[k];
+  if (!Object.keys(d).length) delete o[planDate];
+  Object.keys(o).filter((x) => x < planDate.slice(0, 4) + "-01-01").forEach((x) => delete o[x]);
+  schedVer++; saveSched();
 }
 function applySchedule() {
   const key = `${planDate}|${schedVer}|${dataVer}|${W.length}`; if (key === schedKey) return; schedKey = key;
   const mon = planDate.slice(0, 7), di = Number(planDate.slice(8)) - 1;
+  const seen = new Map();
   for (const w of W) {
-    const arr = (SCHED.rows[schedName(w.name)] || {})[mon];
-    if (!Array.isArray(arr)) { if (w.s0 !== undefined) { w.shift = w.s0; delete w.s0; if (w.so) { w.off = false; delete w.so; } } continue; }
+    const ck = `${w.wid}|${schedName(w.name)}`, occ = seen.get(ck) || 0; seen.set(ck, occ + 1);
+    // Elle/Excel ile işaretlenen "bugün yok" yalnızca işaretlendiği plan günü için geçerlidir; sonraki gün kişi kendiliğinden plana döner (ayrılanlar hariç).
+    if (!w.left) { if (w.off && !w.so) { if (w.offOn === undefined) w.offOn = planDate; else if (w.offOn < planDate) { delete w.off; delete w.offOn; } } else if (w.offOn !== undefined) delete w.offOn; }
+    const row = schedRowOf(w, occ), arr = row && row[mon], ov = dayOverride(w);
+    if (!Array.isArray(arr) && !ov) { if (w.s0 !== undefined) { w.shift = w.s0; delete w.s0; if (w.e0 !== undefined) { w.exit = w.e0; delete w.e0; } if (w.so) { w.off = false; delete w.so; } } continue; }
     if (w.s0 === undefined) w.s0 = w.shift;
-    const c = cellInfo(arr[di]);
-    if (c.work) { w.shift = c.shift; if (w.so) { w.off = false; delete w.so; } }
+    const cell = Array.isArray(arr) ? arr[di] : null, c = Array.isArray(arr) && cell !== "?" ? cellInfo(cell) : { work: true, shift: w.s0 };
+    let work = c.work, shift = c.work ? c.shift : w.s0;
+    if (ov === "off") work = false; else if (ov === "on") work = true; else if (ov) { work = true; shift = ov; }
+    if (w.e0 === undefined && w.exit) w.e0 = w.exit;
+    w.shift = shift;
+    if (w.e0) { const dur = (Planner.toMin(w.e0) - Planner.toMin(w.s0) + 1440) % 1440; w.exit = shift === w.s0 ? w.e0 : Planner.clockStr((Planner.toMin(shift) + dur) % 1440); } // sabit çıkış saati olan kişide vardiya kayınca çıkış da aynı süreyle kayar
+    if (work) { if (w.so) { w.off = false; delete w.so; } }
     else if (!w.off) { w.off = true; w.so = 1; }
   }
+}
+const MONTHS_TR = { ocak: 1, subat: 2, mart: 3, nisan: 4, mayis: 5, haziran: 6, temmuz: 7, agustos: 8, eylul: 9, ekim: 10, kasim: 11, aralik: 12 };
+const pad2 = (n) => String(n).padStart(2, "0"), daysIn = (mon) => new Date(Date.UTC(Number(mon.slice(0, 4)), Number(mon.slice(5, 7)), 0)).getUTCDate();
+/** Sayfa adı ve üst satırlardaki "ARALIK 2026" gibi yazıdan ay bulur (YYYY-AA) ya da null. Yıl yoksa verilen varsayılan yıl. */
+function titleMonth(rows, sheetName, defYear) {
+  const texts = [sheetName || "", ...rows.slice(0, 8).map((r) => (r || []).join(" "))];
+  for (const t of texts) {
+    const f = fold(t), m = /(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)\s*[-/.]?\s*(\d{4})?/.exec(f);
+    if (m) { let y = m[2] || (/\b(20\d\d)\b/.exec(f) || [])[1], mo = MONTHS_TR[m[1]]; if (!y) { const ref = Number(planDate.slice(5, 7)); y = Number(defYear) + (mo - ref <= -6 ? 1 : mo - ref >= 6 ? -1 : 0); } return `${y}-${pad2(mo)}`; }
+  }
+  return null;
 }
 function headerDay(c, month) {
   const s = String(c == null ? "" : c).trim(); let m;
   if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return `${m[1]}-${m[2]}-${m[3]}`;
-  if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s))) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  if ((m = /^(\d{1,2})(?:\s+\S+)?$/.exec(s)) && month) { const d = Number(m[1]); if (d >= 1 && d <= new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()) return `${month}-${String(d).padStart(2, "0")}`; }
+  if ((m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(s))) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+  if ((m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{2})$/.exec(s)) && Number(m[1]) <= 31 && Number(m[2]) <= 12) return `20${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+  if (!month) return null;
+  if ((m = /^(\d{1,2})[./](\d{1,2})$/.exec(s)) && Number(m[2]) === Number(month.slice(5, 7)) && Number(m[1]) >= 1 && Number(m[1]) <= daysIn(month)) return `${month}-${pad2(m[1])}`;
+  if ((m = /^(\d{1,2})(?:\s+\S+)?$/.exec(s))) { const d = Number(m[1]); if (d >= 1 && d <= daysIn(month)) return `${month}-${pad2(d)}`; }
   return null;
 }
-/** Tablo → { people:[{name, sicil, cells:{iso:raw}}], dayCount, months } ya da { error }. Başlık satırı ilk 15 satırda aranır. */
-function parseSchedule(rows, month) {
-  let hi = -1, dayCols = [];
-  for (let i = 0; i < Math.min(rows.length, 15) && hi < 0; i++) {
-    const cols = []; (rows[i] || []).forEach((c, j) => { const d = headerDay(c, month); if (d) cols.push([j, d]); });
-    if (cols.length >= 5) { hi = i; dayCols = cols; }
-  }
-  if (hi < 0) return { error: "Gün sütunları bulunamadı. Üst satırda ayın günleri (1, 2, 3… ya da 1 Pzt, 2 Sal… ya da tarih) olmalı." };
-  const head = rows[hi].map((h) => schedName(h));
-  let nameCol = head.findIndex((h) => /^(ad[ıi]?\s*soyad[ıi]?|isim|personel|çalışan|calisan|ad soyad)/.test(h));
-  const first = head.findIndex((h) => /^ad[ıi]?$/.test(h)), last = head.findIndex((h) => /^soyad[ıi]?$/.test(h)), sic = head.findIndex((h) => /sicil/.test(h));
-  if (nameCol < 0 && !(first >= 0 && last >= 0)) return { error: "Ad Soyad sütunu bulunamadı (başlık: Ad Soyad, Adı Soyadı, İsim ya da ayrı Ad ve Soyad)." };
-  const people = [];
-  for (const r of rows.slice(hi + 1)) {
-    const name = (nameCol >= 0 ? String(r[nameCol] ?? "") : `${r[first] ?? ""} ${r[last] ?? ""}`).trim().replace(/\s+/g, " ");
-    if (!name) continue;
-    const cells = {}; dayCols.forEach(([j, iso]) => { cells[iso] = String(r[j] == null ? "" : r[j]).trim(); });
-    people.push({ name, sicil: sic >= 0 ? String(r[sic] ?? "").trim() : "", cells });
-  }
-  if (!people.length) return { error: "Çizelgede kişi satırı yok." };
-  return { people, dayCount: dayCols.length, months: [...new Set(dayCols.map(([, d]) => d.slice(0, 7)))] };
+const WEEKDAY_WORDS = /^(pzt|sal|car|per|cum|cmt|paz|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar)$/;
+const FOOTER_NAME = /toplam|ekip|ekibi|takim|vardiya|bolum|^gun$|mevcut|izinli|raporlu|kisi sayisi|personel sayisi|^no$/;
+/** Uzun biçim (her satır bir kişi-gün): tarihleri çözer. Eğik çizgili tarihte gün/ay mı ay/gün mü belirsizse, ayın tek bir ay görünmesini sağlayan yorum seçilir. */
+function parseLongDates(list) {
+  const iso = (v, order) => {
+    const s = String(v == null ? "" : v).trim(); let m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return `${m[1]}-${m[2]}-${m[3]}`;
+    if ((m = /^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/.exec(s))) { const y = m[3].length === 2 ? "20" + m[3] : m[3], a = Number(m[1]), b = Number(m[2]), d = order === "dm" ? a : b, mo = order === "dm" ? b : a; return d >= 1 && d <= 31 && mo >= 1 && mo <= 12 ? `${y}-${pad2(mo)}-${pad2(d)}` : null; }
+    if (/^\d{5}$/.test(s)) { const dt = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000); return dt.toISOString().slice(0, 10); }
+    return null;
+  };
+  const tryOrder = (o) => list.map((v) => iso(v, o)), a = tryOrder("dm"), b = tryOrder("md");
+  const bad = (x) => x.filter((v) => !v).length, months = (x) => new Set(x.filter(Boolean).map((v) => v.slice(0, 7))).size;
+  return bad(a) < bad(b) || (bad(a) === bad(b) && months(a) <= months(b)) ? a : b;
 }
-/** Çizelgeyi kaydeder (aynı ayın eski çizelgesinin üzerine yazar) ve personel eşleşmesini özetler. */
-function importSchedule(rows, month) {
-  const p = parseSchedule(rows, month); if (p.error) return p;
-  const names = new Set(W.map((w) => schedName(w.name)));
-  for (const x of p.people) {
-    const key = schedName(x.name), cur = SCHED.rows[key] || (SCHED.rows[key] = {});
-    for (const mon of p.months) { const n = new Date(Date.UTC(Number(mon.slice(0, 4)), Number(mon.slice(5, 7)), 0)).getUTCDate(); cur[mon] = Array.from({ length: n }, (_, i) => x.cells[`${mon}-${String(i + 1).padStart(2, "0")}`] || ""); }
+/** Puantaj dönemi (26..31, 1..25): gün numarası geri dönüyorsa baştaki günler bir önceki aya aittir. */
+function fixPeriod(cols, hdr) {
+  if (!cols.every(([j]) => /^\d{1,2}(\s|$)/.test(String(hdr[j] ?? "").trim()))) return cols;
+  const nums = cols.map(([, iso]) => Number(iso.slice(8))), k = nums.findIndex((n, i) => i > 0 && n < nums[i - 1]); if (k < 0) return cols;
+  const mon = cols[k][1].slice(0, 7), py = Number(mon.slice(0, 4)), pm = Number(mon.slice(5, 7)), prev = pm === 1 ? `${py - 1}-12` : `${py}-${pad2(pm - 1)}`;
+  return cols.map(([j, iso], i) => (i < k && nums[i] <= daysIn(prev) ? [j, `${prev}-${iso.slice(8)}`] : [j, iso]));
+}
+/** Tablo → { people:[{name, sicil, cells:{iso:raw}}], dayCount, months, format, monthSource } ya da { error }. Başlık satırı ilk 15 satırda aranır; üst başlık satırları, hafta günü satırı, toplam/ekip satırları atlanır. */
+function parseSchedule(rows, month, sheetName) {
+  let useMonth = month || planDate.slice(0, 7), tm = null, hi = -1, dayCols = [];
+  const findHeader = (mon) => { for (let i = 0; i < Math.min(rows.length, 15); i++) { const cols = []; (rows[i] || []).forEach((c, j) => { const d = headerDay(c, mon); if (d) cols.push([j, d]); }); if (cols.length >= 5) return [i, cols]; } return [-1, []]; };
+  [hi, dayCols] = findHeader(useMonth);
+  // ay: sayfa adı ya da BAŞLIĞIN ÜSTÜNDEKİ satırlar ("ARALIK 2026"); veri satırlarındaki adlar ay sanılmasın
+  tm = titleMonth(rows.slice(0, hi >= 0 ? hi : 4), sheetName, useMonth.slice(0, 4));
+  if (tm && tm !== useMonth) { useMonth = tm; [hi, dayCols] = findHeader(useMonth); }
+  const nameIx = (head) => head.findIndex((h) => /^(ad[i]?[ _/-]?soyad[i]?|isim( soyisim)?|personel( adi)?( soyadi)?|calisan( adi)?( soyadi)?|ad[i]? ve soyad[i]?)$/.test(h) || /^(ad[ _/-]?soyad|adi[ _/-]?soyadi)/.test(h));
+  const split = (head) => ({ first: head.findIndex((h) => /^(ad|adi|isim)$/.test(h)), last: head.findIndex((h) => /^(soyad|soyadi|soyisim)$/.test(h)), sic: head.findIndex((h) => /sicil|personel no|kart no|^no$/.test(h)) });
+  let periodSplit = false;
+  if (hi >= 0) { const fixed = fixPeriod(dayCols, rows[hi]); periodSplit = fixed.some((c, i) => c[1] !== dayCols[i][1]); dayCols = fixed; }
+  if (hi >= 0) {
+    const head = rows[hi].map(hdrNorm), nameCol = nameIx(head), { first, last, sic } = split(head);
+    if (nameCol < 0 && !(first >= 0 && last >= 0)) return { error: "Ad Soyad sütunu bulunamadı (başlık: Ad Soyad, Adı Soyadı, İsim ya da ayrı Ad ve Soyad)." };
+    const people = [];
+    for (const r of rows.slice(hi + 1)) {
+      const name = (nameCol >= 0 ? String(r[nameCol] ?? "") : `${r[first] ?? ""} ${r[last] ?? ""}`).trim().replace(/\s+/g, " ");
+      if (!name) continue;
+      const cells = {}; dayCols.forEach(([j, iso]) => { cells[iso] = String(r[j] == null ? "" : r[j]).trim(); });
+      const vals = Object.values(cells);
+      if (vals.filter((v) => WEEKDAY_WORDS.test(hdrNorm(v))).length >= 5) continue; // hafta günü satırı
+      if (FOOTER_NAME.test(hdrNorm(name)) && !vals.some((v) => cellInfo(v).work)) continue; // toplam / ekip başlığı
+      people.push({ name, sicil: sic >= 0 ? String(r[sic] ?? "").trim() : "", cells });
+    }
+    if (!people.length) return { error: "Çizelgede kişi satırı yok." };
+    return { people, dayCount: dayCols.length, months: [...new Set(dayCols.map(([, d]) => d.slice(0, 7)))], format: "matris", periodSplit, monthSource: dayCols.some(([, d], k) => rows[hi][dayCols[k][0]] && /^\d{4}-|\d{4}$/.test(String(rows[hi][dayCols[k][0]]).trim())) ? "başlık tarihleri" : tm ? "başlık/sayfa adı" : "seçilen ay" };
   }
-  const inSched = new Set(p.people.map((x) => schedName(x.name)));
-  const res = { people: p.people.length, months: p.months, dayCount: p.dayCount, matched: p.people.filter((x) => names.has(schedName(x.name))).length, noPerson: p.people.filter((x) => !names.has(schedName(x.name))).map((x) => x.name), noSched: W.filter((w) => !inSched.has(schedName(w.name)) && !w.left).map((w) => w.name) };
-  const unknown = new Set(); p.people.forEach((x) => Object.values(x.cells).forEach((c) => { const s = String(c).trim(); if (s && !cellInfo(s).work && !/^(h|i|İ|y|r|x|-|izin|rapor|yıllık|yillik|hafta tatili|off)$/i.test(s)) unknown.add(s); }));
-  res.unknownCodes = [...unknown].slice(0, 8);
-  schedVer++; saveSched(); replan(); logChange(`Aylık vardiya çizelgesi içeri alındı (${res.months.join(", ")}, ${res.people} kişi, ${res.matched} eşleşti)`);
+  // Uzun biçim: Tarih | Sicil | Ad Soyad | Vardiya (her satır bir kişi-gün; satırı olmayan gün = çalışmıyor)
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const head = (rows[i] || []).map(hdrNorm), dc = head.findIndex((h) => /^(tarih|date|gun tarihi|gun)$/.test(h)), sc = head.findIndex((h) => /vardiya|shift|^kod$|durum|calisma|mesai/.test(h));
+    const nameCol = nameIx(head), { first, last, sic } = split(head);
+    if (dc < 0 || sc < 0 || (nameCol < 0 && !(first >= 0 && last >= 0))) continue;
+    const body = rows.slice(i + 1).filter((r) => r && String(r[dc] ?? "").trim()), dates = parseLongDates(body.map((r) => r[dc]));
+    const byKey = new Map(), conflicts = [];
+    body.forEach((r, k) => {
+      if (!dates[k]) return;
+      const name = (nameCol >= 0 ? String(r[nameCol] ?? "") : `${r[first] ?? ""} ${r[last] ?? ""}`).trim().replace(/\s+/g, " "); if (!name) return;
+      const sicil = sic >= 0 ? String(r[sic] ?? "").trim() : "", key = sicil || schedName(name), p = byKey.get(key) || byKey.set(key, { name, sicil, cells: {} }).get(key);
+      const v = String(r[sc] == null ? "" : r[sc]).trim();
+      if (p.cells[dates[k]] !== undefined && p.cells[dates[k]] !== v) conflicts.push(`${name} ${dates[k]}`);
+      p.cells[dates[k]] = v;
+    });
+    const people = [...byKey.values()], ds = [...new Set(dates.filter(Boolean))];
+    if (!people.length || !ds.length) return { error: "Uzun biçimli çizelgede okunabilir tarih/kişi satırı yok." };
+    return { people, dayCount: ds.length, months: [...new Set(ds.map((d) => d.slice(0, 7)))], format: "liste (her satır bir kişi-gün)", conflicts, monthSource: "tarih sütunu" };
+  }
+  return { error: "Gün sütunları bulunamadı. Üst satırda ayın günleri (1, 2, 3… ya da 1 Pzt… ya da tarih) olmalı; ya da Tarih, Ad Soyad ve Vardiya sütunlarıyla uzun biçim kullan." };
+}
+/** Hücreyi saklanacak biçime çevirir: çalışıyorsa "HH:MM", çalışmıyorsa "-", boşsa "". */
+function resolveCell(v) { const s = String(v == null ? "" : v).trim(); if (!s) return ""; const i = cellInfo(s); return i.work ? i.shift : i.off ? "-" : "?"; } // "?" = tanınmayan kod: kişi KENDİ vardiyasıyla çalışıyor sayılır (yolcu araçta unutulmasın)
+/** Çizelgeyi kaydeder (aynı ayın eski çizelgesinin üzerine yazar). firm: yalnızca o firmanın personeliyle eşleştir ("" = tüm firmalar). */
+function importSchedule(rows, month, firm = "", sheetName = "") {
+  const p = parseSchedule(rows, month, sheetName); if (p.error) return p;
+  const cand = W.filter((w) => !firm || (WP[w.wid] && WP[w.wid].name === firm)), names = new Set(cand.map((w) => schedName(w.name))), sics = new Set(cand.filter((w) => w.sicil).map((w) => schedName(w.sicil)));
+  const isMatch = (x) => (x.sicil && sics.has(schedName(x.sicil))) || names.has(schedName(x.name));
+  const dropped = [];
+  const people = p.people.filter((x) => { if (Object.values(x.cells).every((v) => !String(v).trim()) && !isMatch(x)) { dropped.push(x.name); return false; } return true; });
+  const cnt = new Map(), dupNames = [];
+  for (const x of people) {
+    const nk0 = schedName(x.name), n = cnt.get(nk0) || 0; cnt.set(nk0, n + 1); if (n === 1) dupNames.push(x.name);
+    const nk = n ? `${nk0}#${n}` : nk0, key = `${firm}|${nk}`, cur = SCHED.rows[key] || (SCHED.rows[key] = {});
+    if (x.sicil) SCHED.sic[`${firm}|${schedName(x.sicil)}`] = nk;
+    for (const mon of p.months) cur[mon] = Array.from({ length: daysIn(mon) }, (_, i) => resolveCell(x.cells[`${mon}-${pad2(i + 1)}`])); // kodlar YÜKLEME ANINDA saate çevrilir: müşteriler farklı kod kullanır, sonradan değişen eşleme eski çizelgeyi bozmasın
+  }
+  const inS = new Set(people.map((x) => schedName(x.name))), inSic = new Set(people.filter((x) => x.sicil).map((x) => schedName(x.sicil)));
+  const res = { people: people.length, months: p.months, dayCount: p.dayCount, format: p.format, monthSource: p.monthSource, firm, dropped, dupNames, dupNames: dupNames.filter(() => true), matched: people.filter(isMatch).length, noPerson: people.filter((x) => !isMatch(x)).map((x) => x.name), noSched: cand.filter((w) => !w.left && !inS.has(schedName(w.name)) && !(w.sicil && inSic.has(schedName(w.sicil)))).map((w) => w.name) };
+  const unknown = new Set(); people.forEach((x) => Object.values(x.cells).forEach((c) => { const s = String(c).trim(); if (s) { const i = cellInfo(s); if (!i.work && !i.off) unknown.add(s.split(/[\s(*+/,;]+/)[0]); } }));
+  res.unknownCodes = [...unknown].slice(0, 10);
+  res.periodSplit = !!p.periodSplit; res.conflicts = p.conflicts || [];
+  res.emptyMatched = people.filter((x) => isMatch(x) && Object.values(x.cells).every((v) => !String(v).trim())).map((x) => x.name); // eşleşen ama tüm ay boş: renkle gösterilmiş/birleştirilmiş hücre olabilir
+  res.multi = []; people.forEach((x) => Object.values(x.cells).forEach((c) => { const s = String(c).trim(), m = /^([^\s/+]+)\s*[/+]\s*([^\s/+]+)$/.exec(s); if (m && cellInfo(m[1]).work && cellInfo(m[2]).work && res.multi.length < 5) res.multi.push(`${x.name}: ${s}`); }));
+  schedVer++; saveSched(); replan(); logChange(`Aylık vardiya çizelgesi içeri alındı (${res.months.join(", ")}, ${res.people} kişi, ${res.matched} eşleşti${firm ? ", " + firm : ""})`);
   return res;
 }
-function clearSchedule() { SCHED.rows = {}; schedVer++; saveSched(); replan(); logChange("Aylık vardiya çizelgesi silindi"); }
+/** Çok sayfalı dosya: sayfalar sırayla denenir, çizelge gibi okunabilen ilk sayfa alınır. */
+function importScheduleSheets(sheets, month, firm = "") {
+  let first = null;
+  for (const s of sheets) { const r = importSchedule(s.rows, month, firm, s.name); if (!r.error) return { ...r, sheet: s.name }; first = first || r; }
+  return first || { error: "Dosyada okunabilir sayfa yok." };
+}
+/** "S=06:00, A=14:00, 1=05:00" → kod eşlemesi; hata varsa {error}. */
+function parseCodes(text) {
+  const out = {};
+  for (const part of String(text || "").split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean)) {
+    const m = /^([^=\s]{1,6})\s*=\s*(\d{1,2}[:.]\d{2})$/.exec(part), sh = m && Planner.normalizeShift(m[2].replace(".", ":"));
+    if (!m || !sh) return { error: `“${part}” anlaşılamadı. Biçim: S=06:00, A=14:00, 1=05:30` };
+    out[m[1].toLocaleUpperCase("tr-TR")] = sh;
+  }
+  return Object.keys(out).length ? { codes: out } : { error: "En az bir kod gir (örn. S=06:00)." };
+}
+function clearSchedule() { SCHED.rows = {}; SCHED.sic = {}; SCHED.over = {}; schedVer++; saveSched(); replan(); logChange("Aylık vardiya çizelgesi silindi"); }
 /** Sunucudaki planlayıcının aynı kodu: aktif personel + firmalar + ayarlar → araç başına sefer listesi. */
 function planFor(cap) {
   const key = dataVer + ":" + cap;
@@ -754,6 +886,9 @@ function contractAlerts() {
   WP.forEach((f) => { const e = f.contract && f.contract.end; if (!e || Number.isNaN(Date.parse(e))) return; const left = Math.round((Date.parse(e) - t) / 86400000); if (left < 0) res.expired.push(`${f.name} (${trDate(e)})`); else if (left <= 60) res.soon.push(`${f.name} (${left === 0 ? "bugün" : left + " gün"})`); });
   return res;
 }
+/** Önceki filo ataması (zincirin yolcu kümesine göre): replan/arıza sonrası ilgisiz zincirlerin şoförü ve plakası değişmesin. */
+let lastAsg = new Map();
+const chainSig = (b) => b.trips.map((t) => t.stops.map((s) => s.id).sort((x, y) => x - y).join(",") + t.kind).join("|");
 function fleetAssign(base) {
   const sample = (i) => FLEET[i] || { driver: `Şoför ${i + 1}`, model: "Servis aracı", plate: `34 ÖRN ${String(i + 1).padStart(3, "0")}` };
   if (!FL) {
@@ -770,9 +905,11 @@ function fleetAssign(base) {
   }));
   const hm = (t) => (t ? toMin(t) : null);
   const today = docToday();
+  const sigs = base.map(chainSig), prefer = { drivers: sigs.map((s) => (lastAsg.get(s) || {}).d || null), vehicles: sigs.map((s, i) => (lastAsg.get(s) || {}).v || base[i].trips.map(() => null)) };
   const r = Planner.assignResources(chains,
     FL.drivers.map((d) => ({ id: String(d.id), name: d.name, earliestMin: hm(d.from), latestMin: hm(d.to), off: !!d.off, reserve: !!d.reserve, blockedReason: Planner.blockReason(Planner.docStatus(d.docs, Planner.DRIVER_DOCS, today)) })),
-    FL.vehicles.map((v) => ({ id: String(v.id), plate: v.plate, model: v.model, capacity: v.cap, off: !!v.off, reserve: !!v.reserve, blockedReason: Planner.blockReason(Planner.docStatus(v.docs, Planner.VEHICLE_DOCS, today)) })));
+    FL.vehicles.map((v) => ({ id: String(v.id), plate: v.plate, model: v.model, capacity: v.cap, off: !!v.off, reserve: !!v.reserve, blockedReason: Planner.blockReason(Planner.docStatus(v.docs, Planner.VEHICLE_DOCS, today)) })), prefer);
+  lastAsg = new Map(sigs.map((s, i) => [s, { d: r.drivers[i], v: r.vehicles[i] }]));
   const dById = new Map(FL.drivers.map((d) => [String(d.id), d])), vById = new Map(FL.vehicles.map((v) => [String(v.id), v]));
   return {
     issues: r.issues, blocked: r.blocked, reserveUsed: r.reserveUsed,
@@ -834,6 +971,11 @@ function buildFrom(gs) {
     return { ...b, driver: asg.drivers[i].name, driverId: asg.drivers[i].id, driverMissing: !!FL && !asg.drivers[i].id, plate: b.trips[0].plate, model: b.trips[0].model, plateAll: plates.join(" → "), vehicleMissing: b.trips.some((t) => !t.vid) && !!FL };
   });
   out.fleetIssues = asg.issues; out.fleetBlocked = asg.blocked; out.reserveUsed = asg.reserveUsed;
+  // Boşta kalan (planda kullanılmayan) uygun şoför ve araçlar: arıza/eksik olduğunda "kimi devredeyim?" sorusunun cevabı
+  if (FL) {
+    const usedV = new Set(out.flatMap((v) => v.trips.map((t) => String(t.vid)))), usedD = new Set(out.map((v) => String(v.driverId))), today = docToday();
+    out.idle = { vehicles: FL.vehicles.filter((v) => !v.off && !usedV.has(String(v.id)) && !Planner.blockReason(Planner.docStatus(v.docs, Planner.VEHICLE_DOCS, today))).map((v) => `${v.plate}${v.reserve ? " (yedek)" : ""} · ${v.cap} kişilik`), drivers: FL.drivers.filter((d) => !d.off && !usedD.has(String(d.id)) && !Planner.blockReason(Planner.docStatus(d.docs, Planner.DRIVER_DOCS, today))).map((d) => `${d.name}${d.reserve ? " (yedek)" : ""}`) };
+  }
   return out;
 }
 
@@ -1040,11 +1182,13 @@ function pageAraclar() {
       <div class="card"><h3>Rota <small>${esc(t.wp.name)} ${out ? "çıkışlı" : "varışlı"}</small></h3><div class="mapbox">${mapSvg([{ trip: t, color: v.color }], true)}</div>
         <div class="metrics"><div><span>Mesafe</span><b>${t.km.toFixed(1)} km</b></div><div><span>Tahmini süre</span><b>${fmtMin(t.total)}</b></div><div><span>Yolcu</span><b>${t.stops.length}</b></div><div><span>Otomatik sıraya göre</span><b>${delta > 0.05 ? "+" + delta.toFixed(1) + " km" : "aynı"}</b></div></div>
         <div class="row" style="margin-bottom:8px"><button type="button" class="btn sm ${editMode ? "primary" : ""}" data-do="edit">${editMode ? "Düzenlemeyi bitir" : "Düzenle"}</button>
-          <button type="button" class="btn sm" data-do="auto">Otomatik sırala</button><button type="button" class="btn sm" data-do="reset">Başlangıç düzeni</button>
+          <button type="button" class="btn sm" data-do="auto">Otomatik sırala</button><button type="button" class="btn sm" data-do="undo" ${planUndo.length ? "" : "disabled"} title="Personel değişince geri alma sıfırlanır">Son değişikliği geri al</button><button type="button" class="btn sm" data-do="reset">Başlangıç düzeni</button>
           ${flash ? `<span class="msg ${flash.startsWith("!") ? "err" : ""}">${esc(flash.replace(/^!/, ""))}</span>` : ""}</div>
         <ol class="stops">${t.stops.map((s, n) => `<li><span class="seq">${n + 1}</span><span class="who">${esc(s.name)}<small>${esc(s.address)}</small></span><span class="clock">${clock(t.pick[n])}</span><span class="km">${hav(s, t.wp).toFixed(1)} km</span>
           ${editMode ? `<div class="edit"><button type="button" class="btn sm" data-up="${n}" ${n === 0 ? "disabled" : ""} aria-label="Yukarı">↑</button><button type="button" class="btn sm" data-down="${n}" ${n === t.stops.length - 1 ? "disabled" : ""} aria-label="Aşağı">↓</button>
-            <select data-mv="${n}" aria-label="Başka sefere taşı"><option value="">Başka sefere taşı…</option>${sameTrips.map(({ gi, y, k }) => `<option value="${gi}:${k}">${vehicles[gi].plate} · ${y.stops.length} kişi${y.stops.length >= capacity ? " (dolu)" : ""}</option>`).join("")}</select></div>` : ""}</li>`).join("")}</ol></div>
+            <select data-mv="${n}" aria-label="Başka sefere taşı"><option value="">Başka sefere taşı…</option>${sameTrips.map(({ gi, y, k }) => `<option value="${gi}:${k}">${vehicles[gi].plate} · ${y.stops.length} kişi${y.stops.length >= capacity ? " (dolu)" : ""}</option>`).join("")}</select></div>` : ""}</li>`).join("")}</ol>
+          ${editMode ? `<label class="pull">Bu sefere kişi al <small>aynı firma ve saatteki diğer seferlerden${t.stops.length >= capacity ? " · bu sefer dolu" : ""}</small><select data-pull aria-label="Bu sefere kişi al"><option value="">Kişi seç…</option>${sameTrips.flatMap(({ gi, y }) => y.stops.map((s) => `<option value="${s.id}">${esc(s.name)} · ${vehicles[gi].plate}</option>`)).join("")}</select></label>` : ""}
+          ${groups[sel].manual ? '<p class="assume"><span class="pill ok">Elle düzenlendi</span> Personel değişse de bu zincirdeki yerleşim korunur. “Başlangıç düzeni” tüm elle değişiklikleri geri alır.</p>' : ""}</div>
       <div class="card"><h3>Sefer istatistikleri <small>Tahmini</small></h3>
         <div class="split"><div style="width:${t.drive / t.total * 100}%;background:var(--c1)">${Math.round(t.drive / t.total * 100)}%</div><div style="width:${t.dwell / t.total * 100}%;background:var(--c2)">${Math.round(t.dwell / t.total * 100)}%</div></div>
         <div class="rows"><span>Sürüş</span><span>${fmtMin(t.drive)}</span><span>${Math.round(t.drive / t.total * 100)}%</span><span>${out ? "Yolcu bırakma" : "Durakta bekleme"}</span><span>${fmtMin(t.dwell)}</span><span>${Math.round(t.dwell / t.total * 100)}%</span></div>
@@ -1059,14 +1203,21 @@ function afterAraclar() {
   const cur = () => groups[sel].trips[tsel];
   document.querySelectorAll("[data-up],[data-down]").forEach((b) => b.onclick = () => {
     const i = Number(b.dataset.up ?? b.dataset.down), j = b.dataset.up !== undefined ? i - 1 : i + 1, a = cur().stops;
-    [a[i], a[j]] = [a[j], a[i]]; reset(cur()); flash = ""; refresh(); render();
+    snapPlan(); logChange(`Elle sıra değişti: ${a[i].name}`); [a[i], a[j]] = [a[j], a[i]]; reset(cur()); groups[sel].manual = true; flash = ""; refresh(); render();
+  });
+  document.querySelectorAll("[data-pull]").forEach((s) => s.onchange = () => {
+    if (s.value === "") return;
+    const id = Number(s.value), p = W.find((x) => x.id === id), tg = groups[sel], tt = cur(), r = relocate(id, tg);
+    sel = Math.max(0, groups.indexOf(tg)); tsel = Math.max(0, tg.trips.indexOf(tt));
+    flash = r.moved ? `${p ? p.name : "Kişi"} bu araca alındı.` : r.full ? `!Bu sefer dolu (${capacity} kişi). Önce birini başka sefere taşı.` : "!Kişi alınamadı.";
+    refresh(); render();
   });
   document.querySelectorAll("[data-mv]").forEach((s) => s.onchange = () => {
     if (s.value === "") return;
     const [vi, ti] = s.value.split(":").map(Number), target = groups[vi].trips[ti], from = cur(), i = Number(s.dataset.mv);
     if (target.stops.length >= capacity) { flash = `!Hedef sefer dolu (${capacity} kişi). Önce oradan bir yolcu taşı.`; render(); return; }
-    const [p] = from.stops.splice(i, 1);
-    target.stops = insertFor(target, target.stops, p); reset(from, target);
+    snapPlan(); const [p] = from.stops.splice(i, 1); logChange(`Elle taşındı: ${p.name} → ${vehicles[vi].plate}`);
+    target.stops = insertFor(target, target.stops, p); reset(from, target); groups[sel].manual = true; groups[vi].manual = true;
     flash = `${p.name} ${vehicles[vi].plate} aracının seferine taşındı.`;
     if (!from.stops.length) { groups[sel].trips.splice(tsel, 1); if (!groups[sel].trips.length) groups.splice(sel, 1); }
     groups.forEach((g, gi) => g.trips.forEach((x, xi) => { if (x === target) { sel = gi; tsel = xi; } }));
@@ -1076,8 +1227,9 @@ function afterAraclar() {
 function actAraclar(a) {
   const x = groups[sel].trips[tsel];
   if (a === "edit") { editMode = !editMode; flash = ""; }
-  if (a === "auto") { x.stops = optFor(x, x.stops); x.ds = x.stops.map(() => "todo"); x.boarded = false; groups.forEach((g) => { g.undo = []; }); flash = "Sıra yeniden hesaplandı."; }
-  if (a === "reset") { groups = fromPlan(capacity); sel = 0; tsel = 0; flash = "Başlangıç düzenine dönüldü."; }
+  if (a === "auto") { x.stops = optFor(x, x.stops); x.ds = x.stops.map(() => "todo"); x.boarded = false; groups.forEach((g) => { g.undo = []; }); groups[sel].manual = true; flash = "Sıra yeniden hesaplandı."; }
+  if (a === "undo") { flash = undoPlan() ? "Son elle değişiklik geri alındı." : "Geri alınacak değişiklik yok."; refresh(); render(); return; }
+  if (a === "reset") { planUndo = []; groups = fromPlan(capacity); sel = 0; tsel = 0; flash = "Başlangıç düzenine dönüldü."; }
   refresh(); render();
 }
 /* ---------- Planlama ve veri yönetimi: Planlayıcı, Personel ekle/çıkar/yükle, Firmalar ---------- */
@@ -1093,15 +1245,49 @@ const tripStarted = (t) => t.done || t.boarded || t.ds.some((x) => x !== "todo")
  * korunan seferlerde yeri olmayan kişiler için ayrı yeni seferler kurulur. Döner: korunan şoför sayısı.
  */
 let lastKept = 0;
-function replan(keep = true) {
-  dataVer++; saveData();
+/** Elle düzenleme geri alma: işlemden önceki yerleşimin anlık görüntüsü (en çok 10). Personel değişince (replan) sıfırlanır. */
+let planUndo = [];
+const snapPlan = () => { planUndo.push(groups.map((g) => ({ manual: !!g.manual, trips: g.trips.map((t) => ({ kind: t.kind, wid: t.wid, shift: t.shift, at: t.at, ids: t.stops.map((s) => s.id) })) }))); if (planUndo.length > 10) planUndo.shift(); };
+function undoPlan() {
+  const snap = planUndo.pop(); if (!snap) return false;
   const by = new Map(W.map((w) => [w.id, w]));
-  const kept = keep ? groups.filter((g) => g.trips.some(tripStarted)) : [];
+  groups = snap.map((g) => ({ manual: g.manual, undo: [], trips: g.trips.map((t) => mkTrip(t.kind, t.wid, t.shift, t.at, t.ids.map((id) => by.get(id)).filter(Boolean))).filter((t) => t.stops.length) })).filter((g) => g.trips.length);
+  sel = Math.min(sel, Math.max(0, groups.length - 1)); tsel = 0; logChange("Elle düzenleme geri alındı"); return true;
+}
+/** Kişinin çıkış saati (yazılmadıysa giriş + vardiya süresi): dönüş seferinin "vardiyası". */
+const exitOf = (w) => w.exit || Planner.clockStr((Planner.toMin(w.shift) + cfg.shiftLenMin) % 1440);
+/** Kişiyi, aynı firma ve vardiyadaki hedef seferlerden birine taşır (giriş ve çıkış ayrı ayrı). Taşınan kişi için hedef zincir "elle düzenlendi" olur. */
+function relocate(personId, targetGroup) {
+  let moved = 0, full = 0; snapPlan();
+  for (const kind of ["in", "out"]) {
+    const w = W.find((x) => x.id === personId); if (!w) break;
+    const shift = kind === "out" ? exitOf(w) : w.shift, target = targetGroup.trips.find((t) => t.kind === kind && t.wid === w.wid && t.shift === shift);
+    if (!target) continue;
+    const src = groups.flatMap((g) => g.trips.map((t) => ({ g, t }))).find(({ t }) => t.kind === kind && t.stops.some((s) => s.id === personId));
+    if (src && src.t === target) continue;
+    if (target.stops.length >= capacity) { full++; continue; }
+    if (src) { const i = src.t.stops.findIndex((s) => s.id === personId), [p] = src.t.stops.splice(i, 1); src.t.ds.splice(i, 1); target.stops = insertFor(target, target.stops, p); }
+    else target.stops = insertFor(target, target.stops, w);
+    target.ds = target.stops.map(() => "todo"); target.boarded = false; moved++;
+    if (src && !src.t.stops.length) { src.g.trips = src.g.trips.filter((t) => t !== src.t); if (!src.g.trips.length) groups = groups.filter((g) => g !== src.g); }
+    else if (src) { src.t.ds = src.t.stops.map(() => "todo"); src.g.manual = true; }
+  }
+  if (moved) { targetGroup.manual = true; const w0 = W.find((x) => x.id === personId); logChange(`Elle atama: ${w0 ? w0.name : "kişi"} seçilen araca alındı`); } else planUndo.pop();
+  groups.forEach((g) => { g.undo = []; });
+  return { moved, full };
+}
+function replan(keep = true) {
+  dataVer++; saveData(); planUndo = [];
+  const by = new Map(W.map((w) => [w.id, w]));
+  // Korunan zincirler: yolda olanlar VE elle düzenlenenler (son dakika taşıma/atama). Elle düzenleme, personel değişince silinmesin.
+  const kept = keep ? groups.filter((g) => g.manual || g.trips.some(tripStarted)) : [];
+  const activeIds = new Set(activeW().map((w) => w.id));
   kept.forEach((g) => {
     g.trips.forEach((t) => {
       for (let i = t.stops.length - 1; i >= 0; i--) {
         const w = by.get(t.stops[i].id);
-        if ((!w || w.off) && t.ds[i] === "todo") { t.stops.splice(i, 1); t.ds.splice(i, 1); } else if (w) t.stops[i] = w;
+        // plan dışı kalan, firması ya da vardiyası değişen kişi korunan seferden çıkar (aşağıda yeniden planlanır)
+        if ((!w || !activeIds.has(w.id) || w.wid !== t.wid || (t.kind === "out" ? exitOf(w) : w.shift) !== t.shift) && t.ds[i] === "todo") { t.stops.splice(i, 1); t.ds.splice(i, 1); } else if (w) t.stops[i] = w;
       }
     });
     g.trips = g.trips.filter((t) => t.stops.length);
@@ -1406,6 +1592,8 @@ function personForm() {
       <label>Çıkış saati (boşsa giriş + ${cfg.shiftLenMin / 60} sa)<input id="f-exit" type="time" value="${e && e.exit ? e.exit : ""}"></label>
       <label>Telefon (isteğe bağlı)<input id="f-phone" inputmode="tel" placeholder="0532 123 45 67" value="${esc(e && e.phone ? e.phone : "")}"></label>
       <label>Çalışma günleri <small>boş = her gün; örn. Pzt-Cum, Hafta içi, Cmt</small><input id="f-days" placeholder="Pzt-Cum" value="${esc(e && e.days ? daysText(e.days) : "")}"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input id="f-only" type="checkbox" ${e && e.only ? "checked" : ""}> Yalnızca ${esc(trDate(planDate))} için <small>(geçici / son dakika personeli; ertesi gün plana girmez)</small></label>
+      ${e ? "" : `<label>Araca ata <small>boş = otomatik</small><select id="f-assign"><option value="">Otomatik</option>${groups.map((g, gi) => `<option value="${gi}">${esc(vehicles[gi] ? vehicles[gi].plate + " · " + vehicles[gi].driver : "Araç " + (gi + 1))}</option>`).join("")}</select></label>`}
       <label style="flex-direction:row;align-items:center;gap:8px"><input id="f-safe" type="checkbox" ${e && e.safe ? "checked" : ""}> Çıkışta önce bırakılsın <small>(örn. gece güvenliği tercihi; nedeni kayda yazılmaz)</small></label>
       <label class="wide">Ev adresi<input id="f-addr" required maxlength="300" placeholder="Mahalle, cadde, no, ilçe/il" value="${esc(e ? e.address : "")}"></label>
       <details class="wide"><summary>Konumu elle gir (adres bulunamazsa)</summary><div class="form" style="margin-top:8px"><label>Enlem<input id="f-lat" inputmode="decimal" placeholder="40.9876"></label><label>Boylam<input id="f-lng" inputmode="decimal" placeholder="29.0543"></label></div></details>
@@ -1429,10 +1617,16 @@ async function submitPerson() {
   try {
     const manual = g("f-lat").value.trim() || g("f-lng").value.trim();
     const pos = e && !manual && e.address === addr ? { lat: e.lat, lng: e.lng, q: e.geoQ } : await locate(addr, g("f-lat").value, g("f-lng").value);
-    const rec = { name, address: addr, lat: pos.lat, lng: pos.lng, geoQ: pos.q, stopOf: undefined, wid, shift, exit: exit || undefined, phone: phone || undefined, days: days || undefined, safe: g("f-safe") && g("f-safe").checked ? true : undefined };
+    const rec = { name, address: addr, lat: pos.lat, lng: pos.lng, geoQ: pos.q, stopOf: undefined, wid, shift, exit: exit || undefined, phone: phone || undefined, days: days || undefined, only: g("f-only") && g("f-only").checked ? planDate : undefined, safe: g("f-safe") && g("f-safe").checked ? true : undefined };
+    const asg = g("f-assign") && g("f-assign").value !== "" ? groups[Number(g("f-assign").value)] : null;
+    if (asg) asg.manual = true; // seçilen araç zinciri yeniden planlamada korunur; kişi sonra oraya yerleştirilir
+    let id = e ? e.id : nextId;
     if (e) Object.assign(e, rec); else W.push({ id: nextId++, ...rec });
-    pedit = null; pfails = []; replan(); logChange(`Personel ${e ? "güncellendi" : "eklendi"}: ${name} (${WP[wid].name}, ${shift})`);
-    pflash = `${name} ${e ? "güncellendi" : "eklendi"}. Plan yeniden hesaplandı: ${planLine()}.`; render();
+    pedit = null; pfails = []; replan();
+    let asgNote = "";
+    if (asg && groups.includes(asg)) { const r = relocate(id, asg); asgNote = r.moved ? ` Seçilen araca yerleştirildi.` : r.full ? " Seçilen aracın uygun seferi dolu; otomatik planlandı." : " Seçilen araçta bu firma ve vardiyada sefer yok; otomatik planlandı."; refresh(); }
+    logChange(`Personel ${e ? "güncellendi" : "eklendi"}: ${name} (${WP[wid].name}, ${shift})${rec.only ? " · yalnızca bu gün" : ""}`);
+    pflash = `${name} ${e ? "güncellendi" : "eklendi"}. Plan yeniden hesaplandı: ${planLine()}.${asgNote}`; render();
   } catch (err) { msg.textContent = err.message; btn.disabled = false; }
 }
 function personAction(act, id) {
@@ -1445,7 +1639,9 @@ function personAction(act, id) {
     replan(); pfails = []; pflash = `${w.name} ayrıldı olarak işaretlendi (${trDate(w.left)}); plandan çıktı, kayıt listede ve dışa aktarmada kalır. ${planLine()}.`; return render();
   }
   if (act === "off" || act === "on") {
-    if (act === "off") w.off = true; else { delete w.off; delete w.left; }
+    const srow = schedRowOf(w), scheduled = !w.left && ((srow && Array.isArray(srow[planDate.slice(0, 7)])) || dayOverride(w)); // çizelgeli kişide "bugün yok/geliyor" o güne özel not olarak tutulur, çizelge bozulmaz
+    if (scheduled) { setDayOverride(w, act); delete w.off; delete w.so; schedKey = ""; }
+    else if (act === "off") w.off = true; else { delete w.off; delete w.left; }
     logChange(`Personel ${act === "off" ? "bugün yok" : "plana alındı"}: ${w.name}`);
     replan(); pfails = []; pflash = `${w.name} ${act === "off" ? "bugün yok olarak işaretlendi, plandan çıkarıldı" : "plana geri alındı"}. ${planLine()}.`; return render();
   }
@@ -1493,6 +1689,14 @@ function loadXlsx() {
     for (const u of XLSX_URLS) { try { await one(u); return res(); } catch (e) {} }
     rej(new Error("Excel okuyucu yüklenemedi. Dosyayı CSV olarak kaydet veya Excel'den kopyalayıp yapıştır."));
   });
+}
+/** Dosyanın tüm sayfaları: [{name, rows}] (CSV tek sayfa). Çizelge dosyaları çoğunlukla ilk sayfada özet, ikinci sayfada tabloyla gelir. */
+async function readFileSheets(file) {
+  if (file.size > 5 * 1024 * 1024) throw new Error("Dosya çok büyük (en fazla 5 MB).");
+  if (/\.(csv|txt|tsv)$/i.test(file.name)) return [{ name: file.name, rows: parseDelimited(await file.text()) }];
+  await loadXlsx();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  return wb.SheetNames.slice(0, 12).map((n) => ({ name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: "" }) }));
 }
 async function readFileRows(file) {
   if (file.size > 5 * 1024 * 1024) throw new Error("Dosya çok büyük (en fazla 5 MB).");
@@ -1657,12 +1861,15 @@ const saveOpt = () => { try { localStorage.setItem("opt-v1", JSON.stringify(OPT)
 let pwSent = {}; // yolcuya haber verildi işareti: "gün|kişi no" → true
 try { pwSent = JSON.parse(localStorage.getItem("pw-v1") || "{}"); } catch (e) {}
 const savePw = () => { try { localStorage.setItem("pw-v1", JSON.stringify(pwSent)); } catch (e) {} };
-const pwKey = (id) => todayIso() + "|" + id;
+/* "Gönderildi" işareti plan günü + o kişinin/şoförün plan parmak iziyle tutulur: plan değişince işaret kendiliğinden kalkar ("yeniden gönder"). */
+const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+let paxFpFor = null, paxFp = new Map();
+const pwKey = (id) => { if (paxFpFor !== vehicles) { paxFpFor = vehicles; paxFp = new Map(); try { tripRows().forEach((r) => paxFp.set(r.id, `${Math.round(r.when)}|${r.t.plate}|${r.v.driver}|${r.back ? Math.round(r.back.when) : ""}`)); } catch (e) {} } return `${planDate}|${id}|${hash(paxFp.get(id) || "")}`; };
 const phoneOf = (id) => { const w = W.find((x) => x.id === id); return w && w.phone ? w.phone : ""; };
 /** Yolcuya gidecek tek mesaj: sabah alış + varsa dönüş bilgisi. */
 function passengerMsg(r) {
   const ad = r.name.split(" ")[0], adr = r.stopOf ? `${r.stopOf.label} yakınındaki ortak duraktan` : `${r.address.split(",")[0]} adresinden`, co = r.t.wp.name;
-  let m = `Merhaba ${ad}, ${new Date().toLocaleDateString("tr-TR")} servis bilgileriniz. GİRİŞ: ${clockD(r.when)} civarı ${adr} alınacaksınız (${co} girişiniz ${clockD(r.t.at)}). Araç ${r.t.plate}, şoför ${r.v.driver}.`;
+  let m = `Merhaba ${ad}, ${trDate(planDate)} servis bilgileriniz. GİRİŞ: ${clockD(r.when)} civarı ${adr} alınacaksınız (${co} girişiniz ${clockD(r.t.at)}). Araç ${r.t.plate}, şoför ${r.v.driver}.`;
   if (r.back) m += ` DÖNÜŞ: ${co} çıkışı ${clockD(r.back.t.at)}, servis ${clockD(r.back.t.start)} kalkacak, yaklaşık ${clockD(r.back.when)} evinizde olursunuz. Araç ${r.back.t.plate}, şoför ${r.back.v.driver}.`;
   return m + " Gelemeyecekseniz lütfen bu mesaja cevap yazın.";
 }
@@ -1670,14 +1877,14 @@ function passengerMsg(r) {
 /* ---- Şoförlere WhatsApp ve şoför sayfası ---- */
 let waSent = {};
 try { waSent = JSON.parse(localStorage.getItem("wa-v1") || "{}"); } catch (e) {}
-const waKey = (v) => todayIso() + "|" + (v.driverId || "i" + v.idx);
+const waKey = (v) => `${planDate}|${v.driverId || "i" + v.idx}|${hash(v.trips.map((t) => `${t.out ? "o" : "i"}${Math.round(t.start)}${t.plate}${t.stops.map((s) => s.id).join(".")}`).join("/"))}`;
 const saveWa = () => { try { localStorage.setItem("wa-v1", JSON.stringify(waSent)); } catch (e) {} };
 const maskPhone = (p) => (p ? p.slice(0, 6) + " *** ** " + p.slice(-2) : "");
 const driverRec = (v) => (FL && v.driverId ? FL.drivers.find((d) => String(d.id) === v.driverId) : null);
 const slug = (s) => Planner.norm(s).replace(/[^a-z0-9ğüşıöç]+/g, "-").replace(/^-|-$/g, "") || "sofor";
 /** Şoförün günlük planı, WhatsApp'a sığacak parçalara bölünmüş metin (yalnızca kendi seferleri). */
 function waParts(v) {
-  const head = `Merhaba ${v.driver.split(" ")[0]}, ${new Date().toLocaleDateString("tr-TR")} servis planın: ${v.trips.length} sefer, ilk kalkış ${clock(v.trips[0].start)}.`;
+  const head = `Merhaba ${v.driver.split(" ")[0]}, ${trDate(planDate)} servis planın: ${v.trips.length} sefer, ilk kalkış ${clock(v.trips[0].start)}.`;
   const blocks = v.trips.map((t, k) => [`${k + 1}. SEFER · ${t.out ? "ÇIKIŞ" : "GİRİŞ"} ${t.shift} · ${t.wp.name}`, `Kalkış ${clock(t.start)} · ${t.out ? "son bırakış" : "firmaya varış"} ${clock(t.arrive)} · Araç ${t.plate}`, ...t.stops.map((s, n) => `${n + 1}) ${clock(t.pick[n])} ${s.name} — ${s.address}`)].join("\n"));
   const parts = []; let cur = head;
   for (const b of blocks) { if (cur.length + b.length > 1800 && cur !== head && cur.trim()) { parts.push(cur); cur = ""; } cur += (cur ? "\n\n" : "") + b; }
@@ -1687,7 +1894,7 @@ function waParts(v) {
 const waLink = (phone, text) => `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 /** Şoförün telefonunda çevrimdışı açılan, yalnızca kendi seferlerini içeren tek dosyalık sayfa. */
 function driverPageHtml(v) {
-  const data = { driver: v.driver, mgr: OPT.mgr || "", day: new Date().toLocaleDateString("tr-TR"), iso: planDate, key: "sp-" + todayIso() + "-" + slug(v.driver),
+  const data = { driver: v.driver, mgr: OPT.mgr || "", day: trDate(planDate), iso: planDate, key: "sp-" + planDate + "-" + slug(v.driver),
     trips: v.trips.map((t) => ({ out: t.out, wp: t.wp.name, shift: t.shift, start: clock(t.start), end: clock(t.arrive), plate: t.plate, wla: t.wp.lat, wln: t.wp.lng,
       stops: t.stops.map((s, n) => ({ n: s.name, a: s.address, t: clock(t.pick[n]), la: s.lat, ln: s.lng, p: OPT.pphone ? phoneOf(s.id) : "" })) })) };
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
@@ -1826,10 +2033,11 @@ function pageHazirla() {
     <h1>Günü hazırla</h1>
     ${hz.msg ? `<div class="card" role="status"><b>${esc(hz.msg)}</b>${hz.fails.length ? `<ul class="assume">${li(hz.fails.map(esc), 10)}</ul>` : ""}</div>` : ""}
     <div class="card"><h3>Aylık vardiya çizelgesi <small>isteğe bağlı</small></h3>
-      <p class="assume">Müşteri vardiyaları ay boyunca değişiyorsa: satır = kişi, sütun = ayın günleri olan çizelgeyi yükle. Plan günü seçince her kişinin o günkü vardiyası ve izni çizelgeden gelir. Kişiler ad soyadla eşleşir. Hücrede kod (S/A/G), saat (06:00) ya da Sabah/Akşam/Gece olabilir; H, Y, R, İ ve boş hücre o gün çalışmıyor demektir.</p>
+      <p class="assume">Müşteri vardiyaları ay boyunca değişiyorsa çizelgeyi yükle: satır = kişi, sütun = ayın günleri (ya da her satır bir kişi-gün: Tarih, Ad Soyad, Vardiya). Çok sayfalı dosyada çizelge gibi okunabilen ilk sayfa alınır; üstteki başlık, hafta günü ve toplam satırları atlanır. Plan günü seçince her kişinin o günkü vardiyası ve izni çizelgeden gelir. Kişiler sicil ya da ad soyadla eşleşir (sıra ve Türkçe karakter gözetilmez). Hücrede kod (S/A/G, 1/2/3), saat (06:00-14:00), Sabah/Akşam/Gece olabilir; H, Y, R, İ, “-” ve boş hücre o gün çalışmıyor demektir. Müşterinin kodları farklıysa (örn. X, V1) aşağıdaki eşlemeye ekle.</p>
       <div class="form"><label>Dosya<input id="sc-file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt"></label>
-        <label>Ay <small>başlıkta tarih yoksa</small><input id="sc-month" type="month" value="${esc(planDate.slice(0, 7))}"></label>
-        <label>S kodu = giriş<input id="sc-S" type="time" value="${esc(SCHED.codes.S || "")}"></label><label>A kodu = giriş<input id="sc-A" type="time" value="${esc(SCHED.codes.A || "")}"></label><label>G kodu = giriş<input id="sc-G" type="time" value="${esc(SCHED.codes.G || "")}"></label></div>
+        <label>Hangi firmanın çizelgesi <small>aynı adlı kişiler karışmasın</small><select id="sc-firm"><option value="">Tüm firmalar</option>${WP.map((w) => `<option value="${esc(w.name)}" ${schedFirm === w.name ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select></label>
+        <label>Ay <small>dosyada ay yazmıyorsa</small><input id="sc-month" type="month" value="${esc(planDate.slice(0, 7))}"></label>
+        <label class="wide">Kod eşlemesi <small>kod=giriş saati, virgülle</small><input id="sc-codes" maxlength="200" value="${esc(Object.entries(SCHED.codes).map(([k, v]) => `${k}=${v}`).join(", "))}"></label></div>
       ${schedFlash ? `<p class="msg" role="status">${schedFlash}</p>` : ""}
       <p class="assume">${Object.keys(SCHED.rows).length ? `Kayıtlı çizelge: ${Object.keys(SCHED.rows).length} kişi. <button type="button" class="btn sm" id="sc-clear">Çizelgeyi sil</button>` : "Henüz çizelge yüklenmedi."}</p></div>
     <div class="card"><h3>1 · Excel'i yükle <small>tam liste</small></h3>
@@ -1882,15 +2090,17 @@ function afterHazirla() {
   const g = (id) => document.getElementById(id), on = (id, ev, fn) => { const el = g(id); if (el) el.addEventListener(ev, fn); };
   const msg = (id, t) => { const el = g(id); if (el) el.textContent = t; };
   on("hz-file", "change", async (e) => { const f = e.target.files[0]; if (!f) return; msg("hz-msg", "Dosya okunuyor…"); try { setHz(await readFileRows(f), f.name); } catch (err) { msg("hz-msg", err.message); } });
+  on("sc-firm", "change", (e) => { schedFirm = e.target.value; });
   on("sc-file", "change", async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
-      const res = importSchedule(await readFileRows(f), (g("sc-month").value || planDate.slice(0, 7)).slice(0, 7));
-      schedFlash = res.error ? esc(res.error) : `${res.months.join(", ")} çizelgesi alındı: ${res.people} kişi, ${res.matched} tanesi personel listesiyle eşleşti.${res.noPerson.length ? ` Personelde olmayan ${res.noPerson.length} ad: ${res.noPerson.slice(0, 4).map(esc).join(", ")}${res.noPerson.length > 4 ? " …" : ""}.` : ""}${res.noSched.length ? ` Çizelgede olmayan ${res.noSched.length} personel (vardiyaları değişmedi): ${res.noSched.slice(0, 4).map(esc).join(", ")}${res.noSched.length > 4 ? " …" : ""}.` : ""}${res.unknownCodes.length ? ` Tanınmayan kodlar (çalışmıyor sayıldı): ${res.unknownCodes.map(esc).join(", ")}.` : ""}`;
+      const res = importScheduleSheets(await readFileSheets(f), (g("sc-month").value || planDate.slice(0, 7)).slice(0, 7), g("sc-firm").value);
+      const ls = (a, n = 4) => `${a.slice(0, n).map(esc).join(", ")}${a.length > n ? " …" : ""}`;
+      schedFlash = res.error ? esc(res.error) : `${res.months.join(", ")} çizelgesi alındı${res.sheet ? ` (“${esc(res.sheet)}” sayfası)` : ""}: ${res.people} kişi, ${res.matched} tanesi personel listesiyle eşleşti. Biçim: ${esc(res.format)}; ay: ${esc(res.monthSource)}.${res.noPerson.length ? ` Personelde olmayan ${res.noPerson.length} ad: ${ls(res.noPerson)}.` : ""}${res.noSched.length ? ` Çizelgede olmayan ${res.noSched.length} personel (vardiyaları değişmedi): ${ls(res.noSched)}.` : ""}${res.dropped.length ? ` Boş satır olarak atlanan ${res.dropped.length} satır: ${ls(res.dropped, 3)}.` : ""}${res.unknownCodes.length ? ` <b>Tanınmayan kodlar (kişi kendi vardiyasıyla çalışıyor sayıldı): ${ls(res.unknownCodes, 10)}.</b> Kod eşlemesine “${esc(res.unknownCodes[0])}=HH:MM” ekleyip dosyayı yeniden yükle.` : ""}${res.emptyMatched.length ? ` <b>Tüm ayı boş görünen ${res.emptyMatched.length} kişi (izinli sayıldı): ${ls(res.emptyMatched, 4)}.</b> Vardiya renkle gösteriliyor ya da hücreler birleştirilmiş olabilir; kontrol et.` : ""}${res.multi.length ? ` <b>Bir hücrede iki vardiya yazılı (ilki alındı): ${ls(res.multi, 3)}.</b>` : ""}${res.conflicts.length ? ` <b>Aynı kişi-gün için çakışan satırlar (sonuncusu alındı): ${ls(res.conflicts, 3)}.</b>` : ""}${res.periodSplit ? " Gün numaraları geri döndüğü için baştaki günler önceki aya yazıldı (dönem başlığı)." : ""}`;
     } catch (err) { schedFlash = esc(err.message); }
     render();
   });
-  ["S", "A", "G"].forEach((k) => on(`sc-${k}`, "change", (e) => { const v = Planner.normalizeShift(e.target.value); if (v) { SCHED.codes[k] = v; schedVer++; saveSched(); replan(); schedFlash = `${k} kodu artık ${v} girişi.`; render(); } }));
+  on("sc-codes", "change", (e) => { const r = parseCodes(e.target.value); if (r.error) { schedFlash = esc(r.error); } else { SCHED.codes = r.codes; schedVer++; saveSched(); replan(); schedFlash = "Kod eşlemesi güncellendi."; } render(); });
   on("sc-clear", "click", () => { clearSchedule(); schedFlash = "Çizelge silindi; kişilerin kendi vardiyaları geçerli."; render(); });
   on("hz-read", "click", () => { const t = g("hz-paste").value; if (!t.trim()) return msg("hz-msg", "Yapıştırılacak bir şey yok."); setHz(parseDelimited(t), "yapıştırma"); });
   on("hz-tpl", "click", async () => msg("hz-msg", dlMsg(await downloadText("personel-sablonu.csv", csvOf(templateRows())), "Şablon")));
@@ -1949,6 +2159,36 @@ function afterPersonel() {
   if (ex) ex.addEventListener("click", async () => { const m = document.getElementById("p-exmsg"); if (m) m.textContent = dlMsg(await downloadText(`personel-listesi-${todayIso()}.csv`, personExportCsv()), "Personel listesi") + " İçinde ad, adres ve telefon var; paylaşırken dikkat."; });
   const f = document.getElementById("pform");
   if (f) f.addEventListener("submit", (e) => { e.preventDefault(); submitPerson(); });
+  const dov = (kind) => {
+    const msg = document.getElementById("do-msg"), raw = document.getElementById("do-w").value.trim(), labels = wLabels(), exact = W.filter((x) => labels.get(x.id).toLocaleLowerCase("tr-TR") === raw.toLocaleLowerCase("tr-TR"));
+    const nm = schedName(raw), byName = W.filter((x) => schedName(x.name) === nm), w = exact[0] || (byName.length === 1 ? byName[0] : null);
+    if (!w) { msg.textContent = byName.length > 1 ? "Bu ada sahip birden fazla kişi var. Listeden firmasıyla birlikte seç." : "Listede bu kişi yok. Adı listeden seç."; return; }
+    let v = kind;
+    if (kind === "time") { v = Planner.normalizeShift(document.getElementById("do-t").value); if (!v) { msg.textContent = "Saat gir."; return; } }
+    if (kind === "clear") v = null;
+    if (w.left) { msg.textContent = `${w.name} ayrıldı olarak işaretli; önce listeden “Plana al” de.`; return; }
+    if (kind !== "clear") { delete w.off; delete w.so; }
+    setDayOverride(w, v); schedKey = ""; replan();
+    logChange(`Bugüne özel (${trDate(planDate)}): ${w.name} → ${v === "on" ? "gelsin" : v === "off" ? "gelmesin" : v ? v + " girişli" : "değişiklik kaldırıldı"}`);
+    pflash = `${w.name}: ${trDate(planDate)} için ${v === "on" ? "plana alındı" : v === "off" ? "plandan çıkarıldı" : v ? `giriş ${v} olarak ayarlandı` : "özel değişiklik kaldırıldı"}. ${planLine()}.`; render();
+  };
+  [["do-on", "on"], ["do-off", "off"], ["do-time", "time"], ["do-clear", "clear"]].forEach(([id, k]) => { const b = document.getElementById(id); if (b) b.onclick = () => dov(k); });
+}
+/** Seçim listesi etiketi: "Ad Soyad · Firma" (aynı firmada aynı adlı varsa sicil ya da kimlik eklenir). */
+function wLabels() {
+  const cnt = new Map(), out = new Map(); W.forEach((w) => { const k = `${w.wid}|${schedName(w.name)}`; cnt.set(k, (cnt.get(k) || 0) + 1); });
+  W.forEach((w) => out.set(w.id, `${w.name} · ${WP[w.wid] ? WP[w.wid].name : "—"}${cnt.get(`${w.wid}|${schedName(w.name)}`) > 1 ? ` · ${w.sicil || "#" + w.id}` : ""}`));
+  return out;
+}
+/** Son dakika: seçilen plan günü için kişiyi getir/getirme ya da o günlük saatini değiştir. Çizelgeyi ve kişinin kendi vardiyasını değiştirmez. */
+function dayCard() {
+  const todays = Object.entries((SCHED.over || {})[planDate] || {}), names = new Map(W.map((w) => [schedName(w.name), w.name]));
+  return `<details class="card fold" id="dayov"><summary>Bugüne özel değişiklik <small>son dakika · ${esc(trDate(planDate))}</small></summary>
+    <p class="assume" style="margin-top:8px">Yalnızca bu plan günü için geçerlidir; çizelgeyi ve kişinin kendi vardiyasını değiştirmez. Plan, elle yaptığın araç atamalarını koruyarak yeniden hesaplanır.</p>
+    <div class="form"><label>Kişi<input id="do-w" list="do-wl" maxlength="100" placeholder="Ad Soyad"><datalist id="do-wl">${(() => { const L = wLabels(); return W.slice(0, 3000).map((w) => `<option value="${esc(L.get(w.id))}">`).join(""); })()}</datalist></label>
+      <label>O gün giriş saati<input id="do-t" type="time"></label>
+      <div class="row wide"><button type="button" class="btn" id="do-on">Bugün gelsin</button><button type="button" class="btn" id="do-off">Bugün gelmesin</button><button type="button" class="btn" id="do-time">Bu saatte gelsin</button><button type="button" class="btn" id="do-clear">Bugünkü değişikliği kaldır</button><span class="msg" id="do-msg" role="status"></span></div></div>
+    ${todays.length ? `<ul class="assume">${todays.map(([k, v]) => `<li>${esc(names.get(k) || k)}: ${v === "on" ? "gelsin" : v === "off" ? "gelmesin" : esc(v) + " girişli"}</li>`).join("")}</ul>` : ""}</details>`;
 }
 function pagePersonel() {
   const wopts = WP.map((w, i) => `<option value="${i}" ${String(i) === pf ? "selected" : ""}>${esc(w.name)}</option>`).join("");
@@ -1960,7 +2200,7 @@ function pagePersonel() {
     })}
     <h1>Personel</h1>
     ${pflash ? `<div class="card" role="status" style="margin-bottom:12px"><b>${esc(pflash)}</b>${pfails.length ? `<ul class="assume">${pfails.slice(0, 10).map((x) => `<li>${esc(x)}</li>`).join("")}${pfails.length > 10 ? `<li>… ve ${pfails.length - 10} satır daha</li>` : ""}</ul>` : ""}</div>` : ""}
-    <div class="stack">${personForm()}<div class="card"><div class="row"><b>Birçok kişiyi birden mi güncelleyeceksin?</b><button type="button" class="btn" data-pg="hazirla">Excel ile güncelle (Günü hazırla)</button><button type="button" class="btn" id="p-export">Personel listesini indir (CSV)</button><span class="msg" id="p-exmsg" role="status"></span></div></div></div>
+    <div class="stack">${personForm()}${dayCard()}<div class="card"><div class="row"><b>Birçok kişiyi birden mi güncelleyeceksin?</b><button type="button" class="btn" data-pg="hazirla">Excel ile güncelle (Günü hazırla)</button><button type="button" class="btn" id="p-export">Personel listesini indir (CSV)</button><span class="msg" id="p-exmsg" role="status"></span></div></div></div>
     <div class="card"><div class="toolbar"><input id="pq" type="search" placeholder="Ad veya adres ara" aria-label="Ad veya adres ara" value="${esc(pq)}">
         <select id="pf" aria-label="Firma"><option value="all">Tüm firmalar</option>${wopts}</select>
         <select id="pv" aria-label="Araç"><option value="all">Tüm araçlar</option>${vehicles.map((v) => `<option value="${v.idx}" ${String(v.idx) === pv ? "selected" : ""}>${v.plate} · ${esc(v.driver)}</option>`).join("")}</select></div>
@@ -2384,7 +2624,7 @@ function bindActions() {
 
 function currentTrip(v) { const k = v.trips.findIndex((t) => !t.done); return k < 0 ? null : { t: v.trips[k], k }; }
 function cardText(v) {
-  const L = [`SEFER KARTI · ${v.driver} · ${v.plate} (${v.model})`, `Gün: ${new Date().toLocaleDateString("tr-TR")} · ${v.trips.length} sefer · ilk kalkış ${clock(v.trips[0].start)}`, "Yönetici telefonu: ____________________", ""];
+  const L = [`SEFER KARTI · ${v.driver} · ${v.plate} (${v.model})`, `Gün: ${trDate(planDate)} · ${v.trips.length} sefer · ilk kalkış ${clock(v.trips[0].start)}`, "Yönetici telefonu: ____________________", ""];
   v.trips.forEach((t, k) => {
     L.push(`${k + 1}. SEFER · ${t.out ? "ÇIKIŞ" : "GİRİŞ"} ${t.shift} · ${t.wp.name} · kalkış ${clock(t.start)}, ${t.out ? "son bırakış" : "firmaya varış"} ${clock(t.arrive)}`);
     t.stops.forEach((s, n) => L.push(`   ${n + 1}) ${clock(t.pick[n])}  ${s.name} — ${s.address}`));
@@ -2874,7 +3114,7 @@ function attention() {
   const out = [];
   const slack = vehicles.reduce((a, v) => a + v.dh.filter((d) => d.slack < 0).length, 0); if (slack) out.push(["bad", `${slack} boş geçişte araç sonraki seferin ilk durağına yetişemiyor`, "araclar"]);
   const overs = vehicles.filter((v) => v.duty.over).length; if (overs) out.push(["bad", `${overs} şoför çalışma süresi sınırını aşıyor`, "araclar"]);
-  const fi = vehicles.fleetIssues || []; if (fi.length) out.push(["bad", `${fi.length} şoför/araç eksiği: ${fi[0]}`, "filo"]);
+  const fi = vehicles.fleetIssues || [], idle = vehicles.idle; if (fi.length) out.push(["bad", `${fi.length} şoför/araç eksiği: ${fi[0]}${idle && (idle.vehicles.length || idle.drivers.length) ? `. Boşta: ${[idle.vehicles.length ? "araç " + idle.vehicles.slice(0, 3).join(", ") : "", idle.drivers.length ? "şoför " + idle.drivers.slice(0, 3).join(", ") : ""].filter(Boolean).join(" · ")} (Şoförler ve Araçlar sayfasından yedeği plana al)` : idle ? ". Boşta uygun araç/şoför yok: yedek bul ya da seferi başka zincire ver" : ""}`, "filo"]);
   const ca = contractAlerts();
   if (ca.expired.length) out.push(["bad", `${ca.expired.length} firmanın sözleşmesi bitmiş: ${ca.expired.slice(0, 2).join(", ")}`, "firma"]);
   if (ca.soon.length) out.push(["wait", `${ca.soon.length} sözleşme 60 gün içinde bitiyor: ${ca.soon.slice(0, 2).join(", ")} (yenileme görüşmesi zamanı)`, "firma"]);
