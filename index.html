@@ -300,7 +300,7 @@ const NOFLEET = (i) => ({ driver: "Atanmamış", model: "Araç tipi seçilmedi",
 const TENANTS = [
   { id: "a", name: "Test Servis İşletmesi", data: true },
 ];
-const PAGES = [["bugun", "Bugün", "Günlük iş"], ["hazirla", "Günü hazırla", "Günlük iş"], ["genel", "Genel Bakış", "Günlük iş"], ["planla", "Planlayıcı", "Günlük iş"], ["araclar", "Araçlar ve Rotalar", "Günlük iş"], ["sofor", "Şoför Ekranı", "Günlük iş"], ["yolcu", "Yolcu bilgilendirme", "Günlük iş"], ["sorun", "Sorunlar", "Günlük iş"], ["asistan", "Asistan (yapay zeka)", "Günlük iş"], ["personel", "Personel", "Veri"], ["firma", "Firmalar", "Veri"], ["filo", "Şoförler ve Araçlar", "Veri"], ["simulasyon", "Simülasyon", "Analiz"], ["maliyet", "Maliyet", "Analiz"], ["hakedis", "Hakediş (tahmin)", "Analiz"], ["fatura", "Taşeron fatura denetimi", "Analiz"]];
+const PAGES = [["bugun", "Bugün", "Günlük iş"], ["hazirla", "Günü hazırla", "Günlük iş"], ["genel", "Genel Bakış", "Günlük iş"], ["planla", "Planlayıcı", "Günlük iş"], ["araclar", "Araçlar ve Rotalar", "Günlük iş"], ["sofor", "Şoför Ekranı", "Günlük iş"], ["yolcu", "Yolcu bilgilendirme", "Günlük iş"], ["sorun", "Sorunlar", "Günlük iş"], ["asistan", "Asistan (yapay zeka)", "Günlük iş"], ["personel", "Personel", "Veri"], ["firma", "Firmalar", "Veri"], ["filo", "Şoförler ve Araçlar", "Veri"], ["simulasyon", "Simülasyon", "Analiz"], ["maliyet", "Maliyet", "Analiz"], ["hakedis", "Hakediş (tahmin)", "Analiz"], ["fatura", "Fatura denetimi", "Fatura denetimi"]];
 const ISSUE_TYPES = ["Yolcu gelmedi", "Yolcu binmedi (dönüş)", "Yanlış adres", "Geç kalma", "Araç arızası", "Kaza / hasar", "Şikayet (yolcu)", "Şikayet (firma)", "Şoför davranışı", "Hız / emniyet", "Araç temizliği / klima", "Diğer"];
 const CAPS = [8, 14, 16, 19, 27];
 const NS = "http://www.w3.org/2000/svg", R = 6371;
@@ -3705,7 +3705,7 @@ function afterYolcu() {
 
 /* ---------- Çatı ---------- */
 /* Telefon menüsünde ilk görünenler; geri kalanı "Diğer" altında (masaüstünde hepsi görünür) */
-const NAV_PRIMARY = new Set(["bugun", "hazirla", "genel", "araclar", "sofor", "yolcu", "personel", "asistan"]);
+const NAV_PRIMARY = new Set(["bugun", "hazirla", "genel", "araclar", "sofor", "yolcu", "personel", "asistan", "fatura"]);
 let navOpen = false;
 /** Tablo hücrelerine başlık metnini etiket olarak yazar (telefonda satır-kart görünümü için). Tabloya dokunulunca yeniden çalışır. */
 const MOBILE_HIDE = ["Sıra", "Konum"];
