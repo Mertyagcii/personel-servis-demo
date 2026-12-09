@@ -410,6 +410,9 @@ function applySchedule() {
     if (!w.left) { if (w.off && !w.so) { if (w.offOn === undefined) w.offOn = planDate; else if (w.offOn < planDate) { delete w.off; delete w.offOn; } } else if (w.offOn !== undefined) delete w.offOn; }
     if (w.exAuto) { delete w.exit; delete w.exAuto; } // önceki günün ek mesaisinden gelen çıkış saati
     const row = schedRowOf(w, occ), arr = row && row[mon], ov = dayOverride(w);
+    // Çizelge yüklüyken çizelgede satırı olmayan kişi, yönetici onaylayana kadar plana GİRMEZ (ayrılmış olabilir): schedPend. Onay: w.schedOk.
+    if (!row && !w.schedOk && !w.left && Object.keys(SCHED.rows).length > 0 && !ov) { if (w.s0 === undefined) w.s0 = w.shift; w.schedPend = 1; if (!w.off) { w.off = true; w.so = 1; } continue; }
+    delete w.schedPend;
     if (!Array.isArray(arr) && !ov) { if (w.s0 !== undefined) { w.shift = w.s0; delete w.s0; if (w.e0 !== undefined) { w.exit = w.e0; delete w.e0; } if (w.so) { w.off = false; delete w.so; } } continue; }
     if (w.s0 === undefined) w.s0 = w.shift;
     const cell = Array.isArray(arr) ? arr[di] : null, c = Array.isArray(arr) && cell !== "?" ? cellInfo(cell) : { work: true, shift: w.s0 };
@@ -1580,7 +1583,7 @@ function importFleetSheets(sheets) {
       if (capUnsure && !v.capDone) { v.capAsk = true; res.uncertain.push(`${plate}: koltuk “${capRaw}”, şoför koltuğu dahil mi belli değil; ${cap} yolcu alındı (Veri kalitesi kartından karar ver)`); } else delete v.capAsk;
       const mine = intervals.filter((x) => x.plate === plate); if (mine.length) { v.mnt = mine.map((x) => ({ from: `${x.mon}-${pad2(x.fromDay)}`, to: `${x.mon}-${pad2(x.toDay)}` })); res.maint.push(`${plate}: ${mine.map((x) => `${x.fromDay}-${x.toDay}. gün`).join(", ")} bakım/arıza`); }
       if (/yedek/.test(durum)) v.reserve = true;
-      if (/ariza|bakim/.test(durum)) { if (unc.some((u) => u.plate === plate) || !mine.length) { if (!v.pendDone) { v.off = true; v.pend = true; } res.uncertain.push(`${plate}: durum “${cell(r, ix.durum)}”${cell(r, ix.acik) ? ` (${cell(r, ix.acik)})` : ""}, tarihi belirsiz; araç “Serviste” bırakıldı, çıkmışsa Plana al.`); } }
+      if (/ariza|bakim/.test(durum)) { if (unc.some((u) => u.plate === plate) || !mine.length) { if (!v.pendDone) v.pend = true; res.uncertain.push(`${plate}: durum “${cell(r, ix.durum)}”${cell(r, ix.acik) ? ` (${cell(r, ix.acik)})` : ""}, tarihi belirsiz; araç müsait sayıldı, Bugün sayfasından hangi günlerde serviste olduğunu gir.`); } }
       const dn = cell(r, ix.drv);
       if (dn) {
         const srcIso = isoDate(cell(r, ix.src)), extra = srcIso ? { docs: { ...(((dBy.get(dKey(dn)) || {}).docs) || {}), src: srcIso } } : {};
@@ -2068,7 +2071,7 @@ function buildUpload(rows, defWid, defShift) {
   rows.slice(1).forEach((r, k) => {
     if (!r.some((c) => String(c).trim())) return;
     const c = (i) => (i >= 0 ? String(r[i] ?? "").replace(/[\u0000-\u001F]/g, " ").trim().slice(0, 500) : "");
-    const row = { line: k + 2, raw: r, name: (ix.fn >= 0 ? [c(ix.fn), c(ix.ln)].filter(Boolean).join(" ") : c(ix.name)).slice(0, 100), address: c(ix.addr).slice(0, 300), lat: c(ix.lat), lng: c(ix.lng), sicil: c(ix.sicil), off: YES.test(c(ix.off)), phoneRaw: c(ix.phone), phone: "", err: null };
+    const row = { line: k + 2, raw: r, name: tidyName((ix.fn >= 0 ? [c(ix.fn), c(ix.ln)].filter(Boolean).join(" ") : c(ix.name)).slice(0, 100)), address: c(ix.addr).slice(0, 300), lat: c(ix.lat), lng: c(ix.lng), sicil: c(ix.sicil), off: YES.test(c(ix.off)), phoneRaw: c(ix.phone), phone: "", err: null };
     if (row.phoneRaw) row.phone = Planner.normalizePhoneTR(row.phoneRaw) || "";
     row.nosvc = ix.svc >= 0 && NO_SVC.test(c(ix.svc)); row.svcBlank = ix.svc >= 0 && !c(ix.svc);
     row.moved = MOVED.test(row.address) || MOVED.test(c(ix.name) + " " + r.map((x) => String(x ?? "")).join(" "));
@@ -2245,7 +2248,7 @@ function qualityData() {
     { k: "Telefonu yok ya da geçersiz (yolcuya mesaj/arama olmaz)", items: L(live.filter((w) => !w.noSvc && !w.phone)) },
     { k: "Servis kullanmıyor (plana girmez)", items: L(live.filter((w) => w.noSvc)) },
     { k: "Servis sütunu BOŞ (şimdilik KULLANIYOR sayıldı, müşteriye sor)", items: L(live.filter((w) => w.svcBlank && !w.noSvc)) },
-    { k: "Arıza/bakım durumu BELİRSİZ araçlar (tarih yok; şimdilik serviste sayıldı, karar ver)", items: FL ? FL.vehicles.filter((v) => v.pend).map((v) => v.plate) : [], act: "pend" },
+    { k: "Arıza/bakım durumu BELİRSİZ araçlar (tarih yok; şimdilik müsait sayıldı, hangi günler serviste olduğunu Bugün sayfasından gir)", items: FL ? FL.vehicles.filter((v) => v.pend).map((v) => v.plate) : [], act: "pend" },
     { k: "Koltuk sayısı belirsiz araçlar (şoför dahil mi? yazılan sayı yolcu alındı)", items: FL ? FL.vehicles.filter((v) => v.capAsk).map((v) => `${v.plate} (${v.cap})`) : [], act: "cap" },
     { k: "Yıldızlı çizelge hücreleri (anlamı bilinmiyor, İK'ya sor)", items: schedStars },
     { k: "İki vardiya yazılı kişi-günler (tam gün servis planlandı, doğrula)", items: schedDbl },
@@ -2465,7 +2468,7 @@ function pageHazirla() {
       ${schedFlash ? `<p class="msg" role="status">${schedFlash}</p>` : ""}
       ${schedNotes ? `<p class="assume"><b>Dosyadaki not sayfası:</b> ${esc(schedNotes)}</p>` : ""}
       ${schedAsk.length ? `<div id="sc-ask"><h4 style="margin:10px 0 4px">Emin olamadığım ${schedAsk.length} eşleşme: aynı kişi mi?</h4><p class="assume">Çizelgedeki ad personel listesindekine çok benziyor (yazım farkı). Sen onaylamadan eşleştirmedim.</p><ul class="assume">${schedAsk.slice(0, 30).map((a, i) => `<li>Çizelge: <b>${esc(a.name)}</b>${a.sicil ? " (sicil " + esc(a.sicil) + ")" : ""} → ${a.cands.map((c) => `<button type="button" class="btn sm" data-ask="${i}" data-wid="${c.id}">${esc(c.name)} aynı kişi</button>`).join(" ")}</li>`).join("")}</ul></div>` : ""}
-      ${schedLeft.length ? `<p class="assume"><b>${schedLeft.length} personel çizelgede yok</b> (vardiyaları kendi saatleri sayılıyor, servise giriyorlar). Ayrılmışlarsa: <button type="button" class="btn sm" id="sc-left">Hepsini ayrıldı olarak işaretle</button></p>` : ""}
+      ${schedLeft.length ? `<p class="assume"><b>${schedLeft.length} personel çizelgede yok</b> (onayını bekliyorlar, plana girmiyorlar; Bugün sayfasındaki “Günün sorunları” kartından onaylanır). Ayrılmışlarsa: <button type="button" class="btn sm" id="sc-left">Hepsini ayrıldı olarak işaretle</button></p>` : ""}
       <p class="assume">${Object.keys(SCHED.rows).length ? `Kayıtlı çizelge: ${Object.keys(SCHED.rows).length} kişi. <button type="button" class="btn sm" id="sc-clear">Çizelgeyi sil</button>` : "Henüz çizelge yüklenmedi."}</p></div>
     ${bulkShiftCard()}
     ${qualityCard()}
@@ -3552,6 +3555,21 @@ function pageBos() {
     ${help("bos", { title: "Hesap seçici nasıl çalışır?", purpose: "Birden fazla müşteri hesabını aynı panelden, birbirine karışmadan yönetmeni sağlar. Her hesap yalnızca kendi verisini görür.", steps: ["Soldaki “Hesap” menüsünden hesap seç.", "Sayfaların tamamı seçilen hesabın verisiyle açılır.", "Boş bir hesap için önce firmalar ve personel yüklenir."], note: "Bu önizlemede yalnızca ilk hesabın test verisi var. Diğer ikisi, yeni müşteri eklendiğinde ilk görünümün nasıl olacağını gösterir." })}`;
 }
 
+/** Ad yazımı: TAMAMEN BÜYÜK ya da tamamen küçük harfli sözcükler “Ad Soyad” biçimine (Türkçe harflerle) çevrilir; karışık yazılmış sözcüğe dokunulmaz. Yazım hatalarını düzeltmez. */
+function tidyName(s) { return String(s || "").replace(/\s+/g, " ").trim().split(" ").map((w) => { const up = w.toLocaleUpperCase("tr"), lo = w.toLocaleLowerCase("tr"); return w.length > 1 && (w === up || w === lo) ? up.charAt(0) + lo.slice(1) : w; }).join(" "); }
+/** Bu ayın eksik özeti: her gün için servissiz kişi, sefer, eksik şoför-saat; toplam. Planı gün gün hesaplar (birkaç saniye sürer), sonra plan gününü geri koyar. */
+function monthShortage() {
+  const mon = planDate.slice(0, 7), n = daysIn(mon), d0 = planDate, rows = [];
+  try {
+    for (let d = 1; d <= n; d++) {
+      planDate = `${mon}-${pad2(d)}`; replan(false);
+      let people = 0, trips = 0, hours = 0, vtrips = 0;
+      vehicles.forEach((v) => { if (v.driverMissing) { hours += (v.duty.last - v.duty.first) / 60; } v.trips.forEach((t) => { if (FL && (v.driverMissing || !t.vid)) { people += t.stops.length; trips++; if (!t.vid) vtrips++; } }); });
+      if (people || hours) rows.push({ date: planDate, people, trips, vtrips, hours: Math.round(hours * 10) / 10 });
+    }
+  } finally { planDate = d0; replan(false); }
+  return { mon, rows, people: rows.reduce((a, r) => a + r.people, 0), trips: rows.reduce((a, r) => a + r.trips, 0), hours: Math.round(rows.reduce((a, r) => a + r.hours, 0) * 10) / 10, vtrips: rows.reduce((a, r) => a + r.vtrips, 0) };
+}
 /* ---------- Günün sorunları: 90 dk üstü yolculuk, birleşemeyen küçük seferler, açıkta kalan iş (nedenleriyle) ---------- */
 const RIDE_WARN_MIN = 90;
 const hmTxt = (m) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
@@ -3581,6 +3599,9 @@ function dayProblems() {
     const m = rideMinOf(t, n); if (m > RIDE_WARN_MIN) long.push({ name: s.name, firm: t.wp.name, kind: t.out ? "dönüş" : "giriş", min: m, time: hmTxt(t.out ? t.start : t.pick[n]), driver: v.driver, plate: t.plate });
   })));
   long.sort((a, b) => b.min - a.min);
+  // Aynı işçinin gün toplamı: giriş + dönüş serviste geçirdiği süre
+  const tot = new Map(); vehicles.forEach((v) => v.trips.forEach((t) => t.stops.forEach((s, n) => { const k = String(s.id), e = tot.get(k) || { name: s.name, firm: t.wp.name, min: 0, parts: [] }; const m = rideMinOf(t, n); e.min += m; e.parts.push(m); tot.set(k, e); })));
+  const heavy = [...tot.values()].filter((x) => x.min > 180).sort((a, b) => b.min - a.min);
   const below = cfg.mergeSmallBelow || 3;
   ins.filter((t) => t.stops.length < below).forEach((t) => small.push({ firm: t.wp.name, time: hmTxt(t.at), n: t.stops.length, names: t.stops.map((s) => s.name), plate: t.plate, driver: (vehicles.find((v) => v.trips.includes(t)) || {}).driver, reason: smallReason(t, ins) }));
   small.sort((a, b) => a.firm.localeCompare(b.firm, "tr") || a.time.localeCompare(b.time));
@@ -3610,8 +3631,8 @@ function dayProblems() {
     return { text, idleWhy: why, suspicious: why.some((x) => x.includes("kontrol edilmeli")) };
   });
   const veryLong = long.filter((x) => x.min > 120), spare = idle.drivers.length > 0 && idle.vehicles.length > 0;
-  const un = unserved(vehicles), noSched = Object.keys(SCHED.rows || {}).length ? activeW().filter((w) => !schedRowOf(w, 0)).map((w) => ({ id: w.id, name: w.name, firm: (WP[w.wid] || {}).name || "" })) : [];
-  return { long, small, short, idle, veryLong, longWithSpare: spare ? veryLong.length : 0, unservedPeople: un.people, unservedTrips: un.trips, noSched };
+  const un = unserved(vehicles), noSched = (activeW(), W.filter((w) => w.schedPend && !w.left).map((w) => ({ id: w.id, name: w.name, firm: (WP[w.wid] || {}).name || "" })));
+  return { long, heavy, small, short, idle, veryLong, longWithSpare: spare ? veryLong.length : 0, unservedPeople: un.people, unservedTrips: un.trips, noSched };
 }
 function problemsCard() {
   if (!groups.length) return "";
@@ -3622,12 +3643,15 @@ function problemsCard() {
     <h4 style="margin:10px 0 4px">${p.long.length ? pill("wait", p.long.length) : pill("ok", "0")} yolcu ${RIDE_WARN_MIN} dk'dan uzun serviste</h4>
     ${p.longWithSpare ? `<p class="assume" style="color:var(--bad)"><b>Kontrol et:</b> ${p.longWithSpare} yolcu 120 dk'dan uzun gidiyor, oysa boşta şoför (${esc(p.idle.drivers.slice(0, 3).join(", "))}) ve araç var. Seferi bölmek için Şoförler ve Araçlar sayfasından yedeği plana al.</p>` : ""}
     ${p.long.length ? `<ul class="alerts">${p.long.slice(0, 15).map((x) => `<li><span class="pill ${x.min > 120 ? "bad" : "wait"}">${x.min} dk</span><span>${esc(x.name)} · ${esc(x.firm)} · ${x.kind} ${x.time} · ${esc(x.driver)} / ${esc(x.plate)}</span></li>`).join("")}${more(p.long.length, 15)}</ul>` : '<p class="assume">Yok.</p>'}
+    ${p.heavy.length ? `<h4 style="margin:10px 0 4px">${pill("wait", p.heavy.length)} işçi günde toplam 3 saatten fazla serviste (giriş + dönüş)</h4><ul class="alerts">${p.heavy.slice(0, 8).map((x) => `<li><span class="pill ${x.min > 240 ? "bad" : "wait"}">${x.min} dk</span><span>${esc(x.name)} · ${esc(x.firm)} · ${x.parts.join(" + ")} dk</span></li>`).join("")}${more(p.heavy.length, 8)}</ul>` : ""}
     <h4 style="margin:10px 0 4px">${p.small.length ? pill("wait", p.small.length) : pill("ok", "0")} küçük sefer (${cfg.mergeSmallBelow || 3} kişiden az) birleşemedi</h4>
     ${p.small.length ? `<ul class="alerts">${p.small.slice(0, 15).map((x) => `<li><span class="pill wait">${x.n} kişi</span><span>${esc(x.firm)} ${x.time} · ${esc(x.names.join(", "))} · ${esc(x.driver || "")} / ${esc(x.plate || "")}<br><small>Neden: ${esc(x.reason)}</small></span></li>`).join("")}${more(p.small.length, 15)}</ul>` : '<p class="assume">Yok.</p>'}
+    ${FL && FL.vehicles.some((v) => v.pend && !v.pendDone) ? `<h4 style="margin:10px 0 4px">${pill("wait", FL.vehicles.filter((v) => v.pend && !v.pendDone).length)} araçta arıza/bakım tarihi belli değil: müsait sayılıyor</h4><ul class="alerts">${FL.vehicles.filter((v) => v.pend && !v.pendDone).map((v) => `<li><span class="pill wait">${esc(v.plate)}</span><span>Hangi günlerde serviste? <input type="date" data-pf="${v.id}" value="${esc(planDate)}" aria-label="Başlangıç"> – <input type="date" data-pt="${v.id}" value="${esc(planDate)}" aria-label="Bitiş"> <button type="button" class="btn sm" data-pset="${v.id}">Bu aralıkta serviste</button> <button type="button" class="btn sm" data-pok="${v.id}">Arıza yok / geçti</button></span></li>`).join("")}</ul>` : ""}
     <h4 style="margin:10px 0 4px">${p.unservedPeople ? pill("bad", p.unservedPeople + " kişi") : pill("ok", "0")} servissiz kalan yolcu${p.unservedPeople ? ` (${p.unservedTrips} sefer şoförsüz ya da araçsız)` : ""}</h4>
-    ${p.noSched.length ? `<h4 style="margin:10px 0 4px">${pill("wait", p.noSched.length)} kişi çizelgede yok ama plana giriyor</h4><p class="assume">Çizelgede satırı olmayan kişi, listedeki vardiyasında her gün çalışıyor sayılır: ${esc(p.noSched.slice(0, 8).map((x) => x.name).join(", "))}${p.noSched.length > 8 ? " …" : ""}. Ayrılmışlarsa plandan çıkar: <button type="button" class="btn sm" id="bg-left">Hepsini ayrıldı olarak işaretle</button></p>` : ""}
+    ${p.noSched.length ? `<h4 style="margin:10px 0 4px">${pill("wait", p.noSched.length)} kişi çizelgede yok: onayını bekliyor, plana GİRMİYOR</h4><p class="assume">Çizelgede satırı olmayan kişi ayrılmış olabilir; sen onaylamadan servis planlanmaz: ${esc(p.noSched.slice(0, 8).map((x) => x.name).join(", "))}${p.noSched.length > 8 ? " …" : ""}. <button type="button" class="btn sm" id="bg-schedok">Hepsi çalışıyor, plana al</button> <button type="button" class="btn sm" id="bg-left">Hepsi ayrıldı</button></p>` : ""}
     <h4 style="margin:10px 0 4px">${p.short.length ? pill("bad", p.short.length) : pill("ok", "0")} eksik satırı (şoför/araç)</h4>
-    ${p.short.length ? `<ul class="alerts">${p.short.map((x) => `<li>${pill(x.suspicious ? "bad" : "wait", x.suspicious ? "Kontrol et" : "Neden belli")}<span>${esc(x.text)}${x.idleWhy.length ? `<br><small>Ayrıntı: ${esc(x.idleWhy.join(" · "))}</small>` : p.idle.drivers.length || p.idle.vehicles.length ? "" : "<br><small>Boşta uygun şoför/araç yok: gerçek yetersizlik.</small>"}</span></li>`).join("")}</ul>` : '<p class="assume">Yok.</p>'}
+    ${p.short.length ? `<ul class="alerts">${p.short.map((x) => `<li>${pill(x.suspicious ? "bad" : "wait", x.suspicious ? "Kontrol et" : "Neden belli")}<span>${esc(x.text)}<br><small><b>Öneri:</b> ${/şoför yok/.test(x.text) ? `bu aralık için ek şoför ya da taksi (${esc((/(\d\d:\d\d–\d\d:\d\d)/.exec(x.text) || [])[1] || "")})` : "bu sefer için ek araç ve şoför (taşeronla görüş)"}</small>${x.idleWhy.length ? `<br><small>Ayrıntı: ${esc(x.idleWhy.join(" · "))}</small>` : p.idle.drivers.length || p.idle.vehicles.length ? "" : "<br><small>Boşta uygun şoför/araç yok: gerçek yetersizlik.</small>"}</span></li>`).join("")}</ul>` : '<p class="assume">Yok.</p>'}
+    <div class="row" style="margin-top:10px"><button type="button" class="btn" id="bg-month">Bu ayın eksik özeti (ek şoför-saat)</button><span class="msg" id="bg-monthmsg" role="status"></span></div><div id="bg-monthres"></div>
   </div>`;
 }
 
@@ -3735,6 +3759,21 @@ function afterBugun() {
     });
   };
   on("bg-q", "input", (e) => { bq = e.target.value; fillRes(); });
+  document.querySelectorAll("[data-pset]").forEach((bt) => bt.onclick = () => {
+    const v = FL.vehicles.find((x) => String(x.id) === bt.dataset.pset), f = document.querySelector(`[data-pf="${bt.dataset.pset}"]`).value, t = document.querySelector(`[data-pt="${bt.dataset.pset}"]`).value;
+    if (!v || !f || !t || t < f) { bflash = "Başlangıç ve bitiş tarihini doğru gir (bitiş başlangıçtan önce olamaz)."; render(); return; }
+    v.mnt = [...(v.mnt || []), { from: f, to: t, note: "Arıza (tarih elle girildi)" }]; v.pendDone = true; delete v.pend; logChange(`${v.plate} arıza/bakım aralığı girildi: ${f} – ${t}`); replan(); bflash = `${v.plate} ${f} – ${t} arasında serviste.`; render();
+  });
+  document.querySelectorAll("[data-pok]").forEach((bt) => bt.onclick = () => { const v = FL.vehicles.find((x) => String(x.id) === bt.dataset.pok); if (!v) return; v.pendDone = true; delete v.pend; delete v.off; logChange(`${v.plate} arıza kaydı: sorun yok / geçti`); replan(); bflash = `${v.plate} müsait olarak onaylandı.`; render(); });
+  on("bg-month", "click", () => {
+    const m = document.getElementById("bg-monthmsg"); m.textContent = "Ay hesaplanıyor…";
+    setTimeout(() => {
+      const r = monthShortage(), res = document.getElementById("bg-monthres");
+      m.textContent = r.rows.length ? `${r.mon}: ${r.rows.length} günde eksik var.` : `${r.mon}: eksik yok.`;
+      res.innerHTML = r.rows.length ? `<p class="assume"><b>Toplam:</b> ${r.people} kişi-sefer servissiz, ${r.trips} sefer, yaklaşık ${r.hours} ek şoför-saat gerekli${r.vtrips ? `, ${r.vtrips} sefer için ek araç` : ""}. Taşeronla ek şoför/araç pazarlığında kullan.</p><div class="tablewrap"><table><thead><tr><th>Gün</th><th>Servissiz kişi</th><th>Sefer</th><th>Ek şoför-saat</th></tr></thead><tbody>${r.rows.map((x) => `<tr><td>${esc(trDate(x.date))}</td><td class="n">${x.people}</td><td class="n">${x.trips}</td><td class="n">${x.hours}</td></tr>`).join("")}</tbody></table></div>` : '<p class="assume">Bu ayda servissiz kalan yolcu çıkmadı.</p>';
+    }, 30);
+  });
+  on("bg-schedok", "click", () => { const ids = new Set(dayProblems().noSched.map((x) => x.id)); W.filter((w) => ids.has(w.id)).forEach((w) => { w.schedOk = true; }); logChange(`Çizelgede olmayan ${ids.size} personel çalışıyor diye onaylandı`); schedKey = ""; replan(); bflash = `${ids.size} personel onaylandı; plana girdiler.`; render(); });
   on("bg-left", "click", () => { const ids = new Set(dayProblems().noSched.map((x) => x.id)); W.filter((w) => ids.has(w.id)).forEach((w) => { w.left = docToday(); w.off = true; }); logChange(`Çizelgede olmayan ${ids.size} personel ayrıldı olarak işaretlendi`); replan(); bflash = `${ids.size} personel ayrıldı olarak işaretlendi; plandan çıktılar (Personel sayfasından geri alınır).`; render(); });
   on("bg-sum", "click", async () => msg("bg-summsg", (await copyText(dayText())) ? "Özet kopyalandı, mesaja yapıştır." : "Kopyalanamadı."));
   on("bg-date", "change", (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; planDate = v; replan(); bflash = `Plan günü ${WD_TR[weekdayNo(v)]}, ${trDate(v)}: ${planLine()}.`; render(); });
