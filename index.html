@@ -2282,7 +2282,7 @@ const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
 /* ---- Ayarlar, yolcu bilgilendirme durumu, telefon yardımcıları ---- */
-let OPT = { mgr: "", pphone: true }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
+let OPT = { mgr: "", pphone: false }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("opt-v1") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("opt-v1", JSON.stringify(OPT)); } catch (e) {} };
 let pwSent = {}; // yolcuya haber verildi işareti: "gün|kişi no" → true
@@ -3596,6 +3596,7 @@ function smallReason(t, ins) {
 function dayProblems() {
   const ins = vehicles.flatMap((v) => v.trips.filter((t) => !t.out)), long = [], small = [];
   vehicles.forEach((v) => v.trips.forEach((t) => t.stops.forEach((s, n) => {
+    if (FL && (v.driverMissing || !t.vid)) return; // şoförsüz/araçsız sefere yolculuk süresi hesaplanmaz (servissiz listesinde)
     const m = rideMinOf(t, n); if (m > RIDE_WARN_MIN) long.push({ name: s.name, firm: t.wp.name, kind: t.out ? "dönüş" : "giriş", min: m, time: hmTxt(t.out ? t.start : t.pick[n]), driver: v.driver, plate: t.plate });
   })));
   long.sort((a, b) => b.min - a.min);
@@ -3641,6 +3642,7 @@ function problemsCard() {
   return `<div class="card" id="bg-problems"><h3>Günün sorunları <small>nedenleriyle</small></h3>
     <p class="assume" style="margin:0 0 8px">Sert sınır koymadan, dikkat isteyen noktaları tek yerde toplar: ${RIDE_WARN_MIN} dk üstü yolculuk, birleşemeyen küçük seferler (faturayı şişirir), açıkta kalan iş.</p>
     <h4 style="margin:10px 0 4px">${p.long.length ? pill("wait", p.long.length) : pill("ok", "0")} yolcu ${RIDE_WARN_MIN} dk'dan uzun serviste</h4>
+    ${FL && p.long.length ? `<p class="assume">Plan araç boyu: ${effCapacity()} kişilik. Büyük araç sefer sayısını (ve faturayı) azaltır ama yolculuğu uzatır; küçük araç tersini yapar.</p>` : ""}
     ${p.longWithSpare ? `<p class="assume" style="color:var(--bad)"><b>Kontrol et:</b> ${p.longWithSpare} yolcu 120 dk'dan uzun gidiyor, oysa boşta şoför (${esc(p.idle.drivers.slice(0, 3).join(", "))}) ve araç var. Seferi bölmek için Şoförler ve Araçlar sayfasından yedeği plana al.</p>` : ""}
     ${p.long.length ? `<ul class="alerts">${p.long.slice(0, 15).map((x) => `<li><span class="pill ${x.min > 120 ? "bad" : "wait"}">${x.min} dk</span><span>${esc(x.name)} · ${esc(x.firm)} · ${x.kind} ${x.time} · ${esc(x.driver)} / ${esc(x.plate)}</span></li>`).join("")}${more(p.long.length, 15)}</ul>` : '<p class="assume">Yok.</p>'}
     ${p.heavy.length ? `<h4 style="margin:10px 0 4px">${pill("wait", p.heavy.length)} işçi günde toplam 3 saatten fazla serviste (giriş + dönüş)</h4><ul class="alerts">${p.heavy.slice(0, 8).map((x) => `<li><span class="pill ${x.min > 240 ? "bad" : "wait"}">${x.min} dk</span><span>${esc(x.name)} · ${esc(x.firm)} · ${x.parts.join(" + ")} dk</span></li>`).join("")}${more(p.heavy.length, 8)}</ul>` : ""}
