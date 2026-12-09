@@ -3540,6 +3540,74 @@ function pageBos() {
     ${help("bos", { title: "Hesap seçici nasıl çalışır?", purpose: "Birden fazla müşteri hesabını aynı panelden, birbirine karışmadan yönetmeni sağlar. Her hesap yalnızca kendi verisini görür.", steps: ["Soldaki “Hesap” menüsünden hesap seç.", "Sayfaların tamamı seçilen hesabın verisiyle açılır.", "Boş bir hesap için önce firmalar ve personel yüklenir."], note: "Bu önizlemede yalnızca ilk hesabın test verisi var. Diğer ikisi, yeni müşteri eklendiğinde ilk görünümün nasıl olacağını gösterir." })}`;
 }
 
+/* ---------- Günün sorunları: 90 dk üstü yolculuk, birleşemeyen küçük seferler, açıkta kalan iş (nedenleriyle) ---------- */
+const RIDE_WARN_MIN = 90;
+const hmTxt = (m) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+/** Yolcunun serviste geçirdiği tahmini süre (dk): giriş seferinde bindiği andan firmaya varışa, dönüşte firmadan inişine kadar. */
+function rideMinOf(t, n) { return Math.round(t.out ? t.pick[n] - t.start : t.arrive - t.pick[n]); }
+/** Bir küçük giriş seferi neden başka seferle birleşmedi? Metin döner. */
+function smallReason(t, ins) {
+  const tol = cfg.mergeSmallMin || 0, cap = cfg.capacity, lim = Math.round(cfg.maxTripMin * 1.5);
+  const others = ins.filter((o) => o !== t && o.wid === t.wid);
+  const pool = others.filter((o) => o.at === t.at || (o.at < t.at && t.at - o.at <= tol));
+  if (!pool.length) return `Firmanın ${hmTxt(t.at)} vardiyasında başka sefer yok${tol ? ` ve önceki ${tol} dk içinde de sefer yok` : ""}`;
+  const open = pool.filter((o) => o.stops.length + t.stops.length <= cap);
+  if (!open.length) return `Aynı saate yakın seferler dolu (araç kapasitesi ${cap})`;
+  // En ucuz yerleştirme: küçük seferin her durağı, hedef seferin rotasına en az uzatan yere eklenir
+  let best = Infinity;
+  for (const o of open) {
+    const pts = [...o.stops, o.wp]; let add = 0;
+    for (const s of t.stops) { let m = Infinity; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, leg(pts[i], s).min + leg(s, pts[i + 1]).min - leg(pts[i], pts[i + 1]).min + DWELL_MIN); add += m; }
+    best = Math.min(best, Math.round(o.arrive - o.start + add));
+  }
+  return best > lim ? `Birleşince en uzun yolculuk yaklaşık ${best} dk olurdu (birleştirme üst sınırı ${lim} dk)` : "Birleşmek mümkün görünüyor ama şoför/araç düzeni buna uymadı";
+}
+/** Günün üç soru listesi. */
+function dayProblems() {
+  const ins = vehicles.flatMap((v) => v.trips.filter((t) => !t.out)), long = [], small = [];
+  vehicles.forEach((v) => v.trips.forEach((t) => t.stops.forEach((s, n) => {
+    const m = rideMinOf(t, n); if (m > RIDE_WARN_MIN) long.push({ name: s.name, firm: t.wp.name, kind: t.out ? "dönüş" : "giriş", min: m, time: hmTxt(t.out ? t.start : t.pick[n]), driver: v.driver, plate: t.plate });
+  })));
+  long.sort((a, b) => b.min - a.min);
+  const below = cfg.mergeSmallBelow || 3;
+  ins.filter((t) => t.stops.length < below).forEach((t) => small.push({ firm: t.wp.name, time: hmTxt(t.at), n: t.stops.length, names: t.stops.map((s) => s.name), plate: t.plate, driver: (vehicles.find((v) => v.trips.includes(t)) || {}).driver, reason: smallReason(t, ins) }));
+  small.sort((a, b) => a.firm.localeCompare(b.firm, "tr") || a.time.localeCompare(b.time));
+  const fi = vehicles.fleetIssues || [], idle = vehicles.idle || { vehicles: [], drivers: [] };
+  const short = fi.map((text) => {
+    const m = /(\d\d):(\d\d)[–-](\d\d):(\d\d) arası/.exec(text), a = m ? Number(m[1]) * 60 + Number(m[2]) : null, b = m ? Number(m[3]) * 60 + Number(m[4]) : null;
+    const why = [];
+    if (FL && m) FL.drivers.filter((d) => idle.drivers.some((x) => x.startsWith(d.name))).forEach((d) => {
+      const f = hm(d.from), tt = hm(d.to), early = f != null && a < f, late = tt != null && b > tt;
+      why.push(`${d.name}: ${early || late ? `çalışma saati ${hmTxt(f ?? 0)}–${hmTxt(tt ?? 1440)}, eksik iş ${hmTxt(a)}–${hmTxt(b)} (${early && late ? "saat dışı" : early ? "erken başlıyor" : "geç bitiyor"})` : "saati uyuyor ama atanmadı: kontrol edilmeli"}`);
+    });
+    const mv = /(\d\d):(\d\d) seferi için boş araç yok/.exec(text);
+    if (mv && FL) {
+      const st = `${mv[1]}:${mv[2]}`, tr = vehicles.flatMap((v) => v.trips).find((t) => !t.vid && hmTxt(t.start) === st);
+      if (tr) {
+        const load = tr.stops.length, fits = idle.vehicles.filter((s) => { const c = Number((/(\d+) kişilik/.exec(s) || [])[1]); return c >= load; });
+        if (fits.length) why.push(`${fits.join(", ")}: boşta ve ${load} yolcuya yetiyor, atanmadı: kontrol edilmeli`);
+        else if (idle.vehicles.length) why.push(`${idle.vehicles.join(", ")}: boşta ama sefer ${load} yolcu taşıyor, kapasite yetmiyor (seferi ikiye bölmek ek şoför ister)`);
+      }
+    }
+    return { text, idleWhy: why, suspicious: why.some((x) => x.includes("kontrol edilmeli")) };
+  });
+  return { long, small, short, idle };
+}
+function problemsCard() {
+  if (!groups.length) return "";
+  const p = dayProblems(), pill = (c, t) => `<span class="pill ${c}">${t}</span>`;
+  const more = (n, k) => (n > k ? `<li class="assume">… ve ${n - k} satır daha (tamamı için Planı Excel'e aktar).</li>` : "");
+  return `<div class="card" id="bg-problems"><h3>Günün sorunları <small>nedenleriyle</small></h3>
+    <p class="assume" style="margin:0 0 8px">Sert sınır koymadan, dikkat isteyen noktaları tek yerde toplar: ${RIDE_WARN_MIN} dk üstü yolculuk, birleşemeyen küçük seferler (faturayı şişirir), açıkta kalan iş.</p>
+    <h4 style="margin:10px 0 4px">${p.long.length ? pill("wait", p.long.length) : pill("ok", "0")} yolcu ${RIDE_WARN_MIN} dk'dan uzun serviste</h4>
+    ${p.long.length ? `<ul class="alerts">${p.long.slice(0, 15).map((x) => `<li><span class="pill ${x.min > 120 ? "bad" : "wait"}">${x.min} dk</span><span>${esc(x.name)} · ${esc(x.firm)} · ${x.kind} ${x.time} · ${esc(x.driver)} / ${esc(x.plate)}</span></li>`).join("")}${more(p.long.length, 15)}</ul>` : '<p class="assume">Yok.</p>'}
+    <h4 style="margin:10px 0 4px">${p.small.length ? pill("wait", p.small.length) : pill("ok", "0")} küçük sefer (${cfg.mergeSmallBelow || 3} kişiden az) birleşemedi</h4>
+    ${p.small.length ? `<ul class="alerts">${p.small.slice(0, 15).map((x) => `<li><span class="pill wait">${x.n} kişi</span><span>${esc(x.firm)} ${x.time} · ${esc(x.names.join(", "))} · ${esc(x.driver || "")} / ${esc(x.plate || "")}<br><small>Neden: ${esc(x.reason)}</small></span></li>`).join("")}${more(p.small.length, 15)}</ul>` : '<p class="assume">Yok.</p>'}
+    <h4 style="margin:10px 0 4px">${p.short.length ? pill("bad", p.short.length) : pill("ok", "0")} açıkta kalan iş (şoför/araç eksiği)</h4>
+    ${p.short.length ? `<ul class="alerts">${p.short.map((x) => `<li>${pill(x.suspicious ? "bad" : "wait", x.suspicious ? "Kontrol et" : "Neden belli")}<span>${esc(x.text)}${x.idleWhy.length ? `<br><small>Boştakiler neden kullanılmadı: ${esc(x.idleWhy.join(" · "))}</small>` : p.idle.drivers.length || p.idle.vehicles.length ? "" : "<br><small>Boşta uygun şoför/araç yok: gerçek yetersizlik.</small>"}</span></li>`).join("")}</ul>` : '<p class="assume">Yok.</p>'}
+  </div>`;
+}
+
 /* ---------- Bugün: günün işini adım adım gösteren açılış sayfası ---------- */
 let bq = "", bflash = "";
 /** Dikkat isteyen durumlar: [renk, metin, gidilecek sayfa]. */
@@ -3599,6 +3667,7 @@ function pageBugun() {
       ${hasPlan ? `<div class="tiles"><div class="tile"><span>Şoför</span><b>${nDrv}</b></div><div class="tile"><span>Araç (en yoğun an)</span><b>${peakVehicles(vehicles)}</b></div><div class="tile"><span>Sefer</span><b>${vehicles.reduce((a, v) => a + v.trips.length, 0)}</b></div><div class="tile"><span>Yolcu</span><b>${rows.length}</b></div></div>
       <ul class="alerts" style="margin-top:10px">${att.length ? att.map(([c, t, pg]) => `<li><span class="pill ${c}">Dikkat</span><span>${esc(t)} <button type="button" class="btn sm" data-pg="${pg}">Aç</button></span></li>`).join("") : '<li><span class="pill ok">Sorun yok</span><span>Plan kurallara uygun, dikkat isteyen nokta görünmüyor.</span></li>'}</ul>` : '<p style="margin:0 0 10px">Plan, personel listesi yüklenince kendiliğinden hesaplanır.</p>'}
       <div class="row" style="margin-top:10px"><button type="button" class="btn primary" data-pg="genel" ${dis}>Planı gör</button><button type="button" class="btn" data-pg="araclar" ${dis}>Araçlar ve rotalar</button><button type="button" class="btn" data-pg="planla">Plan ayarları</button></div></div>
+    ${problemsCard()}
     <div class="card" id="bg-send"><h3>3 · Haber ver ${pill(hasPlan && nDrv > 0 && sentD === nDrv && (!phones || sentP === rows.length))}</h3>
       <p style="margin:0 0 4px"><b>Şoförler:</b> ${sentD} / ${nDrv} gönderildi</p>${bar(sentD, nDrv)}
       ${!FL && hasPlan ? '<p class="assume">Şoför telefonları girilmemiş. WhatsApp ile göndermek için önce Şoförler ve Araçlar sayfasında şoförleri ve telefonlarını gir.</p>' : noPhoneD ? `<p class="assume">${noPhoneD} şoförün telefonu yok.</p>` : ""}
