@@ -80,16 +80,16 @@ const fold = (s) => String(s ?? "").toLocaleLowerCase("tr-TR").replace(/[çğı�
 const URLS = ["https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"]; // yalnızca Excel okuyucu gömülü değilse (geliştirme kopyası) kullanılır
 function loadXlsx() { return new Promise(async (res, rej) => { if (window.XLSX) return res(); for (const u of URLS) { try { await new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); if (window.XLSX) return res(); } catch (e) {} } rej(new Error("Excel okuyucu yüklenemedi (internet gerekli).")); }); }
 async function sheetsOf(file) { await loadXlsx(); const wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); return wb.SheetNames.slice(0, 12).map((n) => ({ name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: "" }) })); }
-let last = null;
+let last = null, badLines = []; // elle yazılan satırlardan okunamayanlar: sessizce atlanmaz, sonuçta uyarı olarak gösterilir
 /** "Ad: değer" satırlarını [ad, sayı] listesine çevirir (virgüllü ondalık ve binlik nokta kabul edilir). */
-function parseKV(text) { const out = []; for (const ln of String(text || "").split(/\n/)) { const m = /^\s*(.*?)\s*:\s*([\d.,]+)\s*$/.exec(ln); if (!m) continue; let s = m[2]; s = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; const v = Number(s); if (m[1] && Number.isFinite(v) && v > 0) out.push([m[1], v]); } return out; }
+function parseKV(text, label) { const out = []; for (const ln of String(text || "").split(/\n/)) { if (!ln.trim()) continue; const m = /^\s*(.*?)\s*:\s*([\d.,]+)\s*$/.exec(ln); if (!m) { badLines.push(`${label}: “${ln.trim()}”`); continue; } let s = m[2]; s = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; const v = Number(s); if (m[1] && Number.isFinite(v) && v > 0) out.push([m[1], v]); else badLines.push(`${label}: “${ln.trim()}”`); } return out; }
 /** Elle yazılan sözleşme: Audit.parseContract biçiminde sayfa satırları üretir ("Araç Tipi" ve "Hat" blokları). */
-function manualContractRows() { const t = parseKV($("man-tar") ? $("man-tar").value : ""), h = parseKV($("man-hat") ? $("man-hat").value : ""); if (!t.length && !h.length) return null; const r = []; if (t.length) { r.push(["Araç Tipi", "TL/km"], ...t, []); } if (h.length) r.push(["Hat", "km"], ...h); return r; }
+function manualContractRows() { const t = parseKV($("man-tar") ? $("man-tar").value : "", "Tarife"), h = parseKV($("man-hat") ? $("man-hat").value : "", "Hat km"); if (!t.length && !h.length) return null; const r = []; if (t.length) { r.push(["Araç Tipi", "TL/km"], ...t, []); } if (h.length) r.push(["Hat", "km"], ...h); return r; }
 /** "41 EM 7712: 10-14, 20" satırlarından bakım aralıkları (ay günü). */
-function parseManualMaint(text) { const out = []; for (const ln of String(text || "").split(/\n/)) { const m = /^\s*(.*?)\s*:\s*([\d,\s-]+)$/.exec(ln); if (!m) continue; const plate = Audit.normalizePlate(m[1]); if (!plate) continue; for (const part of m[2].split(",")) { const r = /^\s*(\d{1,2})\s*(?:-\s*(\d{1,2}))?\s*$/.exec(part); if (!r) continue; const a = Number(r[1]), b = r[2] ? Number(r[2]) : a; if (a >= 1 && b >= a && b <= 31) out.push({ plate, fromDay: a, toDay: b, kaynak: "Elle girildi" }); } } return out; }
-function parseSun(text, month) { const out = []; for (const ln of String(text || "").split(/\n/)) { const m = /^\s*(.*?)\s*:\s*([\d,\s]+)$/.exec(ln); if (!m) continue; const plate = Audit.normalizePlate(m[1]); m[2].split(/[,\s]+/).filter(Boolean).forEach((d) => out.push({ plate: plate || undefined, day: Number(d) })); } return out; }
+function parseManualMaint(text) { const out = []; for (const ln of String(text || "").split(/\n/)) { if (!ln.trim()) continue; const m = /^\s*(.*?)\s*:\s*([\d,\s-]+)$/.exec(ln), plate = m ? Audit.normalizePlate(m[1]) : ""; if (!m || !plate) { badLines.push(`Bakım: “${ln.trim()}”`); continue; } for (const part of m[2].split(",")) { const r = /^\s*(\d{1,2})\s*(?:-\s*(\d{1,2}))?\s*$/.exec(part); const a = r ? Number(r[1]) : 0, b = r ? (r[2] ? Number(r[2]) : a) : 0; if (r && a >= 1 && b >= a && b <= 31) out.push({ plate, fromDay: a, toDay: b, kaynak: "Elle girildi" }); else badLines.push(`Bakım: “${ln.trim()}” içinde “${part.trim()}” okunamadı`); } } return out; }
+function parseSun(text, month) { const out = []; for (const ln of String(text || "").split(/\n/)) { if (!ln.trim()) continue; const m = /^\s*(.*?)\s*:\s*([\d,\s]+)$/.exec(ln); if (!m) { badLines.push(`Pazar talebi: “${ln.trim()}”`); continue; } const plate = Audit.normalizePlate(m[1]); m[2].split(/[,\s]+/).filter(Boolean).forEach((d) => out.push({ plate: plate || undefined, day: Number(d) })); } return out; }
 async function run() {
-  const msg = $("msg"); msg.textContent = ""; const fi = $("f-inv").files[0];
+  const msg = $("msg"); msg.textContent = ""; badLines = []; const fi = $("f-inv").files[0];
   if (!fi) { msg.textContent = "Önce fatura dosyasını seç."; return; }
   try {
     msg.textContent = "Okunuyor…";
@@ -107,7 +107,7 @@ async function run() {
     let vehRows = []; const fv = $("f-veh").files[0]; if (fv) { const vs = await sheetsOf(fv); vehRows = (vs.find((s) => s.rows.some((r) => r.some((x) => fold(x) === "plaka"))) || { rows: [] }).rows; }
     const mn = Audit.parseMaintenanceNotes(vehRows, year, month), manM = parseManualMaint($("man-mnt").value), maintenance = mn.intervals.concat(manM);
     const res = Audit.auditInvoice({ sheets: { contract: c.rows, daily: d.rows, invoice: f.rows }, maintenance, sundayApproved: parseSun($("sun").value, month), month: { year, month } });
-    last = { res, month, year, maintN: maintenance.length, unc: mn.belirsiz, hadVeh: !!fv, found };
+    last = { res, month, year, maintN: maintenance.length, unc: mn.belirsiz, hadVeh: !!fv, found, bad: badLines.slice() };
     draw(); msg.textContent = `${res.items.length} fark bulundu.`;
   } catch (e) { msg.textContent = e.message; }
 }
@@ -115,6 +115,7 @@ function draw() {
   const { res, month, year, maintN, unc, hadVeh } = last, s = res.summary;
   const rf = $("rp-firm").value.trim(), rpp = $("rp-prep").value.trim(), today = new Date().toLocaleDateString("tr-TR");
   $("out").innerHTML = `<div class="print-only"><h2 style="margin:0 0 6px">Taşeron fatura denetimi · görüşme raporu</h2><p style="margin:0 0 10px">Taşeron / firma: <b>${esc(rf || "—")}</b> · Dönem: <b>${AY[month]} ${year}</b> · Rapor tarihi: <b>${today}</b> · Hazırlayan: <b>${esc(rpp || "—")}</b></p></div><div class="tiles"><div class="tile"><span>Faturalanan genel toplam</span><b>${TL(s.faturaGenelToplam)}</b></div><div class="tile"><span>Doğru genel toplam</span><b>${TL(s.dogruGenelToplam)}</b></div><div class="tile"><span>Fazla ödeme (KDV dahil)</span><b class="bad">${TL(s.toplamFazlaOdeme)}</b></div></div>
+  ${last.bad.length ? `<div class="note"><b>${last.bad.length} elle yazılan satır okunamadı ve denetime KATILMADI:</b> ${last.bad.map(esc).join(" · ")}. Biçim: “ad: değer” (örn. Minibüs: 28,5 · 41 EM 7712: 10-14).</div>` : ""}
   <p class="small">Dönem: ${AY[month]} ${year}.${$("msg").dataset.warn ? ` <b class="bad">${esc($("msg").dataset.warn)}</b>` : ""}</p>
   ${hadVeh ? (maintN ? "" : `<div class="note">Araç listesinde bu aya ait bakım/arıza günü bulunamadı.</div>`) : `<div class="note">Araç listesi yüklenmedi: bakım günü farkları bulunamaz.</div>`}
   ${unc.length ? `<div class="note"><b>Belirsiz araç notları (denetime katılmadı):</b> ${unc.map((u) => esc(u.plate + ": " + u.metin)).join(" · ")}</div>` : ""}
