@@ -3723,12 +3723,15 @@ function smallReason(t, ins) {
 }
 /** Günün üç soru listesi. */
 /** Servissiz kalan seferler için somut ek kaynak önerisi: en az kaç ek şoför / araç (kaç kişilik) gerekir, ya da kaç taksi. Aralıklar çakışmıyorsa (10 dk boş geçiş payıyla) aynı şoför/araç sırayla kullanılır. */
-function extraNeed(vs) {
+function extraNeed(vs, idle) {
   const un = []; vs.forEach((v) => v.trips.forEach((t) => { if (v.driverMissing || !t.vid) un.push({ s: t.start, e: t.arrive, n: t.stops.length, noDriver: !!v.driverMissing, text: `${t.wp.name} ${t.out ? "dönüş" : "giriş"} ${t.shift || ""} · ${hmTxt(t.start)}–${hmTxt(t.arrive)} · ${t.stops.length} kişi` }); }));
   if (!un.length) return null;
   const pack = (items) => { const lanes = []; items.slice().sort((a, b) => a.s - b.s).forEach((x) => { const l = lanes.find((e) => e + 10 <= x.s); if (l === undefined) lanes.push(x.e); else lanes[lanes.indexOf(l)] = x.e; }); return lanes.length; };
   const people = un.reduce((a, x) => a + x.n, 0), cap = Math.max(...un.map((x) => x.n));
-  return { people, trips: un.length, list: un.map((x) => x.text), drivers: pack(un.filter((x) => x.noDriver)), vehicles: pack(un), minCap: cap, taxis: Math.ceil(people / 4) };
+  // Boşta (planda kullanılmayan) uygun araç varsa "ek araç" denmez: yalnızca eksik olan kaynak yazılır.
+  const idleV = ((idle && idle.vehicles) || []).filter((s) => Number((/(\d+) kişilik/.exec(s) || [])[1]) >= cap), idleD = (idle && idle.drivers) || [];
+  const needV = pack(un), needD = pack(un.filter((x) => x.noDriver));
+  return { people, trips: un.length, list: un.map((x) => x.text), drivers: Math.max(0, needD - idleD.length), vehicles: Math.max(0, needV - idleV.length), idleVehicles: idleV.slice(0, needV).map((s) => s.split(" · ")[0]), minCap: cap, taxis: Math.ceil(people / 4) };
 }
 function dayProblems() {
   const ins = vehicles.flatMap((v) => v.trips.filter((t) => !t.out)), long = [], small = [];
@@ -3770,7 +3773,7 @@ function dayProblems() {
   });
   const veryLong = long.filter((x) => x.min > 120), spare = idle.drivers.length > 0 && idle.vehicles.length > 0;
   const un = unserved(vehicles), noSched = (activeW(), W.filter((w) => w.schedPend && !w.left).map((w) => ({ id: w.id, name: w.name, firm: (WP[w.wid] || {}).name || "" })));
-  return { extra: extraNeed(vehicles), long, heavy, small, short, idle, veryLong, longWithSpare: spare ? veryLong.length : 0, unservedPeople: un.people, unservedTrips: un.trips, noSched };
+  return { extra: extraNeed(vehicles, vehicles.idle), long, heavy, small, short, idle, veryLong, longWithSpare: spare ? veryLong.length : 0, unservedPeople: un.people, unservedTrips: un.trips, noSched };
 }
 function problemsCard() {
   if (!groups.length) return "";
@@ -3787,7 +3790,7 @@ function problemsCard() {
     ${p.small.length ? `<ul class="alerts">${p.small.slice(0, 15).map((x) => `<li><span class="pill wait">${x.n} kişi</span><span>${esc(x.firm)} ${x.time} · ${esc(x.names.join(", "))} · ${esc(x.driver || "")} / ${esc(x.plate || "")}<br><small>Neden: ${esc(x.reason)}</small></span></li>`).join("")}${more(p.small.length, 15)}</ul>` : '<p class="assume">Yok.</p>'}
     ${FL && FL.vehicles.some((v) => v.pend && !v.pendDone) ? `<h4 style="margin:10px 0 4px">${pill("wait", FL.vehicles.filter((v) => v.pend && !v.pendDone).length)} araçta arıza/bakım tarihi belli değil: müsait sayılıyor</h4><ul class="alerts">${FL.vehicles.filter((v) => v.pend && !v.pendDone).map((v) => `<li><span class="pill wait">${esc(v.plate)}</span><span>Hangi günlerde serviste? <input type="date" data-pf="${v.id}" value="${esc(planDate)}" aria-label="Başlangıç"> – <input type="date" data-pt="${v.id}" value="${esc(planDate)}" aria-label="Bitiş"> <button type="button" class="btn sm" data-pset="${v.id}">Bu aralıkta serviste</button> <button type="button" class="btn sm" data-pok="${v.id}">Arıza yok / geçti</button></span></li>`).join("")}</ul>` : ""}
     <h4 style="margin:10px 0 4px">${p.unservedPeople ? pill("bad", p.unservedPeople + " kişi") : pill("ok", "0")} servissiz kalan yolcu${p.unservedPeople ? ` (${p.unservedTrips} sefer şoförsüz ya da araçsız)` : ""}</h4>
-    ${p.extra ? `<p class="assume" style="margin:4px 0"><b>Çözüm önerisi:</b> ${p.extra.people} kişi için en az ${p.extra.vehicles} ek araç${p.extra.drivers ? ` ve ${p.extra.drivers} ek şoför` : ""} gerekir (araç en az ${p.extra.minCap} kişilik); ya da geçici olarak yaklaşık ${p.extra.taxis} taksi (4 kişilik). Seferler: ${esc(p.extra.list.slice(0, 4).join(" | "))}${p.extra.list.length > 4 ? " …" : ""}. Bu kaynak yoksa bu kişilere servis verilemez; taşeronla görüş.</p>` : ""}
+    ${p.extra ? `<p class="assume" style="margin:4px 0"><b>Çözüm önerisi:</b> ${p.extra.people} kişi için ${p.extra.vehicles ? `en az ${p.extra.vehicles} ek araç` : `ek araç gerekmez (boşta uygun araç var: ${esc(p.extra.idleVehicles.join(", "))})`}${p.extra.drivers ? ` ${p.extra.vehicles ? "ve" : "ama"} ${p.extra.drivers} ek şoför` : ""} gerekir (araç en az ${p.extra.minCap} kişilik); ya da geçici olarak yaklaşık ${p.extra.taxis} taksi (4 kişilik). Seferler: ${esc(p.extra.list.slice(0, 4).join(" | "))}${p.extra.list.length > 4 ? " …" : ""}. Bu kaynak yoksa bu kişilere servis verilemez; taşeronla görüş.</p>` : ""}
     ${p.noSched.length ? `<h4 style="margin:10px 0 4px">${pill("wait", p.noSched.length)} kişi çizelgede yok: onayını bekliyor, plana GİRMİYOR</h4><p class="assume">Çizelgede satırı olmayan kişi ayrılmış olabilir; sen onaylamadan servis planlanmaz: ${esc(p.noSched.slice(0, 8).map((x) => x.name).join(", "))}${p.noSched.length > 8 ? " …" : ""}. <button type="button" class="btn sm" id="bg-schedok">Hepsi çalışıyor, plana al</button> <button type="button" class="btn sm" id="bg-left">Hepsi ayrıldı</button></p>` : ""}
     <h4 style="margin:10px 0 4px">${p.short.length ? pill("bad", p.short.length) : pill("ok", "0")} eksik satırı (şoför/araç)</h4>
     ${p.short.length ? `<ul class="alerts">${p.short.map((x) => `<li>${pill(x.suspicious ? "bad" : "wait", x.suspicious ? "Kontrol et" : "Neden belli")}<span>${esc(x.text)}<br><small><b>Öneri:</b> ${/şoför yok/.test(x.text) ? `bu aralık için ek şoför ya da taksi (${esc((/(\d\d:\d\d–\d\d:\d\d)/.exec(x.text) || [])[1] || "")})` : "bu sefer için ek araç ve şoför (taşeronla görüş)"}</small>${x.idleWhy.length ? `<br><small>Ayrıntı: ${esc(x.idleWhy.join(" · "))}</small>` : p.idle.drivers.length || p.idle.vehicles.length ? "" : "<br><small>Boşta uygun şoför/araç yok: gerçek yetersizlik.</small>"}</span></li>`).join("")}</ul>` : '<p class="assume">Yok.</p>'}
