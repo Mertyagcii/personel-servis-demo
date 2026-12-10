@@ -168,6 +168,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     #print-area tr { page-break-inside: avoid; }
   }
   nav .more { display: none; }
+  /* Görünüm (rol) seçiliyken ana menüde yalnızca role uygun sayfalar durur; geri kalanı geniş ekranda da “Diğer” altına katlanır (hiçbiri silinmez). */
+  nav.roled .more { display: inline-block; white-space: nowrap; font-weight: 600; background: var(--side-active); }
+  nav.roled:not(.open) [data-sec="2"] { display: none; }
+  nav #role-box { display: block; margin: 6px 0 10px; font-size: 11px; color: var(--side-muted, #9aa4b2); text-transform: uppercase; letter-spacing: .06em; }
+  nav #role-box select { display: block; width: 100%; margin-top: 4px; }
   @media (max-width: 860px) {
     nav .more { display: inline-block; white-space: nowrap; font-weight: 600; background: var(--side-active); }
     nav:not(.open) [data-sec="2"] { display: none; }
@@ -293,6 +298,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   <nav aria-label="Sayfalar">
     <div class="brand">Servis Yönetimi</div>
     <label id="tenant-box" hidden>Hesap<select id="tenant"></select></label>
+    <label id="role-box">Görünüm<select id="role"><option value="hepsi">Tüm sayfalar</option><option value="fabrika">Fabrika servis sorumlusu</option><option value="taseron">Servis şirketi (taşeron)</option></select></label>
     <div class="links" id="nav"></div>
   </nav>
   <main id="page"></main>
@@ -2310,7 +2316,7 @@ const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
 /* ---- Ayarlar, yolcu bilgilendirme durumu, telefon yardımcıları ---- */
-let OPT = { mgr: "", pphone: false }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
+let OPT = { mgr: "", pphone: false, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("opt-v1") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("opt-v1", JSON.stringify(OPT)); } catch (e) {} };
 let pwSent = {}; // yolcuya haber verildi işareti: "gün|kişi no" → true
@@ -3872,7 +3878,13 @@ function afterYolcu() {
 
 /* ---------- Çatı ---------- */
 /* Telefon menüsünde ilk görünenler; geri kalanı "Diğer" altında (masaüstünde hepsi görünür) */
-const NAV_PRIMARY = new Set(["bugun", "hazirla", "genel", "araclar", "sofor", "yolcu", "personel", "asistan", "fatura"]);
+/** Görünüm (rol): hiçbir sayfa kaldırılmaz; seçilen role göre ana menüde hangi sayfalar görünür, kalanlar “Diğer” altında durur. */
+const NAV_ROLES = {
+  hepsi: new Set(["bugun", "hazirla", "genel", "araclar", "sofor", "yolcu", "personel", "asistan", "fatura"]),
+  fabrika: new Set(["bugun", "hazirla", "personel", "filo", "yolcu", "sofor", "sorun", "fatura"]), // fabrika servis sorumlusu: günlük iş, veri, taşeron faturası
+  taseron: new Set(["bugun", "hazirla", "genel", "planla", "araclar", "sofor", "yolcu", "personel", "firma", "filo", "sorun", "maliyet", "hakedis", "simulasyon"]), // servis şirketi: firmalar, maliyet, hakediş, simülasyon
+};
+const navPrimary = () => NAV_ROLES[OPT.role] || NAV_ROLES.hepsi;
 let navOpen = false;
 /** Tablo hücrelerine başlık metnini etiket olarak yazar (telefonda satır-kart görünümü için). Tabloya dokunulunca yeniden çalışır. */
 const MOBILE_HIDE = ["Sıra", "Konum"];
@@ -4085,8 +4097,10 @@ function render() {
   saveProgress();
   const t = TENANTS.find((x) => x.id === tenant);
   document.getElementById("tenant").innerHTML = TENANTS.map((x) => `<option value="${x.id}" ${x.id === tenant ? "selected" : ""}>${esc(x.name)}</option>`).join("");
-  document.getElementById("nav").innerHTML = PAGES.map(([id, label, grp], i) => `${i === 0 || PAGES[i - 1][2] !== grp ? `<div class="grp">${grp}</div>` : ""}<button type="button" data-page="${id}" data-sec="${NAV_PRIMARY.has(id) || id === page ? 1 : 2}" ${id === page ? 'aria-current="page"' : ""}>${label}</button>`).join("") + `<button type="button" class="more" id="nav-more" aria-expanded="${navOpen}">${navOpen ? "Daha az ▴" : "Diğer ▾"}</button>`;
+  document.getElementById("nav").innerHTML = PAGES.map(([id, label, grp], i) => `${i === 0 || PAGES[i - 1][2] !== grp ? `<div class="grp" data-sec="${PAGES.some((q) => q[2] === grp && (navPrimary().has(q[0]) || q[0] === page)) ? 1 : 2}">${grp}</div>` : ""}<button type="button" data-page="${id}" data-sec="${navPrimary().has(id) || id === page ? 1 : 2}" ${id === page ? 'aria-current="page"' : ""}>${label}</button>`).join("") + `<button type="button" class="more" id="nav-more" aria-expanded="${navOpen}">${navOpen ? "Daha az ▴" : "Diğer ▾"}</button>`;
+  const rs = document.getElementById("role"); if (rs) { rs.value = NAV_ROLES[OPT.role] ? OPT.role : "hepsi"; rs.onchange = () => { OPT.role = rs.value; saveOpt(); navOpen = false; render(); }; }
   document.querySelector("nav").classList.toggle("open", navOpen);
+  document.querySelector("nav").classList.toggle("roled", OPT.role === "fabrika" || OPT.role === "taseron");
   document.getElementById("page").innerHTML = !t.data ? pageBos() : NEEDS_PLAN.has(page) && !groups.length ? pageNoPlan() : PAGEFN[page]();
   document.querySelectorAll("details.help").forEach((d) => d.addEventListener("toggle", () => { try { localStorage.setItem("help-" + d.dataset.help, d.open ? "open" : "closed"); } catch (e) {} }));
   if (!t.data) return;
