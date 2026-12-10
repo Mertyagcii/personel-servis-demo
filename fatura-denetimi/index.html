@@ -13,7 +13,8 @@ button{font:inherit;border:1px solid var(--line);background:var(--card);color:va
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.tile span{color:var(--muted);font-size:13px}.tile b{display:block;font-size:22px;margin-top:2px}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}.n{text-align:right;white-space:nowrap}
 .bad{color:var(--bad)}.msg{margin-top:8px}.note{border-left:3px solid var(--wait);padding:6px 10px;margin:10px 0;background:color-mix(in srgb,var(--wait) 8%,transparent)}
-@media print{.no-print{display:none!important}body{background:#fff;color:#000}.card,.tile{border-color:#999}}
+.print-only{display:none}.sig{display:flex;gap:40px;margin-top:40px}.sig div{flex:1;border-top:1px solid #000;padding-top:6px;font-size:13px}
+@media print{.print-only{display:block}.no-print{display:none!important}body{background:#fff;color:#000}.card,.tile{border-color:#999}}
 </style>
 </head><body>
 <main>
@@ -29,6 +30,15 @@ button{font:inherit;border:1px solid var(--line);background:var(--card);color:va
 <label>Dosya<input id="f-veh" type="file" accept=".xlsx,.xls"></label>
 <h3 style="margin-top:14px">3 · Yazılı talebi olan Pazar seferleri <span class="small">(isteğe bağlı)</span></h3>
 <label>Her satır: plaka: günler <small class="small">örn. 41 AB 2231: 1,8,15 — boşsa tüm Pazar seferleri “talepsiz” sayılır</small><textarea id="sun"></textarea></label>
+<details style="margin-top:14px"><summary class="small">Sözleşme bilgisi elle gir (sözleşme Excel/sayfası yoksa ya da düzeltmek istersen)</summary>
+<label>Araç tipi tarifesi <small class="small">her satır: araç tipi: TL/km, örn. Minibüs: 28,5</small><textarea id="man-tar" placeholder="Minibüs: 28,5&#10;Midibüs: 33"></textarea></label>
+<label>Hat km <small class="small">her satır: hat adı: tek yön km, örn. Körfez-Yarımca: 25</small><textarea id="man-hat" placeholder="Körfez-Yarımca: 25&#10;Tuzla: 38"></textarea></label>
+<p class="small">Burada yazdığın değer dosyadaki sözleşme sayfasının yerine geçer. Yalnızca bir kısmını yazarsan eksik olanlar dosyadan okunur.</p></details>
+<details style="margin-top:8px"><summary class="small">Bakım/arıza günlerini elle gir</summary>
+<label>Her satır: plaka: gün aralığı <small class="small">örn. 41 EM 7712: 10-14 ya da 41 JL 8843: 23-27, 30</small><textarea id="man-mnt" placeholder="41 EM 7712: 10-14"></textarea></label>
+<p class="small">Seçilen dönemin ay günleri olarak okunur; araç listesindeki notlara ek olarak denetime katılır.</p></details>
+<details style="margin-top:8px"><summary class="small">Görüşme raporu bilgileri (yazdırınca raporun başında ve imza bölümünde çıkar)</summary>
+<div class="form"><label>Taşeron / firma<input id="rp-firm" maxlength="80"></label><label>Hazırlayan<input id="rp-prep" maxlength="80"></label></div></details>
 <div class="row"><button class="p" id="go">Denetle</button></div><p class="msg" id="msg" role="status"></p>
 <p class="small">Dosyalar bu tarayıcıda işlenir; hiçbir yere gönderilmez. Excel okuyucu bu dosyanın içinde gömülüdür, internet gerekmez.</p></div>
 <div id="out"></div>
@@ -71,6 +81,12 @@ const URLS = ["https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js
 function loadXlsx() { return new Promise(async (res, rej) => { if (window.XLSX) return res(); for (const u of URLS) { try { await new Promise((ok, no) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); if (window.XLSX) return res(); } catch (e) {} } rej(new Error("Excel okuyucu yüklenemedi (internet gerekli).")); }); }
 async function sheetsOf(file) { await loadXlsx(); const wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); return wb.SheetNames.slice(0, 12).map((n) => ({ name: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: "" }) })); }
 let last = null;
+/** "Ad: değer" satırlarını [ad, sayı] listesine çevirir (virgüllü ondalık ve binlik nokta kabul edilir). */
+function parseKV(text) { const out = []; for (const ln of String(text || "").split(/\n/)) { const m = /^\s*(.*?)\s*:\s*([\d.,]+)\s*$/.exec(ln); if (!m) continue; let s = m[2]; s = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; const v = Number(s); if (m[1] && Number.isFinite(v) && v > 0) out.push([m[1], v]); } return out; }
+/** Elle yazılan sözleşme: Audit.parseContract biçiminde sayfa satırları üretir ("Araç Tipi" ve "Hat" blokları). */
+function manualContractRows() { const t = parseKV($("man-tar") ? $("man-tar").value : ""), h = parseKV($("man-hat") ? $("man-hat").value : ""); if (!t.length && !h.length) return null; const r = []; if (t.length) { r.push(["Araç Tipi", "TL/km"], ...t, []); } if (h.length) r.push(["Hat", "km"], ...h); return r; }
+/** "41 EM 7712: 10-14, 20" satırlarından bakım aralıkları (ay günü). */
+function parseManualMaint(text) { const out = []; for (const ln of String(text || "").split(/\n/)) { const m = /^\s*(.*?)\s*:\s*([\d,\s-]+)$/.exec(ln); if (!m) continue; const plate = Audit.normalizePlate(m[1]); if (!plate) continue; for (const part of m[2].split(",")) { const r = /^\s*(\d{1,2})\s*(?:-\s*(\d{1,2}))?\s*$/.exec(part); if (!r) continue; const a = Number(r[1]), b = r[2] ? Number(r[2]) : a; if (a >= 1 && b >= a && b <= 31) out.push({ plate, fromDay: a, toDay: b, kaynak: "Elle girildi" }); } } return out; }
 function parseSun(text, month) { const out = []; for (const ln of String(text || "").split(/\n/)) { const m = /^\s*(.*?)\s*:\s*([\d,\s]+)$/.exec(ln); if (!m) continue; const plate = Audit.normalizePlate(m[1]); m[2].split(/[,\s]+/).filter(Boolean).forEach((d) => out.push({ plate: plate || undefined, day: Number(d) })); } return out; }
 async function run() {
   const msg = $("msg"); msg.textContent = ""; const fi = $("f-inv").files[0];
@@ -80,7 +96,7 @@ async function run() {
     const sheets = await sheetsOf(fi), by = (re) => sheets.find((s) => re.test(fold(s.name)));
     const pick = async (file, re) => { const sh = await sheetsOf(file); return sh.find((s) => re.test(fold(s.name))) || sh[0]; };
     const fc = $("f-con").files[0], fd = $("f-day").files[0];
-    const c = fc ? await pick(fc, /sozlesme/) : by(/sozlesme/), d = fd ? await pick(fd, /gunluk|sefer/) : by(/gunluk|sefer/), f = by(/^fatura|fatura$/) || (sheets.length === 1 ? sheets[0] : null);
+    const manC = manualContractRows(), c0 = fc ? await pick(fc, /sozlesme/) : by(/sozlesme/), c = manC ? { name: "elle", rows: (c0 ? c0.rows.concat([[]]) : []).concat(manC) } : c0, d = fd ? await pick(fd, /gunluk|sefer/) : by(/gunluk|sefer/), f = by(/^fatura|fatura$/) || (sheets.length === 1 ? sheets[0] : null);
     const miss = [!c && "sözleşme özeti", !d && "günlük sefer çizelgesi", !f && "fatura"].filter(Boolean);
     if (miss.length) throw new Error(`Eksik: ${miss.join(", ")}. Aynı dosyada ayrı sayfa olarak (sayfa adında “sözleşme”, “günlük/sefer”, “fatura” geçmeli) ya da yukarıdaki ayrı dosya kutularından ver.`);
     let year = 0, month = 0, found = false;
@@ -89,7 +105,7 @@ async function run() {
     if (chosen) { const y2 = Number(pv.slice(0, 4)), m2 = Number(pv.slice(5)); if (found && (y2 !== year || m2 !== month)) msg.dataset.warn = `Dosyadaki dönem ${AY[month]} ${year}, seçtiğin dönem ${AY[m2]} ${y2}: seçtiğin kullanıldı.`; else delete msg.dataset.warn; year = y2; month = m2; found = true; }
     else if (!found) throw new Error("Dosyada dönem (ay) bulunamadı. Yukarıdaki “Denetlenen dönem” kutusundan ayı seç; yanlış ayla denetlemek sonucu bozar.");
     let vehRows = []; const fv = $("f-veh").files[0]; if (fv) { const vs = await sheetsOf(fv); vehRows = (vs.find((s) => s.rows.some((r) => r.some((x) => fold(x) === "plaka"))) || { rows: [] }).rows; }
-    const mn = Audit.parseMaintenanceNotes(vehRows, year, month), maintenance = mn.intervals;
+    const mn = Audit.parseMaintenanceNotes(vehRows, year, month), manM = parseManualMaint($("man-mnt").value), maintenance = mn.intervals.concat(manM);
     const res = Audit.auditInvoice({ sheets: { contract: c.rows, daily: d.rows, invoice: f.rows }, maintenance, sundayApproved: parseSun($("sun").value, month), month: { year, month } });
     last = { res, month, year, maintN: maintenance.length, unc: mn.belirsiz, hadVeh: !!fv, found };
     draw(); msg.textContent = `${res.items.length} fark bulundu.`;
@@ -97,20 +113,23 @@ async function run() {
 }
 function draw() {
   const { res, month, year, maintN, unc, hadVeh } = last, s = res.summary;
-  $("out").innerHTML = `<div class="tiles"><div class="tile"><span>Faturalanan genel toplam</span><b>${TL(s.faturaGenelToplam)}</b></div><div class="tile"><span>Doğru genel toplam</span><b>${TL(s.dogruGenelToplam)}</b></div><div class="tile"><span>Fazla ödeme (KDV dahil)</span><b class="bad">${TL(s.toplamFazlaOdeme)}</b></div></div>
+  const rf = $("rp-firm").value.trim(), rpp = $("rp-prep").value.trim(), today = new Date().toLocaleDateString("tr-TR");
+  $("out").innerHTML = `<div class="print-only"><h2 style="margin:0 0 6px">Taşeron fatura denetimi · görüşme raporu</h2><p style="margin:0 0 10px">Taşeron / firma: <b>${esc(rf || "—")}</b> · Dönem: <b>${AY[month]} ${year}</b> · Rapor tarihi: <b>${today}</b> · Hazırlayan: <b>${esc(rpp || "—")}</b></p></div><div class="tiles"><div class="tile"><span>Faturalanan genel toplam</span><b>${TL(s.faturaGenelToplam)}</b></div><div class="tile"><span>Doğru genel toplam</span><b>${TL(s.dogruGenelToplam)}</b></div><div class="tile"><span>Fazla ödeme (KDV dahil)</span><b class="bad">${TL(s.toplamFazlaOdeme)}</b></div></div>
   <p class="small">Dönem: ${AY[month]} ${year}.${$("msg").dataset.warn ? ` <b class="bad">${esc($("msg").dataset.warn)}</b>` : ""}</p>
   ${hadVeh ? (maintN ? "" : `<div class="note">Araç listesinde bu aya ait bakım/arıza günü bulunamadı.</div>`) : `<div class="note">Araç listesi yüklenmedi: bakım günü farkları bulunamaz.</div>`}
   ${unc.length ? `<div class="note"><b>Belirsiz araç notları (denetime katılmadı):</b> ${unc.map((u) => esc(u.plate + ": " + u.metin)).join(" · ")}</div>` : ""}
   <div class="card"><h3>Bulunan farklar (${res.items.length})</h3><div class="wrap"><table><thead><tr><th>Plaka</th><th>Fark</th><th>Gerekçe</th><th class="n">KDV hariç</th><th class="n">KDV dahil</th></tr></thead><tbody>
   ${res.items.map((x) => `<tr><td>${esc(x.plate || "—")}</td><td>${esc(KIND[x.kind] || x.kind)}</td><td>${esc(x.aciklama)}</td><td class="n">${TL(x.farkTL)}</td><td class="n">${TL(x.farkTLKdvli)}</td></tr>`).join("") || '<tr><td colspan="5">Fark bulunmadı.</td></tr>'}</tbody></table></div>
   ${s.uyarilar.length ? `<ul class="small">${s.uyarilar.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
-  <div class="row no-print"><button id="b-csv">CSV indir</button><button id="b-xlsx">Excel (.xlsx) indir</button><button id="b-print">Yazdır / PDF</button></div></div>
+  <div class="row no-print"><button id="b-report" class="p">Görüşme raporu (PDF / yazdır)</button><button id="b-csv">CSV indir</button><button id="b-xlsx">Excel (.xlsx) indir</button><button id="b-print">Yazdır / PDF</button></div></div>
   <div class="card"><h3>Satır satır <span class="small">faturalanan / doğru</span></h3><div class="wrap"><table><thead><tr><th>Plaka</th><th>Hat</th><th class="n">Faturalanan</th><th class="n">Doğru</th><th class="n">Fark</th></tr></thead><tbody>
-  ${s.satirlar.map((x) => `<tr><td>${esc(x.plate)}</td><td>${esc(x.hat)}</td><td class="n">${TL(x.faturalanan)}</td><td class="n">${TL(x.dogru)}</td><td class="n ${x.fark ? "bad" : ""}">${TL(x.fark)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  ${s.satirlar.map((x) => `<tr><td>${esc(x.plate)}</td><td>${esc(x.hat)}</td><td class="n">${TL(x.faturalanan)}</td><td class="n">${TL(x.dogru)}</td><td class="n ${x.fark ? "bad" : ""}">${TL(x.fark)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="print-only"><p style="font-size:12px">Bu rapor bir kontrol raporudur; hukuki itiraz yerine geçmez. Farklar sözleşme özeti, günlük sefer çizelgesi ve araç bakım kayıtlarına göre hesaplanmıştır; taşeronla birlikte doğrulanmalıdır.</p><div class="sig"><div>Hazırlayan: ${esc(rpp || "…………………")}<br>İmza / tarih</div><div>Taşeron yetkilisi: ${esc(rf || "…………………")}<br>İmza / tarih</div></div></div>`;
   const rows = [["Plaka", "Fark", "Gerekçe", "KDV hariç TL", "KDV dahil TL"], ...res.items.map((x) => [x.plate || "", KIND[x.kind] || x.kind, x.aciklama, x.farkTL, x.farkTLKdvli])];
   $("b-csv").onclick = () => { const t = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n"); save("fatura-farklari.csv", new Blob([t], { type: "text/csv;charset=utf-8" })); };
   $("b-xlsx").onclick = async () => { await loadXlsx(); const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [14, 30, 90, 16, 16].map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, "Farklar"); const ws2 = XLSX.utils.aoa_to_sheet([["Plaka", "Hat", "Faturalanan", "Doğru", "Fark"], ...s.satirlar.map((x) => [x.plate, x.hat, x.faturalanan, x.dogru, x.fark])]); XLSX.utils.book_append_sheet(wb, ws2, "Satırlar"); save("fatura-denetimi.xlsx", new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/octet-stream" })); };
   $("b-print").onclick = () => window.print();
+  $("b-report").onclick = () => { const t = document.title; document.title = `Fatura-denetimi-gorusme-raporu-${year}-${String(month).padStart(2, "0")}`; window.print(); document.title = t; };
 }
 function save(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 $("go").onclick = run;
