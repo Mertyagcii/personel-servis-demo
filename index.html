@@ -676,7 +676,7 @@ function planDayHat(ws, wps, cap) {
   return Planner.planDay(ws.map((w) => ({ ...w, group: (htm.map.get(String(w.id)) || {}).hat || "" })), wps, { ...cfg, capacity: cap, groupCapacity: gc, travel: TRAVEL }).vehicles;
 }
 function planFor(cap) {
-  const key = dataVer + ":" + cap + ":" + (cfg.hatMode ? "h" : "") + (cfg.splitLongOut ? "s" : "") + (cfg.splitAggressive ? "a" : "");
+  const key = dataVer + ":" + cap + ":" + cfg.maxTripMin + ":" + (cfg.hatMode ? "h" : "") + (cfg.splitLongOut ? "s" : "") + (cfg.splitAggressive ? "a" : "");
   if (!planCache.has(key)) {
     const ws = activeW().map((w) => ({ id: String(w.id), lat: w.lat, lng: w.lng, workplaceId: String(w.wid), shift: w.shift, exit: w.exit || undefined, dropFirst: !!w.safe }));
     const wps = WP.map((w, i) => ({ id: String(i), name: w.name, lat: w.lat, lng: w.lng }));
@@ -1496,6 +1496,26 @@ function fleetPlan() {
     }
   } finally { cfg = cfg0; }
   return best.g;
+}
+/** Aylık maliyet tahmini (Maliyet sayfasıyla aynı formül) verilen plan için: yakıt + şoför + araç sabit gideri. */
+function costOfPlan(vs) {
+  const km = vs.reduce((a, v) => a + v.km, 0) * cost.days;
+  return km / 100 * cost.lper100 * cost.fuel + cost.driver * vs.length + cost.fixed * peakVehicles(vs);
+}
+/** Yolculuk süresi sınırı önizlemesi: aynı gün, farklı "en uzun sefer" değerleriyle plan kurulup karşılaştırılır. Mevcut plan ve ayar DEĞİŞMEZ. */
+let ridePrevRows = null;
+const RIDE_LIMITS =[0, 120, 90, 75, 60]; // 0 = sınır yok (240 dk)
+function ridePreview() {
+  const cfg0 = cfg, rows = [];
+  try {
+    for (const L of RIDE_LIMITS) {
+      cfg = { ...cfg0, maxTripMin: L || 240 }; applyCfg();
+      const vs = buildFrom(fleetPlan()), un = unserved(vs).people;
+      let over = 0, pax = 0; vs.forEach((v) => v.trips.forEach((t) => { if (FL && (v.driverMissing || !t.vid)) return; t.stops.forEach((s, n) => { pax++; if (rideMinOf(t, n) > (L || 90)) over++; }); }));
+      rows.push({ limit: L, trips: vs.reduce((a, v) => a + v.trips.length, 0), drivers: vs.length, peak: peakVehicles(vs), over, un, cost: costOfPlan(vs), max: Math.max(0, ...vs.flatMap((v) => v.trips.flatMap((t) => t.stops.map((s, n) => rideMinOf(t, n))))) });
+    }
+  } finally { cfg = cfg0; applyCfg(); }
+  return rows;
 }
 function effCapacity() {
   if (!cfg.fleetCaps || !FL) return capacity;
@@ -2978,6 +2998,10 @@ function pagePlanla() {
         <div class="row wide"><button class="btn primary" type="submit">Planı yeniden hesapla</button><button class="btn" type="button" id="p-reset">Varsayılana dön</button></div>
       </form>
       <p class="assume">Yeniden hesaplamada, aynı kalan seferlerin şoför ekranındaki ilerlemesi korunur; değişen seferler baştan başlar.</p></div>
+    <div class="card" id="ride-card"><h3>Yolculuk süresi sınırı <small>şu an en uzun sefer ${cfg.maxTripMin} dk</small></h3>
+      <p class="assume" style="margin:0 0 8px">Sınır zorunlu değildir; varsayılan ayar değişmez. Aşağıdaki hesap, bugünün planını farklı sınırlarla kurup sefer sayısını ve tahmini aylık maliyeti karşılaştırır. Plan o an değişmez, beğendiğini “Uygula” ile seçersin.</p>
+      <div class="row"><button type="button" class="btn" id="ride-go">${ridePrevRows ? "Yeniden hesapla" : "Karşılaştır"}</button><span class="msg" id="ride-msg" role="status"></span></div>
+      ${ridePrevRows ? `<div style="overflow-x:auto"><table class="tbl" id="ride-tbl"><thead><tr><th>Sınır</th><th class="n">Sefer</th><th class="n">Şoför</th><th class="n">En yoğun araç</th><th class="n">Sınırı aşan yolcu</th><th class="n">En uzun yolculuk</th><th class="n">Servissiz kişi</th><th class="n">Aylık maliyet (tahmin)</th><th></th></tr></thead><tbody>${ridePrevRows.map((r) => `<tr><td>${r.limit ? r.limit + " dk" : "Sınır yok"}</td><td class="n">${r.trips}</td><td class="n">${r.drivers}</td><td class="n">${r.peak}</td><td class="n">${r.over}</td><td class="n">${r.max} dk</td><td class="n">${r.un}</td><td class="n">${cost.fuel && cost.lper100 ? tl(r.cost) : "—"}${cost.driver && cost.fixed ? "" : ' <small>(eksik)</small>'}</td><td>${(r.limit || 240) === cfg.maxTripMin ? "<small>şu an</small>" : `<button type="button" class="btn" data-ride="${r.limit || 240}">Uygula</button>`}</td></tr>`).join("")}</tbody></table></div><p class="assume">Maliyet: Maliyet sayfasındaki yakıt, şoför ve araç sabit gideri girdileriyle, bugünün planı × ${cost.days} gün. Sınır düştükçe seferler kısalır ama genelde sefer ve araç artar; “Servissiz kişi” artıyorsa filo bu sınıra yetmiyor demektir.</p>` : ""}</div>
     <div class="card"><h3>Garaj <small>${cfg.garage ? "tanımlı" : "tanımlı değil"}</small></h3>
       <div class="form"><label class="wide">Garaj adresi<input id="gar-addr" placeholder="Garajın adresi (ilçe/il)" value="${esc(cfg.garage ? cfg.garage.address || "" : "")}"></label>
         <label>Enlem (elle)<input id="gar-lat" inputmode="decimal"></label><label>Boylam (elle)<input id="gar-lng" inputmode="decimal"></label>
@@ -3076,7 +3100,9 @@ function afterPlanla() {
     cfg = { ...cfg, holidays: [...new Set(lines)].sort() }; saveData(); replan(); logChange(`Servis yapılmayan günler güncellendi (${cfg.holidays.length} gün)`); planflash = `Servis yapılmayan günler kaydedildi (${cfg.holidays.length}). ${planLine()}.`; render();
   };
   /* garaj ve tatil günleri ayar değil kayıttır: varsayılana dönüşte silinmez */
-  g("p-reset").onclick = () => { cfg = { ...Planner.DEFAULT_CONFIG, mergeSmallMin: 60, mergeSmallBelow: 3, ...(cfg.garage ? { garage: cfg.garage } : {}), ...(cfg.holidays ? { holidays: cfg.holidays } : {}) }; applyCfg(); capacity = cfg.capacity; replan(); planflash = `Varsayılan ayarlara dönüldü: ${planLine()}.`; render(); };
+  g("ride-go").onclick = () => { g("ride-msg").textContent = "Hesaplanıyor…"; setTimeout(() => { ridePrevRows = ridePreview(); render(); }, 30); };
+  document.querySelectorAll("[data-ride]").forEach((b) => { b.onclick = () => { cfg = { ...cfg, maxTripMin: Number(b.dataset.ride) }; applyCfg(); replan(); logChange("Yolculuk süresi sınırı değişti"); planflash = `En uzun sefer ${cfg.maxTripMin} dk yapıldı: ${planLine()}.`; ridePrevRows = null; render(); }; });
+  g("p-reset").onclick =() => { cfg = { ...Planner.DEFAULT_CONFIG, mergeSmallMin: 60, mergeSmallBelow: 3, ...(cfg.garage ? { garage: cfg.garage } : {}), ...(cfg.holidays ? { holidays: cfg.holidays } : {}) }; applyCfg(); capacity = cfg.capacity; replan(); planflash = `Varsayılan ayarlara dönüldü: ${planLine()}.`; render(); };
   g("gar-go").onclick = async () => {
     const msg = g("gar-msg"), addr = g("gar-addr").value.trim();
     if (!addr && !g("gar-lat").value.trim()) { msg.textContent = "Adres ya da enlem/boylam yaz."; return; }
