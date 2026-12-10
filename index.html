@@ -2405,6 +2405,15 @@ function passengerMsg(r) {
 let waSent = {};
 try { waSent = JSON.parse(localStorage.getItem("wa-v1") || "{}"); } catch (e) {}
 const waKey = (v) => `${planDate}|${v.driverId || "i" + v.idx}|${hash(v.trips.map((t) => `${t.out ? "o" : "i"}${Math.round(t.start)}${t.plate}${t.stops.map((s) => s.id).join(".")}`).join("/"))}`;
+/** Haber verme durumu: "sent" (şu anki plana göre gönderildi), "changed" (gönderilmişti ama plan sonradan değişti: yeniden gönder), "todo" (hiç gönderilmedi). */
+const sentPrefixes = (obj) => { const s = new Set(); Object.keys(obj).forEach((k) => s.add(k.slice(0, k.lastIndexOf("|")))); return s; };
+function paxStates(rows) { const pre = sentPrefixes(pwSent), m = new Map(); rows.forEach((r) => { const k = pwKey(r.id); m.set(r.id, pwSent[k] ? "sent" : pre.has(k.slice(0, k.lastIndexOf("|"))) ? "changed" : "todo"); }); return m; }
+function drvStates(vs) { const pre = sentPrefixes(waSent), m = new Map(); vs.forEach((v) => { if (v.driverMissing) return; const k = waKey(v); m.set(v, waSent[k] ? "sent" : pre.has(k.slice(0, k.lastIndexOf("|"))) ? "changed" : "todo"); }); return m; }
+/** Firma + giriş vardiyası bazında tek toplu metin (amirin gruba/panoya koyması için): yalnızca ad, alış saati, araç; adres ve telefon YOK. */
+function shiftSummaries(rows) {
+  const g = new Map(); rows.forEach((r) => { const k = WP[r.wid].name + "|" + r.shift; if (!g.has(k)) g.set(k, { firm: WP[r.wid].name, shift: r.shift, rows: [] }); g.get(k).rows.push(r); });
+  return [...g.values()].sort((a, b) => a.firm.localeCompare(b.firm, "tr") || a.shift.localeCompare(b.shift)).map((x) => ({ ...x, text: `${x.firm} · ${trDate(planDate)} · ${x.shift} vardiyası servis listesi (${x.rows.length} kişi):\n` + x.rows.sort((a, b) => a.when - b.when).map((r) => `${clockD(r.when)} · ${r.name} · ${r.t.plate} (${r.v.driver})`).join("\n") }));
+}
 const saveWa = () => { try { localStorage.setItem("wa-v1", JSON.stringify(waSent)); } catch (e) {} };
 const maskPhone = (p) => (p ? p.slice(0, 6) + " *** ** " + p.slice(-2) : "");
 const driverRec = (v) => (FL && v.driverId ? FL.drivers.find((d) => String(d.id) === v.driverId) : null);
@@ -2549,7 +2558,8 @@ function pageHazirla() {
     const dr = driverRec(v), phone = dr && dr.phone ? dr.phone : "", parts = v.driverMissing ? [] : waParts(v), sent = !!waSent[waKey(v)];
     const act = !FL ? '<span class="msg">Önce Şoförler ve Araçlar sayfasında kayıt gir</span>' : v.driverMissing ? '<span class="pill bad">Şoför atanmadı</span>' : !phone ? '<span class="pill wait">Telefon yok</span>' :
       parts.map((p, n) => `<a class="btn sm primary" href="${waLink(phone, p)}" target="_blank" rel="noopener">WhatsApp${parts.length > 1 ? ` ${n + 1}/${parts.length}` : ""}</a>`).join(" ") + ` <button type="button" class="btn sm" data-hz="copy" data-i="${v.idx}">Kopyala</button>`;
-    return `<div class="sendrow"><div><b>${esc(v.driver)}</b><small>${phone ? maskPhone(phone) : "telefon yok"} · ${v.trips.length} sefer · ilk kalkış ${clock(v.trips[0].start)}</small></div><div class="row" style="gap:6px">${act}</div><div class="row" style="gap:10px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hz="sent" data-i="${v.idx}" ${sent ? "checked" : ""}> Gönderildi</label><button type="button" class="btn sm" data-hz="page" data-i="${v.idx}" ${v.driverMissing ? "disabled" : ""}>Sayfa indir</button></div></div>`;
+    const chg = !sent && !v.driverMissing && drvStates([v]).get(v) === "changed" ? ' <span class="pill bad">Plan değişti: yeniden gönder</span>' : "";
+    return `<div class="sendrow"><div><b>${esc(v.driver)}</b>${chg}<small>${phone ? maskPhone(phone) : "telefon yok"} · ${v.trips.length} sefer · ilk kalkış ${clock(v.trips[0].start)}</small></div><div class="row" style="gap:6px">${act}</div><div class="row" style="gap:10px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hz="sent" data-i="${v.idx}" ${sent ? "checked" : ""}> Gönderildi</label><button type="button" class="btn sm" data-hz="page" data-i="${v.idx}" ${v.driverMissing ? "disabled" : ""}>Sayfa indir</button></div></div>`;
   }).join("");
   return `${help("hazirla", {
       title: "Bu sayfayı nasıl kullanırım?",
@@ -3202,7 +3212,7 @@ function goPage(p, focus) { page = p; flash = ""; render(); if (focus) focusOn(f
 function bindActions() {
   document.querySelectorAll("[data-pa]").forEach((b) => b.onclick = () => personAction(b.dataset.pa, Number(b.dataset.id)));
   document.querySelectorAll("[data-fa]").forEach((b) => b.onclick = () => firmAction(b.dataset.fa, Number(b.dataset.id)));
-  document.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => goPage(b.dataset.pg, b.dataset.focus));
+  document.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => { if (b.dataset.yf) yf = b.dataset.yf; goPage(b.dataset.pg, b.dataset.focus); });
 }
 
 function currentTrip(v) { const k = v.trips.findIndex((t) => !t.done); return k < 0 ? null : { t: v.trips[k], k }; }
@@ -3855,6 +3865,8 @@ function pageBugun() {
   const rows = hasPlan ? tripRows() : [], sentP = rows.filter((r) => pwSent[pwKey(r.id)]).length, phones = rows.filter((r) => phoneOf(r.id)).length;
   const noPhoneD = hasPlan && FL ? vehicles.filter((v) => !v.driverMissing && !(driverRec(v) && driverRec(v).phone)).length : 0;
   const att = hasPlan ? attention() : [];
+  const chP = hasPlan ? [...paxStates(rows).values()].filter((x) => x === "changed").length : 0, chD = hasPlan ? [...drvStates(vehicles).values()].filter((x) => x === "changed").length : 0;
+  const ld = hasPlan ? driverLoad(vehicles) : null;
   const pill = (ok) => `<span class="pill ${ok ? "ok" : "wait"}">${ok ? "Tamam" : "Bekliyor"}</span>`;
   const bar = (n, m) => `<div class="progress" role="img" aria-label="${n} / ${m}"><div style="width:${m ? Math.round(n / m * 100) : 0}%"></div></div>`;
   const dis = hasPlan ? "" : "disabled";
@@ -3882,11 +3894,13 @@ function pageBugun() {
         <div class="row"><button type="button" class="btn" id="bg-bulkgo">Gelmeyenleri işaretle</button></div></details></div>
     <div class="card"><h3>2 · Plan ${pill(hasPlan)}</h3>
       ${hasPlan ? `<div class="tiles"><div class="tile"><span>Şoför</span><b>${nDrv}</b></div><div class="tile"><span>Araç (en yoğun an)</span><b>${peakVehicles(vehicles)}</b></div><div class="tile"><span>Sefer</span><b>${vehicles.reduce((a, v) => a + v.trips.length, 0)}</b></div><div class="tile"><span>Yolcu</span><b>${rows.length}</b></div></div>
+      <p class="assume" style="margin:8px 0 0">Plan şu şoför kurallarına göre kuruldu: mesai aralığı ${cfg.maxSpanMin / 60} sa, direksiyon ${cfg.maxDriveMin / 60} sa, kesintisiz sürüş ${cfg.maxContinuousDriveMin / 60} sa · ${cfg.rulesSrc ? `kaynak: ${esc(cfg.rulesSrc)}${cfg.rulesDate ? " (" + esc(cfg.rulesDate) + ")" : ""}` : '<span class="pill wait">kaynak yazılmadı: doğrulanmamış varsayım</span>'} <button type="button" class="btn sm" data-pg="planla">Kuralları düzenle</button>${ld && ld.total ? `<br>En yüklü şoför: ${esc(ld.topName)}, mesai ${fmtMin(ld.topSpan)}, direksiyon ${fmtMin(ld.topDrive)} (${ld.near} şoför sınırın 1 saat yakınında).` : ""}</p>
       <ul class="alerts" style="margin-top:10px">${att.length ? att.map(([c, t, pg]) => `<li><span class="pill ${c}">Dikkat</span><span>${esc(t)} <button type="button" class="btn sm" data-pg="${pg}">Aç</button></span></li>`).join("") : '<li><span class="pill ok">Sorun yok</span><span>Plan kurallara uygun, dikkat isteyen nokta görünmüyor.</span></li>'}</ul>` : '<p style="margin:0 0 10px">Plan, personel listesi yüklenince kendiliğinden hesaplanır.</p>'}
       <div class="row" style="margin-top:10px"><button type="button" class="btn primary" data-pg="genel" ${dis}>Planı gör</button><button type="button" class="btn" data-pg="araclar" ${dis}>Araçlar ve rotalar</button><button type="button" class="btn" data-pg="planla">Plan ayarları</button></div></div>
     ${problemsCard()}
     <div class="card" id="bg-send"><h3>3 · Haber ver ${pill(hasPlan && nDrv > 0 && sentD === nDrv && (!phones || sentP === rows.length))}</h3>
       <p style="margin:0 0 4px"><b>Şoförler:</b> ${sentD} / ${nDrv} gönderildi</p>${bar(sentD, nDrv)}
+      ${chP || chD ? `<p class="assume" style="margin:8px 0;color:var(--bad)"><b>Plan, haber verildikten sonra değişti:</b> ${chD} şoför, ${chP} yolcu yeniden gönderim bekliyor. <button type="button" class="btn sm" data-pg="yolcu" data-yf="resend">Güncellenen yolcular</button>${chD ? ' <button type="button" class="btn sm" data-pg="hazirla" data-focus="hz-send">Güncellenen şoförler</button>' : ""}</p>` : ""}
       ${!FL && hasPlan ? '<p class="assume">Şoför telefonları girilmemiş. WhatsApp ile göndermek için önce Şoförler ve Araçlar sayfasında şoförleri ve telefonlarını gir.</p>' : noPhoneD ? `<p class="assume">${noPhoneD} şoförün telefonu yok.</p>` : ""}
       <div class="row" style="margin:8px 0 14px"><button type="button" class="btn primary" data-pg="hazirla" data-focus="hz-send" ${dis}>Şoförlere gönder</button>${!FL && hasPlan ? '<button type="button" class="btn" data-pg="filo">Şoför ve telefon gir</button>' : ""}</div>
       <p style="margin:0 0 4px"><b>Yolcular:</b> ${sentP} / ${rows.length} haber verildi${hasPlan ? ` · ${phones} kişinin telefonu var` : ""}</p>${bar(sentP, rows.length)}
@@ -3985,25 +3999,50 @@ function pageYolcu() {
     ${yflash ? `<div class="card" role="status"><b>${esc(yflash)}</b></div>` : ""}
     <div class="card"><p style="margin:0 0 8px"><b id="y-stat">${sent} / ${rows.length}</b> yolcuya haber verildi · ${phones} kişinin telefonu var</p>
       <div class="form"><label>Ara<input id="y-q" placeholder="Ad Soyad" autocomplete="off" value="${esc(yq)}"></label>
-        <label>Göster<select id="y-f"><option value="all" ${yf === "all" ? "selected" : ""}>Hepsi</option><option value="todo" ${yf === "todo" ? "selected" : ""}>Haber verilmeyenler</option><option value="nophone" ${yf === "nophone" ? "selected" : ""}>Telefonu olmayanlar</option>${REF ? `<option value="changed" ${yf === "changed" ? "selected" : ""}>Referansa göre değişenler</option>` : ""}</select></label></div>
+        <label>Göster<select id="y-f"><option value="all" ${yf === "all" ? "selected" : ""}>Hepsi</option><option value="todo" ${yf === "todo" ? "selected" : ""}>Haber verilmeyenler</option><option value="resend" ${yf === "resend" ? "selected" : ""}>Plan değişti: yeniden gönder</option><option value="nophone" ${yf === "nophone" ? "selected" : ""}>Telefonu olmayanlar</option>${REF ? `<option value="changed" ${yf === "changed" ? "selected" : ""}>Referansa göre değişenler</option>` : ""}</select></label></div>
       ${phones ? "" : '<p class="assume">Henüz hiç telefon yok. Excel’e “Telefon” sütunu ekleyip Günü hazırla sayfasından yükle ya da Personel sayfasında kişiyi düzenleyip telefon gir.</p>'}</div>
-    <div class="card"><div id="y-list"></div></div>`;
+    <div class="card" id="y-seq"></div>
+    <div class="card"><div id="y-list"></div></div>
+    <div class="card"><details><summary>Firma ve vardiya bazında toplu mesaj (amir için)</summary>
+      <p class="assume">Her firma ve giriş vardiyası için tek metin: ad, alış saati, araç ve şoför. Adres ve telefon YOK. Ekip amirine ya da servis grubuna yapıştırmak içindir; hangi grupta kimlerin olduğuna KVKK açısından sen karar ver.</p>
+      <div id="y-shift">${shiftSummaries(tripRows()).map((s, i) => `<div class="sendrow"><div><b>${esc(s.firm)}</b><small>${esc(s.shift)} vardiyası · ${s.rows.length} kişi</small></div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-ysh="${i}">Kopyala</button></div></div>`).join("") || '<p class="assume">Plan yok.</p>'}</div></details></div>`;
 }
 function fillYolcu() {
   const rows = tripRows(), chIds = changedIds(), q = Planner.norm(yq), el = document.getElementById("y-list"); if (!el) return;
-  const list = rows.filter((r) => (!q || Planner.norm(r.name).includes(q)) && (yf === "all" || (yf === "todo" ? !pwSent[pwKey(r.id)] : yf === "changed" ? chIds.has(String(r.id)) : !phoneOf(r.id)))).sort((a, b) => a.when - b.when);
+  const st = paxStates(rows);
+  const list = rows.filter((r) => (!q || Planner.norm(r.name).includes(q)) && (yf === "all" || (yf === "todo" ? st.get(r.id) !== "sent" : yf === "resend" ? st.get(r.id) === "changed" : yf === "changed" ? chIds.has(String(r.id)) : !phoneOf(r.id)))).sort((a, b) => a.when - b.when);
+  fillSeq(rows, st);
   const shown = list.slice(0, 300);
   el.innerHTML = list.length ? `<div class="sendlist">${shown.map((r) => {
     const ph = phoneOf(r.id), msg = passengerMsg(r);
     return `<div class="sendrow" data-yrow><div><b>${esc(r.name)}</b><small>${esc(WP[r.wid].name)} · giriş ${r.shift} · alış ${clock(r.when)} · ${esc(r.t.plate)} · ${esc(r.v.driver)}</small></div>
       <div class="row" style="gap:6px">${ph ? `<a class="btn sm primary" href="${waLink(ph, msg)}" target="_blank" rel="noopener" data-yw="${r.id}">WhatsApp</a>` : '<span class="pill wait">Telefon yok</span>'}<button type="button" class="btn sm" data-yc="${r.id}">Kopyala</button>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ys="${r.id}" ${pwSent[pwKey(r.id)] ? "checked" : ""}> Gönderdim</label></div></div>`;
+      ${st.get(r.id) === "changed" ? '<span class="pill bad">Plan değişti: yeniden gönder</span>' : ""}<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ys="${r.id}" ${pwSent[pwKey(r.id)] ? "checked" : ""}> Gönderdim</label></div></div>`;
   }).join("")}</div>${list.length > shown.length ? `<p class="assume">${list.length - shown.length} kişi daha var, aramayı daralt.</p>` : ""}` : '<p class="assume" style="margin:0">Bu filtreyle yolcu yok.</p>';
   const stat = () => { const s = document.getElementById("y-stat"); if (s) s.textContent = `${rows.filter((r) => pwSent[pwKey(r.id)]).length} / ${rows.length}`; };
   el.querySelectorAll("[data-ys]").forEach((c) => c.onchange = () => { const k = pwKey(Number(c.dataset.ys)); if (c.checked) pwSent[k] = true; else delete pwSent[k]; savePw(); stat(); });
   el.querySelectorAll("[data-yc]").forEach((b) => b.onclick = async () => { const r = rows.find((x) => x.id === Number(b.dataset.yc)); const ok = r && await copyText(passengerMsg(r)); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); });
 }
+/** Sıradaki yolcu akışı: telefonu olan ve haber verilmemiş (ya da plan değişmiş) yolcular sırayla; "Gönderdim, sıradakini aç" işaretler ve bir sonrakinin WhatsApp'ını açar. */
+let ySkip = new Set(), yOpen = null;
+function fillSeq(rows, st) {
+  const el = document.getElementById("y-seq"); if (!el) return;
+  const todo = rows.filter((r) => st.get(r.id) !== "sent" && phoneOf(r.id) && !ySkip.has(r.id)).sort((a, b) => (st.get(a.id) === "changed" ? 0 : 1) - (st.get(b.id) === "changed" ? 0 : 1) || a.when - b.when);
+  const cur = yOpen && todo.find((r) => r.id === yOpen) || null;
+  if (!todo.length) { el.innerHTML = `<b>Sıradaki yolcu akışı</b><p class="assume" style="margin:6px 0 0">Haber verilecek, telefonu olan yolcu kalmadı${ySkip.size ? ` (${ySkip.size} kişi atlandı)` : ""}.</p>${ySkip.size ? '<button type="button" class="btn sm" id="ys-reset">Atlananları geri getir</button>' : ""}`; const b = document.getElementById("ys-reset"); if (b) b.onclick = () => { ySkip = new Set(); yOpen = null; fillYolcu(); }; return; }
+  const n = cur || todo[0];
+  el.innerHTML = `<b>Sıradaki yolcu akışı</b> <small>(${todo.length} kişi kaldı${todo.filter((r) => st.get(r.id) === "changed").length ? ", önce planı değişenler" : ""})</small>
+    <p style="margin:6px 0">${esc(n.name)} · ${esc(WP[n.wid].name)} · alış ${clock(n.when)}${st.get(n.id) === "changed" ? ' <span class="pill bad">plan değişti</span>' : ""}</p>
+    <div class="row">${cur ? '<button type="button" class="btn primary" id="ys-done">Gönderdim, sıradakini aç</button>' : '<button type="button" class="btn primary" id="ys-open">WhatsApp\'ı aç</button>'}<button type="button" class="btn" id="ys-skip">Atla</button></div>
+    <p class="assume" style="margin:6px 0 0">WhatsApp kendiliğine gönderilmez: açılan sohbette Gönder'e sen basarsın. Sonra buraya dönüp “Gönderdim”e basınca işaretlenir ve sıradakinin sohbeti açılır.</p>`;
+  const open = (r) => { yOpen = r.id; window.open(waLink(phoneOf(r.id), passengerMsg(r)), "_blank", "noopener"); };
+  const go = (id) => document.getElementById(id);
+  if (go("ys-open")) go("ys-open").onclick = () => { open(n); fillYolcu(); };
+  if (go("ys-done")) go("ys-done").onclick = () => { pwSent[pwKey(n.id)] = true; savePw(); yOpen = null; const st2 = paxStates(rows), next = rows.filter((r) => st2.get(r.id) !== "sent" && phoneOf(r.id) && !ySkip.has(r.id)).sort((a, b) => (st2.get(a.id) === "changed" ? 0 : 1) - (st2.get(b.id) === "changed" ? 0 : 1) || a.when - b.when)[0]; if (next) open(next); fillYolcu(); const s = document.getElementById("y-stat"); if (s) s.textContent = `${rows.filter((r) => pwSent[pwKey(r.id)]).length} / ${rows.length}`; };
+  go("ys-skip").onclick = () => { ySkip.add(n.id); yOpen = null; fillYolcu(); };
+}
 function afterYolcu() {
+  document.querySelectorAll("[data-ysh]").forEach((b) => { b.onclick = async () => { const s = shiftSummaries(tripRows())[Number(b.dataset.ysh)]; const ok = s && await copyText(s.text); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); }; });
   document.getElementById("y-q").addEventListener("input", (e) => { yq = e.target.value; fillYolcu(); });
   document.getElementById("y-f").addEventListener("change", (e) => { yf = e.target.value; fillYolcu(); });
   fillYolcu();
