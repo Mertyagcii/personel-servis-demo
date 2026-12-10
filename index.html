@@ -155,7 +155,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
   #print-area { display: none; }
   /* Asistan sohbet balonu: her sayfada sağ altta; sohbet panelinde baloncuklar */
-  #ai-fab { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #ai-fab { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer; display: none; align-items: center; justify-content: center; }
   #ai-fab .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #e0a800; }
   #ai-dock { position: fixed; right: 16px; bottom: 80px; z-index: 60; width: min(390px, calc(100vw - 24px)); height: min(540px, calc(100vh - 110px)); display: none; flex-direction: column; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 34px rgba(0,0,0,.3); overflow: hidden; }
   #ai-dock.open { display: flex; }
@@ -2405,7 +2405,7 @@ const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
 /* ---- Ayarlar, yolcu bilgilendirme durumu, telefon yardımcıları ---- */
-let OPT = { mgr: "", pphone: false, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
+let OPT = { mgr: "", pphone: false, gphone: false, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("opt-v1") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("opt-v1", JSON.stringify(OPT)); } catch (e) {} };
 let pwSent = {}; // yolcuya haber verildi işareti: "gün|kişi no" → true
@@ -2446,7 +2446,7 @@ let sentSnap = {};
 try { sentSnap = JSON.parse(localStorage.getItem("snap-v1") || "{}"); } catch (e) {}
 const saveSnap = () => { try { const ks = Object.keys(sentSnap); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach((k) => delete sentSnap[k]); localStorage.setItem("snap-v1", JSON.stringify(sentSnap)); } catch (e) {} };
 const paxSnap = (r) => ({ w: Math.round(r.when), pl: r.t.plate, dr: r.v.driver, bw: r.back ? Math.round(r.back.when) : null, bp: r.back ? r.back.t.plate : "" });
-const drvSnap = (v) => ({ st: v.trips.map((t) => Math.round(t.start)), pl: [...new Set(v.trips.map((t) => t.plate))], n: v.trips.reduce((a, t) => a + t.stops.length, 0) });
+const drvSnap = (v) => ({ st: v.trips.map((t) => Math.round(t.start)), pl: [...new Set(v.trips.map((t) => t.plate))], n: v.trips.reduce((a, t) => a + t.stops.length, 0), dr: v.driver });
 const paxSnapKey = (id) => `${planDate}|p|${id}`, drvSnapKey = (v) => `${planDate}|d|${v.driverId || "i" + v.idx}`;
 function markPaxSent(r, on = true) { const k = pwKey(r.id); if (on) { pwSent[k] = true; sentSnap[paxSnapKey(r.id)] = paxSnap(r); } else delete pwSent[k]; savePw(); saveSnap(); }
 function markDrvSent(v, on = true) { const k = waKey(v); if (on) { waSent[k] = true; sentSnap[drvSnapKey(v)] = drvSnap(v); } else delete waSent[k]; saveWa(); saveSnap(); }
@@ -2465,8 +2465,39 @@ function drvChange(v) {
   const d = [];
   if (o.st.join() !== n.st.join()) d.push(`kalkışlar ${o.st.map(clockD).join(", ")} → ${n.st.map(clockD).join(", ")}`);
   if (o.pl.join() !== n.pl.join()) d.push(`araç ${o.pl.join(", ")} → ${n.pl.join(", ")}`);
+  if (o.dr && o.dr !== n.dr) d.push(`şoför ${o.dr} → ${n.dr}`);
   if (o.n !== n.n) d.push(`yolcu ${o.n} → ${n.n}`);
   return d.join("; ");
+}
+/** Uzun mesajı satır sınırında parçalara böler (WhatsApp bağlantısı ve yapıştırma için); parçalar "1/2" ile numaralanır. */
+function splitMsg(text, max = 1500) {
+  if (text.length <= max) return [text];
+  const parts = []; let cur = "";
+  for (const ln of text.split("\n")) { if (cur && (cur + "\n" + ln).length > max) { parts.push(cur); cur = ln; } else cur = cur ? cur + "\n" + ln : ln; }
+  if (cur) parts.push(cur);
+  return parts.map((p, i) => `(${i + 1}/${parts.length})\n${p}`);
+}
+/** Sefer (giriş ya da çıkış, vardiya) bazında grup mesajı: yalnızca o seferin yolcuları. Çıkışta saatler "bırakış", girişte "alış". Adres YOK; şoför telefonu yalnızca ayar açıksa. */
+function tripGroupMsg(v, t) {
+  const dr = driverRec(v), ph = OPT.gphone && dr && dr.phone ? ` · ${dr.phone}` : "";
+  const L = [`${t.out ? "ÇIKIŞ (DÖNÜŞ)" : "GİRİŞ"} · ${t.wp.name} ${t.shift} · ${trDate(planDate)}`, `Araç ${t.plate} · Şoför ${v.driver}${ph} · kalkış ${clockD(t.start)}`, t.out ? "Evlere bırakış saatleri (yaklaşık):" : "Alış saatleri (yaklaşık):"];
+  t.stops.forEach((s, n) => L.push(`${clockD(t.pick[n])} ${s.name}`));
+  L.push("", "Saatler tahminidir (±5 dk). Gelemeyecekseniz lütfen önceden haber verin." + (OPT.mgr ? ` Sorun olursa: ${OPT.mgr}` : ""));
+  return L.join("\n");
+}
+/** Araç/grup bazında değişiklik mesajları: o araca bağlı, haber verildikten sonra değişen şoför/yolcu varsa tek kısa mesaj. Araç ya da şoför değiştiyse "ARAÇ/ŞOFÖR DEĞİŞİKLİĞİ" duyurusu olur. */
+function vehChangeMsgs(rows, vs) {
+  const ps = paxStates(rows), ds = drvStates(vs), out = [];
+  vs.forEach((v) => {
+    if (v.driverMissing) return;
+    const pr = rows.filter((r) => (r.v === v || (r.back && r.back.v === v)) && ps.get(r.id) === "changed"), dch = ds.get(v) === "changed", dc = dch ? drvChange(v) : "";
+    if (!pr.length && !dch) return;
+    const notice = /araç|şoför/.test(dc), L = [`${notice ? "ARAÇ/ŞOFÖR DEĞİŞİKLİĞİ" : "SERVİS GÜNCELLEMESİ"} · ${trDate(planDate)} · ${new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}`, `${v.trips[0].plate} · ${v.driver}${dc ? ": " + dc : ""}`];
+    pr.forEach((r) => L.push(`• ${r.name}: ${paxChange(r) || "planı değişti"}`));
+    L.push("Önceki mesajdaki bilgi yalnızca burada belirtilenler için geçersizdir." + (OPT.mgr ? ` Sorun olursa: ${OPT.mgr}` : ""));
+    out.push({ v, notice, text: L.join("\n") });
+  });
+  return out;
 }
 /** Gün içi değişiklik özeti: haber verildikten sonra değişen şoför ve yolcular, kısa tek mesaj (yalnızca değişenler). */
 function changeSummary(rows, vs) {
@@ -2481,11 +2512,7 @@ function changeSummary(rows, vs) {
   return L.join("\n");
 }
 /** Araç/şoför bazında tek grup mesajı: plaka, şoför, giriş ve dönüş seferlerinde yolcuların alış saatleri sırayla. Adres YOK. */
-function vehGroupMsg(v) {
-  const dr = driverRec(v), ph = dr && dr.phone ? ` · ${dr.phone}` : "", L = [`${v.trips[0] ? v.trips[0].plate : ""} · ${v.driver}${ph} · ${trDate(planDate)}`];
-  v.trips.forEach((t) => { L.push("", `${t.out ? "ÇIKIŞ" : "GİRİŞ"} ${t.wp.name} ${t.shift} (kalkış ${clockD(t.start)}${t.plate !== v.trips[0].plate ? ", araç " + t.plate : ""}):`); t.stops.forEach((s, n) => L.push(`${clockD(t.pick[n])} ${s.name}`)); });
-  return L.join("\n");
-}
+function vehGroupMsg(v) { return v.trips.map((t) => tripGroupMsg(v, t)).join("\n\n———\n\n"); }
 const saveWa = () => { try { localStorage.setItem("wa-v1", JSON.stringify(waSent)); } catch (e) {} };
 const maskPhone = (p) => (p ? p.slice(0, 6) + " *** ** " + p.slice(-2) : "");
 const driverRec = (v) => (FL && v.driverId ? FL.drivers.find((d) => String(d.id) === v.driverId) : null);
@@ -2523,7 +2550,8 @@ function driverPageHtml(v) {
     "draw();",
   ].join("\n");
   const css = "body{font:16px/1.4 system-ui,sans-serif;margin:0;padding:16px;max-width:640px;margin:0 auto;background:#f6f7f8;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 4px}.m{color:#555;font-size:13px;margin:0 0 8px}section{background:#fff;border:1px solid #d8dde2;border-radius:12px;padding:12px;margin:12px 0}.r{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eceff1}.r.d{opacity:.55}.r input{width:24px;height:24px}.r a,.b{color:#fff;background:#14532d;border-radius:8px;padding:8px 12px;text-decoration:none;font-size:14px}.b{display:block;text-align:center;margin-top:8px}.acts{display:flex;flex-direction:column;gap:6px}.acts a{text-align:center}.r a.c{background:#1f5fbf}button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid #14532d;background:#fff}small{color:#555}";
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sefer · ${esc(v.driver)}</title><style>${css}</style></head><body><div id="app"></div><script>var D=${json};\n${inner}<\/script></body></html>`;
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sefer · ${esc(v.driver)}</title><style>${css}</style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%231f4e79%27/%3E%3C/svg%3E">
+</head><body><div id="app"></div><script>var D=${json};\n${inner}<\/script></body></html>`;
 }
 
 /* ---- Çalışma dosyası: tüm durumu tek dosyaya kaydet / aç ---- */
@@ -2659,7 +2687,7 @@ function pageHazirla() {
         <label>Firma sütunu yoksa firma<select id="hz-wid">${wopts}</select></label>
         <label>Giriş sütunu yoksa saat<input id="hz-shift" type="time" value="${esc(hz.defShift || "08:00")}"></label></div>
       <details style="margin-top:8px"><summary>veya Excel'den kopyala-yapıştır</summary><textarea id="hz-paste" style="width:100%;box-sizing:border-box;min-height:90px;margin-top:6px" placeholder="Başlık satırıyla birlikte hücreleri kopyalayıp buraya yapıştır"></textarea><div class="row"><button class="btn" id="hz-read" type="button">Tabloyu oku</button></div></details>
-      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hz-tpl">Şablonu indir</button><span class="msg" id="hz-msg" role="status"></span></div>
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hz-tpl">Şablonu indir (CSV, Excel'de açılır)</button><span class="msg" id="hz-msg" role="status"></span></div>
       <p class="assume">Dosya bu tarayıcıda okunur, sunucuya gönderilmez. Yalnızca adresler konum bulmak için OpenStreetMap arama servisine gider.</p></div>
     ${unkCard}${diffCard}
     <div class="card"><h3>${u ? 3 : 2} · Bugün yok <small>${off.length} kişi</small></h3>
@@ -3612,7 +3640,7 @@ function pageHakedis() {
       <label>Ek kalem adı <small>isteğe bağlı</small><input id="hk-xl" maxlength="40" value="${esc(hk.extraLabel)}" placeholder="Örn. ek sefer, fark"></label>
       <label>Ek kalem tutarı (TL) <small>kesinti için eksi yaz</small><input id="hk-x" inputmode="decimal" value="${hk.extra ? String(hk.extra / 100).replace(".", ",") : ""}" placeholder="0"></label></div></div>
     <div class="card"><h3>Firma bazında hakediş <small>Tahmini · bugünkü plan × gün</small></h3><div class="tablewrap" id="hk-tbl"></div><div id="hk-notes"></div>
-      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hk-csv">Firma ekstresi taslağını indir</button><button class="btn" type="button" id="hk-print">Yazdır / PDF</button><span class="msg" id="hk-msg" role="status"></span></div></div>`;
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hk-csv">Excel/CSV indir (firma ekstresi taslağı)</button><button class="btn" type="button" id="hk-print">Yazdır / PDF</button><span class="msg" id="hk-msg" role="status"></span></div></div>`;
 }
 /** Firma bazında tahmini kâr: gelir (hakediş ara toplamı) − payına düşen maliyet (Maliyet sayfasındaki toplam, firmanın km payıyla dağıtılır). */
 function profitTable(ok) {
@@ -3955,10 +3983,10 @@ function pageBugun() {
       <div class="row"><label style="flex:0 1 auto">Hangi gün için plan?<input id="bg-date" type="date" value="${esc(planDate)}"></label>${planDate !== docToday() ? '<button type="button" class="btn" id="bg-today">Bugüne dön</button>' : ""}</div>
       <p class="assume" style="margin:8px 0 0">${isHoliday(planDate) ? `<b style="color:var(--bad)">Bu gün “servis yapılmayan gün” (Planlayıcı sayfasındaki liste): kimse plana girmedi.</b> ` : ""}${(() => { const n = W.filter((w) => !w.off && !worksOn(w, planDate)).length; return n && !isHoliday(planDate) ? `${n} kişi bu gün çalışmadığı için (çalışma günleri) plana girmedi. ` : ""; })()}Kişilerin çalışma günleri Excel'de “Çalışma Günleri” sütunuyla ya da Personel sayfasında girilir; boşsa her gün çalışır. Hafta sonu ve bayram planı için günü değiştir.</p></div>
     ${hasPlan ? `<div class="card" id="wh"><h3>Yolcu nerede? <small>“beni almadılar” araması</small></h3>
-      <label class="field">Ad, sicil ya da telefon<input id="wh-q" placeholder="örn. Ahmet Yılmaz / 2054 / 0532…" autocomplete="off" value="${esc(whQ)}"></label><div id="wh-res" aria-live="polite">${whereHtml(whQ)}</div></div>` : ""}
+      <label class="field">Ad, sicil ya da telefon<input id="wh-q" type="search" aria-label="Yolcu ara" placeholder="örn. Ahmet Yılmaz / 2054 / 0532…" autocomplete="off" value="${esc(whQ)}"></label><div id="wh-res" aria-live="polite">${whereHtml(whQ)}</div></div>` : ""}
     <div class="card"><h3>1 · Personel listesi ${pill(has)}</h3>
       <p style="margin:0 0 10px">${has ? `<b>${act.length}</b> personel · ${WP.length} firma${off.length ? ` · <b>${off.length}</b> kişi bugün yok` : ""}` : "Henüz personel yok. Müşterinin Excel listesini yükle."}</p>
-      <div class="row"><button type="button" class="btn ${has ? "" : "primary"}" data-pg="hazirla" data-focus="hz-file">${has ? "Excel’i yükle / güncelle" : "Excel yükle"}</button><button type="button" class="btn" id="bg-tpl">Excel şablonunu indir</button><span class="msg" id="bg-msg" role="status"></span></div>
+      <div class="row"><button type="button" class="btn ${has ? "" : "primary"}" data-pg="hazirla" data-focus="hz-file">${has ? "Excel’i yükle / güncelle" : "Excel yükle"}</button><button type="button" class="btn" id="bg-tpl">Şablonu indir (CSV, Excel'de açılır)</button><span class="msg" id="bg-msg" role="status"></span></div>
       <div class="field" style="margin-top:14px"><label>Bugün gelmeyen biri mi var? Adını yaz<input id="bg-q" placeholder="Ad Soyad" autocomplete="off" value="${esc(bq)}"></label></div>
       <div id="bg-res"></div>
       <details style="margin-top:10px"><summary>Birden fazla kişi gelmiyor (listeyi yapıştır)</summary>
@@ -4077,8 +4105,9 @@ function pageYolcu() {
     <div class="card"><div id="y-list"></div></div>
     <div class="card" id="y-chg"></div>
     <div class="card"><details open><summary>Araç / şoför bazında grup mesajı (araç grubuna yapıştır)</summary>
-      <p class="assume">Her araç için tek metin: plaka, şoför, giriş ve dönüş seferlerinde yolcuların alış saatleri sırayla. Adres YOK. WhatsApp'ta “Aç” sohbet seçtirir; metni ilgili araç grubuna gönder. ${vehicles.length} araç/şoför = ${vehicles.length} mesaj.</p>
-      <div id="y-veh">${vehicles.filter((v) => !v.driverMissing).map((v) => `<div class="sendrow"><div><b>${esc(v.trips[0].plate)} · ${esc(v.driver)}</b><small>${v.trips.length} sefer · ${v.trips.reduce((a, t) => a + t.stops.length, 0)} yolcu · ilk kalkış ${clock(v.trips[0].start)}</small></div><div class="row" style="gap:6px"><a class="btn sm primary" href="https://wa.me/?text=${encodeURIComponent(vehGroupMsg(v))}" target="servis-wa" rel="noopener">WhatsApp'ta aç</a><button type="button" class="btn sm" data-yvg="${v.idx}">Kopyala</button></div></div>`).join("") || '<p class="assume">Plan yok.</p>'}</div></details></div>
+      <p class="assume">Her sefer (giriş ya da çıkış, vardiya) için ayrı metin: aynı vardiyanın yolcuları bir grupta, başka vardiyanın isimleri görünmesin. Çıkışta saatler “bırakış”, girişte “alış”. Adres YOK; şoför telefonu yalnızca aşağıdaki ayar açıksa yazılır. Uzun mesaj otomatik parçalanır; WhatsApp bağlantısı yerine “Kopyala”yı tercih edebilirsin.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input id="y-gph" type="checkbox" ${OPT.gphone ? "checked" : ""}> Şoförün telefonunu grup mesajına yaz <small>(yolcu grubuna şoför telefonu gitmesi için taşeron izni/aydınlatma gerekir; varsayılan kapalı)</small></label>
+      <div id="y-veh">${vehicles.filter((v) => !v.driverMissing).map((v) => `<div class="sendrow"><div><b>${esc(v.trips[0].plate)} · ${esc(v.driver)}</b><small>${v.trips.length} sefer · ${v.trips.reduce((a, t) => a + t.stops.length, 0)} yolcu · ilk kalkış ${clock(v.trips[0].start)}</small></div></div>${v.trips.map((t, k) => { const parts = splitMsg(tripGroupMsg(v, t)); return `<div class="sendrow" style="margin-left:14px"><div>${t.out ? "ÇIKIŞ" : "GİRİŞ"} ${esc(t.wp.name)} ${esc(t.shift)}<small>kalkış ${clock(t.start)} · ${t.stops.length} yolcu${parts.length > 1 ? ` · ${parts.length} parça` : ""}</small></div><div class="row" style="gap:6px">${parts.map((p, i) => `<a class="btn sm primary" href="https://wa.me/?text=${encodeURIComponent(p)}" target="servis-wa" rel="noopener">WhatsApp${parts.length > 1 ? " " + (i + 1) + "/" + parts.length : "'ta aç"}</a>`).join("")}<button type="button" class="btn sm" data-ytg="${v.idx}.${k}">Kopyala</button></div></div>`; }).join("")}`).join("") || '<p class="assume">Plan yok.</p>'}</div></details></div>
     <div class="card"><details><summary>Firma ve vardiya bazında toplu mesaj (amir için)</summary>
       <p class="assume">Her firma ve giriş ya da çıkış (dönüş) vardiyası için tek metin: ad, saat, araç ve şoför. Adres ve telefon YOK. Ekip amirine ya da servis grubuna yapıştırmak içindir; hangi grupta kimlerin olduğuna KVKK açısından sen karar ver.</p>
       <div id="y-shift">${shiftSummaries(tripRows()).map((s, i) => `<div class="sendrow"><div><b>${esc(s.firm)}</b><small>${esc(s.shift)} ${s.kind} vardiyası · ${s.rows.length} kişi</small></div><div class="row" style="gap:6px"><a class="btn sm primary" href="https://wa.me/?text=${encodeURIComponent(s.text)}" target="servis-wa" rel="noopener">WhatsApp'ta aç</a><button type="button" class="btn sm" data-ysh="${i}">Kopyala</button></div></div>`).join("") || '<p class="assume">Plan yok.</p>'}</div></details></div>`;
@@ -4119,14 +4148,17 @@ function fillSeq(rows, st) {
 }
 function fillChg() {
   const el = document.getElementById("y-chg"); if (!el) return;
-  const rows = tripRows(), txt = changeSummary(rows, vehicles);
-  el.innerHTML = txt ? `<b>Gün içi değişiklik özeti</b> <small>(haber verildikten sonra değişenler)</small><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto;margin:8px 0">${esc(txt)}</pre><div class="row"><a class="btn primary" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="servis-wa" rel="noopener">WhatsApp'ta aç</a><button type="button" class="btn" id="chg-copy">Kopyala</button><button type="button" class="btn" id="chg-done">Hepsi gönderildi say</button></div><p class="assume">Yalnızca değişen kişiler yazılır; tüm listeyi yeniden göndermen gerekmez. Özeti genel gruba, ilgili araç grubuna ya da kişilere gönderebilirsin. “Hepsi gönderildi say” bu değişikliklerin haberini verdiğini işaretler.</p>` : '<b>Gün içi değişiklik özeti</b><p class="assume" style="margin:6px 0 0">Haber verildikten sonra değişen yolcu ya da şoför yok.</p>';
+  const rows = tripRows(), txt = changeSummary(rows, vehicles), vm = vehChangeMsgs(rows, vehicles);
+  const vmHtml = vm.length ? `<h4 style="margin:10px 0 4px">Araç / grup bazında mesajlar (${vm.length})</h4>${vm.map((x, i) => `<div class="sendrow"><div><b>${esc(x.v.trips[0].plate)} · ${esc(x.v.driver)}</b>${x.notice ? ' <span class="pill bad">araç/şoför değişti</span>' : ""}<small>${esc(x.text.split("\n").slice(1, 2).join(""))}</small></div><div class="row" style="gap:6px"><a class="btn sm primary" href="https://wa.me/?text=${encodeURIComponent(x.text)}" target="servis-wa" rel="noopener">WhatsApp'ta aç</a><button type="button" class="btn sm" data-ycm="${i}">Kopyala</button></div></div>`).join("")}` : "";
+  el.innerHTML = txt ? `${vmHtml}<b>Gün içi değişiklik özeti (tümü)</b> <small>(haber verildikten sonra değişenler)</small><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto;margin:8px 0">${esc(txt)}</pre><div class="row"><a class="btn primary" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="servis-wa" rel="noopener">WhatsApp'ta aç</a><button type="button" class="btn" id="chg-copy">Kopyala</button><button type="button" class="btn" id="chg-done">Hepsi gönderildi say</button></div><p class="assume">Yalnızca değişen kişiler yazılır; tüm listeyi yeniden göndermen gerekmez. Özeti genel gruba, ilgili araç grubuna ya da kişilere gönderebilirsin. “Hepsi gönderildi say” bu değişikliklerin haberini verdiğini işaretler.</p>` : '<b>Gün içi değişiklik özeti</b><p class="assume" style="margin:6px 0 0">Haber verildikten sonra değişen yolcu ya da şoför yok.</p>';
+  el.querySelectorAll("[data-ycm]").forEach((b) => { b.onclick = async () => { const x = vm[Number(b.dataset.ycm)]; const ok = x && await copyText(x.text); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); }; });
   const c = document.getElementById("chg-copy"); if (c) c.onclick = async () => { c.textContent = (await copyText(txt)) ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { c.textContent = "Kopyala"; }, 1500); };
   const d = document.getElementById("chg-done"); if (d) d.onclick = () => { const ps = paxStates(rows), ds = drvStates(vehicles); rows.filter((r) => ps.get(r.id) === "changed").forEach((r) => markPaxSent(r)); [...ds].filter(([, s]) => s === "changed").forEach(([v]) => markDrvSent(v)); yflash = "Değişiklikler gönderildi olarak işaretlendi."; render(); };
 }
 function afterYolcu() {
   fillChg();
-  document.querySelectorAll("[data-yvg]").forEach((b) => { b.onclick = async () => { const v = vehicles[Number(b.dataset.yvg)]; const ok = v && await copyText(vehGroupMsg(v)); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); }; });
+  document.querySelectorAll("[data-ytg]").forEach((b) => { b.onclick = async () => { const [vi, ti] = b.dataset.ytg.split(".").map(Number), v = vehicles[vi], t = v && v.trips[ti]; const ok = t && await copyText(tripGroupMsg(v, t)); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); }; });
+  const gp = document.getElementById("y-gph"); if (gp) gp.onchange = () => { OPT.gphone = gp.checked; saveOpt(); render(); };
   document.querySelectorAll("[data-ysh]").forEach((b) => { b.onclick = async () => { const s = shiftSummaries(tripRows())[Number(b.dataset.ysh)]; const ok = s && await copyText(s.text); b.textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; setTimeout(() => { b.textContent = "Kopyala"; }, 1500); }; });
   document.getElementById("y-q").addEventListener("input", (e) => { yq = e.target.value; fillYolcu(); });
   document.getElementById("y-f").addEventListener("change", (e) => { yf = e.target.value; fillYolcu(); });
@@ -4251,10 +4283,12 @@ function aiBubblesHtml() {
   return b.join("");
 }
 function aiChatFill(el) { el.innerHTML = aiBubblesHtml(); el.scrollTop = el.scrollHeight; const s = document.getElementById("ai-send"); if (s) s.disabled = ai.busy || !aiKey(); const q = document.getElementById("ai-q"); if (q) q.disabled = !!ai.busy; const cl = document.getElementById("ai-clear"); if (cl) cl.disabled = !ai.chat.length; }
+/** Sohbet balonu varsayılan KAPALI gibi davranır: API anahtarı girilene kadar görünmez (veri dışarı gitmesin); Asistan sayfasında ve "Fabrika" görünümünde hiç görünmez. */
+const aiFabShown = () => page !== "asistan" && !!aiKey() && OPT.role !== "fabrika";
 function aiDockRender() { try { aiDockDraw(); } catch (e) {} }
 function aiDockDraw() {
   const fab = document.getElementById("ai-fab"), dk = document.getElementById("ai-dock"); if (!fab || !dk) return;
-  fab.style.display = page === "asistan" ? "none" : "flex"; if (page === "asistan") aiDockOpen = false;
+  fab.style.display = aiFabShown() ? "flex" : "none"; if (!aiFabShown()) aiDockOpen = false;
   dk.classList.toggle("open", aiDockOpen);
   const k = aiKey(); fab.querySelectorAll(".dot").forEach((d) => d.remove());
   if (ai.busy || (!k && !ai.chat.length)) { const d = document.createElement("span"); d.className = "dot"; fab.appendChild(d); }
