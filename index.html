@@ -2002,7 +2002,7 @@ const planCsv = () => csvOf([["Şoför", "Plaka", "Sefer", "Tür", "Firma", "Gir
    Sonuç kalitesi p.q: "ROOFTOP" (kapı/bina), "STREET" (cadde/mahalle merkezi), "APPROXIMATE" (yaklaşık: yalnızca ilçe/bölge). ---- */
 let geoCache = {};
 try { geoCache = JSON.parse(localStorage.getItem("geo-v1") || "{}"); } catch (e) {}
-let lastGeo = 0, geoNote = ""; // geoNote: Google çalışmadıysa nedeni (yükleme sonucunda gösterilir)
+let osmReq = 0; let lastGeo = 0, geoNote = ""; // geoNote: Google çalışmadıysa nedeni (yükleme sonucunda gösterilir)
 const googleGeoOn = () => { try { return !!gkey() && localStorage.getItem("gkey-geo") !== "off"; } catch (e) { return false; } };
 let googleGeoBroken = ""; // oturumda Google reddettiyse (yetki, kota, kapalı API) tekrar denenmez
 const qFromGoogle = (t, partial) => (partial ? "APPROXIMATE" : t === "ROOFTOP" || t === "RANGE_INTERPOLATED" ? "ROOFTOP" : t === "GEOMETRIC_CENTER" ? "STREET" : "APPROXIMATE");
@@ -2029,7 +2029,7 @@ async function geocodeAddr(address) {
   for (const q of Planner.nominatimQueries(address)) {
     const wait = lastGeo + 1100 - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    lastGeo = Date.now();
+    lastGeo = Date.now(); osmReq++;
     let res;
     try { res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q=" + encodeURIComponent(q)); } catch (e) { throw new Error("ağ"); }
     if (!res.ok) throw new Error("ağ");
@@ -2144,6 +2144,7 @@ const COLS = {
   off: ["bugün yok", "bugun yok", "izin", "izinli", "gelmeyecek"],
   phone: ["telefon", "telefon no", "tel", "cep", "cep telefonu", "gsm", "phone", "telefon numarası", "telefon numarasi", "cep no", "gsm no", "cep tel", "iletişim", "iletisim"],
 };
+COLS.geoq = ["konum kalitesi", "konum kalitesi (kesin/yaklaşık)"];
 COLS.svc = ["servis", "servis kullanıyor", "servis kullanimi", "servis kullanıyor mu", "servis kullaniyor mu"];
 const YES = /^(evet|e|x|1|true|var|izinli|yok|gelmeyecek)$/i;
 const NO_SVC = /^(h|hayir|hayır|yok|kullanmiyor|kullanmıyor|0|no|hayır kullanmıyor)$/i;
@@ -2197,14 +2198,14 @@ function buildUpload(rows, defWid, defShift) {
   if (rows.length > 5001) return { error: "En fazla 5000 personel satırı yüklenebilir. Dosyayı parçalara böl." };
   const head = rows[0].map((h) => Planner.norm(h)), A = Planner.HEADER_ALIASES;
   const find = (al) => head.findIndex((h) => al.includes(h));
-  const ix = { days: find(A.days), fn: find(A.firstName), ln: find(A.lastName), name: find(COLS.name), addr: find(A.address), wp: find(A.workplace), shift: find(A.shift), exit: find(A.exit), lat: find(COLS.lat), lng: find(COLS.lng), sicil: find(COLS.sicil), off: find(COLS.off), phone: find(COLS.phone), svc: find(COLS.svc) };
+  const ix = { days: find(A.days), fn: find(A.firstName), ln: find(A.lastName), name: find(COLS.name), addr: find(A.address), wp: find(A.workplace), shift: find(A.shift), exit: find(A.exit), lat: find(COLS.lat), lng: find(COLS.lng), gq: find(COLS.geoq), sicil: find(COLS.sicil), off: find(COLS.off), phone: find(COLS.phone), svc: find(COLS.svc) };
   if (ix.addr < 0 || (ix.name < 0 && ix.fn < 0)) return { error: "Başlık satırında Ad (veya Ad Soyad) ve Adres sütunları bulunamadı. Şablonu indirip kullan." };
   const wpIdx = new Map(WP.map((w, i) => [Planner.norm(w.name), i]));
   const out = [];
   rows.slice(1).forEach((r, k) => {
     if (!r.some((c) => String(c).trim())) return;
     const c = (i) => (i >= 0 ? String(r[i] ?? "").replace(/[\u0000-\u001F]/g, " ").trim().slice(0, 500) : "");
-    const row = { line: k + 2, raw: r, name: tidyName((ix.fn >= 0 ? [c(ix.fn), c(ix.ln)].filter(Boolean).join(" ") : c(ix.name)).slice(0, 100)), address: c(ix.addr).slice(0, 300), lat: c(ix.lat), lng: c(ix.lng), sicil: c(ix.sicil), off: YES.test(c(ix.off)), phoneRaw: c(ix.phone), phone: "", err: null };
+    const row = { line: k + 2, raw: r, name: tidyName((ix.fn >= 0 ? [c(ix.fn), c(ix.ln)].filter(Boolean).join(" ") : c(ix.name)).slice(0, 100)), address: c(ix.addr).slice(0, 300), lat: c(ix.lat), lng: c(ix.lng), geoq: c(ix.gq), sicil: c(ix.sicil), off: YES.test(c(ix.off)), phoneRaw: c(ix.phone), phone: "", err: null };
     if (row.phoneRaw) row.phone = Planner.normalizePhoneTR(row.phoneRaw) || "";
     row.nosvc = ix.svc >= 0 && NO_SVC.test(c(ix.svc)); row.svcBlank = ix.svc >= 0 && !c(ix.svc);
     row.moved = MOVED.test(row.address) || MOVED.test(c(ix.name) + " " + r.map((x) => String(x ?? "")).join(" "));
@@ -2298,7 +2299,7 @@ async function applyDiff() {
   let nAdd = 0, nUpd = 0, nRem = 0, kept = 0, net = false, step = 0;
   const total = (o.add ? d.added.length : 0) + (o.update ? d.changed.length : 0);
   d.sicilSet.forEach((x) => { x.w.sicil = x.sicil; });
-  const where = async (r) => { if (net) throw fail("Adres arama çalışmıyor, konum güncellenmedi.", true); try { return await locate(r.address, r.lat, r.lng); } catch (e) { if (e.net) net = true; throw e; } };
+  const where = async (r) => { if (net) throw fail("Adres arama çalışmıyor, konum güncellenmedi.", true); try { const p = await locate(r.address, r.lat, r.lng); if (String(r.lat || "").trim() && r.geoq) { const m = { "kapı/bina": "ROOFTOP", "cadde": "STREET", "yaklaşık": "APPROXIMATE" }[String(r.geoq).trim().toLocaleLowerCase("tr-TR")]; if (m) p.q = m; } return p; } catch (e) { if (e.net) net = true; throw e; } };
   if (o.update) for (const c of d.changed) {
     say(`${++step} / ${total} · ${c.w.name}`);
     const patch = {};
@@ -2390,10 +2391,16 @@ function qualityData() {
     ...(hasSched ? [{ k: `${mon} çizelgesinde satırı olmayan personel (kendi vardiyasıyla çalışıyor sayılır)`, items: L(live.filter((w) => !w.noSvc && !(schedRowOf(w) || {})[mon])) }] : []),
   ];
 }
+function geoApproxLinks() {
+  const a = W.filter((w) => !w.left && !w.noSvc && Number.isFinite(w.lat) && w.geoQ === "APPROXIMATE");
+  if (!a.length) return "";
+  return `<details><summary><b>${a.length}</b> · yaklaşık konumlu kişiler: haritada doğrula</summary><p class="assume">${a.slice(0, 60).map((w) => `<a href="${geoMapLink(w)}" target="_blank" rel="noopener">${esc(w.name)}${w.sicil ? " (" + esc(w.sicil) + ")" : ""}</a>`).join(" · ")}${a.length > 60 ? " …" : ""}</p></details>`;
+}
 function qualityCard() {
   const q = qualityData(); if (!W.length) return "";
   return `<div class="card" id="qual"><h3>Veri kalitesi <small>neyi bilmiyorum</small></h3>
     <p class="assume"><b>${esc(geoReportText())}</b></p>
+    <p class="assume">${esc(geoInfoText())}</p>${geoApproxLinks()}
     <p class="assume">Aşağıdakileri kendim düzeltmedim ve uydurmadım. Adresi eksik kişi plana ilçe merkezi olarak girer (tahmin); gerçek adresi gelince Excel'i yeniden yükle.</p>
     ${q.filter((x) => x.items.length).map((x) => `<details><summary><b>${x.items.length}</b> · ${esc(x.k)}</summary><p class="assume">${x.items.slice(0, 60).map(esc).join(", ")}${x.items.length > 60 ? " …" : ""}</p></details>`).join("")}
     <div class="row"><button type="button" class="btn sm" id="q-csv">Eksik bilgi listesini indir (CSV)</button>${FL && FL.vehicles.some((v) => v.pend) ? '<button type="button" class="btn sm" id="q-pend-off">Belirsiz araçlar serviste (onayla)</button><button type="button" class="btn sm" id="q-pend-on">Belirsiz araçlar çalışıyor</button>' : ""}${FL && FL.vehicles.some((v) => v.capAsk) ? '<button type="button" class="btn sm" id="q-cap-minus">Koltuk sayısı şoför dahil: 1 düşür</button><button type="button" class="btn sm" id="q-cap-ok">Yazılan sayı yolcu sayısı (onayla)</button>' : ""}${W.some((w) => w.svcBlank && !w.noSvc) ? '<button type="button" class="btn sm" id="q-svc-no">Servis sütunu boş olanlar servis KULLANMIYOR</button><button type="button" class="btn sm" id="q-svc-yes">Boş olanlar kullanıyor (onayla)</button>' : ""}</div></div>`;
@@ -2837,10 +2844,12 @@ function geoReport() {
   const pct = n ? Math.round((exact.length / n) * 100) : 0;
   return { n, exact: exact.length, approx: approx.length, none: none.length, pct, approxList: approx.map((w) => `${w.name}${w.sicil ? " (" + w.sicil + ")" : ""}`), noneList: none.map((w) => `${w.name}${w.sicil ? " (" + w.sicil + ")" : ""}`) };
 }
+const geoInfoText = () => `Dışarı giden: yalnızca adres metni (ad, sicil, telefon gitmez); ${OPT.noOsm ? "şu an adres çözümleme KAPALI, hiçbir şey gitmiyor." : "adres çözümleme AÇIK."} Adres alanına kişi adı yazılmışsa (örn. "Ahmet Yılmaz'ın evi") o da gider. Bu oturumda giden istek sayısı: ${osmReq}.`;
+const geoMapLink = (w) => `https://www.openstreetmap.org/?mlat=${w.lat}&mlon=${w.lng}#map=17/${w.lat}/${w.lng}`;
 const geoReportText = () => { const r = geoReport(); return r.n ? `Konum çözümü: ${r.n} kişiden ${r.exact} tanesi kesin (%${r.pct}), ${r.approx} tanesi yalnızca bölge düzeyinde (yaklaşık), ${r.none} tanesinin konumu yok. ${r.pct >= 90 ? "Eşik (%90) geçildi." : "Eşik (%90) altında: yaklaşık/eksik olanları aşağıdaki listeden düzelt."}` : ""; };function personExportCsv() {
   const st = (w) => (w.left ? `Ayrıldı (${trDate(w.left)})` : w.off ? "Bugün yok" : worksOn(w, planDate) ? "Aktif" : "Bu gün çalışmıyor");
   return csvOf([["Sicil", "Ad Soyad", "Firma", "Giriş", "Çıkış", "Telefon", "Çalışma günleri", "Adres", "Durum", "Enlem", "Boylam", "Konum kalitesi"],
-    ...W.map((w) => [w.sicil || "", w.name, WP[w.wid] ? WP[w.wid].name : "", w.shift, w.exit || "", w.phone || "", w.days ? daysText(w.days) : "", w.address, st(w), Number.isFinite(w.lat) ? w.lat : "", Number.isFinite(w.lng) ? w.lng : "", w.geoQ === "APPROXIMATE" ? "yaklaşık" : w.geoQ ? "kesin" : Number.isFinite(w.lat) ? "elle/dosyadan" : "yok"])]);
+    ...W.map((w) => [w.sicil || "", w.name, WP[w.wid] ? WP[w.wid].name : "", w.shift, w.exit || "", w.phone || "", w.days ? daysText(w.days) : "", w.address, st(w), Number.isFinite(w.lat) ? w.lat : "", Number.isFinite(w.lng) ? w.lng : "", w.geoQ === "APPROXIMATE" ? "yaklaşık" : w.geoQ === "ROOFTOP" ? "kapı/bina" : w.geoQ === "STREET" ? "cadde" : w.geoQ ? "kesin" : Number.isFinite(w.lat) ? "elle/dosyadan" : "yok"])]);
 }
 function afterPersonel() {
   const ex = document.getElementById("p-export");
@@ -4038,7 +4047,8 @@ function pageBugun() {
       <div class="row" style="margin:8px 0 14px"><button type="button" class="btn primary" data-pg="yolcu" ${dis}>Yolculara haber ver</button></div>
       <div class="form"><label>Yönetici telefonu <small>şoför sayfasında “Yöneticiyi ara” olur</small><input id="bg-mgr" inputmode="tel" placeholder="0532 123 45 67" value="${esc(OPT.mgr)}"></label>
         <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-pph" type="checkbox" ${OPT.pphone ? "checked" : ""}> Şoför sayfasına yolcunun telefonunu da koy <small>gelmeyeni aramak için</small></label>
-    <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-osm" type="checkbox" ${OPT.noOsm ? "checked" : ""}> Adresleri yurt dışındaki harita servisine (OpenStreetMap) gönderme <small>KVKK, varsayılan: işaretli. Yeni adreslerin konumu Excel'deki Enlem/Boylam sütunlarından ya da elle gelir; Google anahtarı varsa onunla çözülür. İşareti kaldırırsan yeni adresler OpenStreetMap'e gider.</small></label></div>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-osm" type="checkbox" ${OPT.noOsm ? "checked" : ""}> Adresleri yurt dışındaki harita servisine (OpenStreetMap) gönderme <small>KVKK, varsayılan: işaretli. Yeni adreslerin konumu Excel'deki Enlem/Boylam sütunlarından ya da elle gelir; Google anahtarı varsa onunla çözülür. İşareti kaldırırsan yeni adresler OpenStreetMap'e gider.</small></label>
+    <p class="assume" style="margin:0 0 6px">${esc(geoInfoText())}</p></div>
       <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bg-mgrsave">Kaydet</button><span class="msg" id="bg-omsg" role="status"></span></div></div>
     <div class="card"><h3>Günün özeti <small>yönetici için tek mesaj</small></h3>
       <pre class="assume" style="white-space:pre-wrap;margin:0 0 8px;font-family:inherit">${esc(hasPlan ? dayText() : "Plan yok. Önce personel listesini yükle.")}</pre>
