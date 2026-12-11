@@ -2493,7 +2493,7 @@ function tripGroupMsg(v, t) {
   const dr = driverRec(v), ph = OPT.gphone && dr && dr.phone ? ` · ${dr.phone}` : "";
   const L = [`${t.out ? "ÇIKIŞ (DÖNÜŞ)" : "GİRİŞ"} · ${t.wp.name} ${t.shift} · ${trDate(planDate)}`, `Araç ${t.plate} · Şoför ${v.driver}${ph} · kalkış ${clockD(t.start)}`, t.out ? "Evlere bırakış saatleri (yaklaşık):" : "Alış saatleri (yaklaşık):"];
   t.stops.forEach((s, n) => L.push(`${clockD(t.pick[n])} ${s.name}`));
-  L.push("", "Saatler tahminidir (±5 dk). Gelemeyecekseniz lütfen önceden haber verin." + (OPT.mgr ? ` Sorun olursa: ${OPT.mgr}` : ""));
+  L.push("", "Saatler yaklaşıktır. Gelemeyecekseniz lütfen önceden haber verin." + (OPT.mgr ? ` Sorun olursa: ${OPT.mgr}` : ""));
   return L.join("\n");
 }
 /** Araç/grup bazında değişiklik mesajları: o araca bağlı, haber verildikten sonra değişen şoför/yolcu varsa tek kısa mesaj. Araç ya da şoför değiştiyse "ARAÇ/ŞOFÖR DEĞİŞİKLİĞİ" duyurusu olur. */
