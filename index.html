@@ -2420,12 +2420,12 @@ async function downloadTemplate() {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Personel");
     return downloadLink("personel-sablonu.xlsx", XLSX.write(wb, { bookType: "xlsx", type: "array" }), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") ? "saved" : "failed";
   } catch (e) { return await downloadText("personel-sablonu.csv", csvOf(templateRows())); }
-}const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok", "Telefon", "Çalışma Günleri"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", "", "0532 123 45 67", "Pzt-Cum"]];
+}const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok", "Telefon", "Çalışma Günleri", "Enlem", "Boylam"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", "", "0532 123 45 67", "Pzt-Cum", "40.9876", "29.0261"]];
 const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "Alış aracı", "Şoför", "Çıkış", "Dönüş saati"],
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
 /* ---- Ayarlar, yolcu bilgilendirme durumu, telefon yardımcıları ---- */
-let OPT = { mgr: "", pphone: false, gphone: false, noOsm: false, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
+let OPT = { mgr: "", pphone: false, gphone: false, noOsm: true, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("opt-v1") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("opt-v1", JSON.stringify(OPT)); } catch (e) {} };
 let pwSent = {}; // yolcuya haber verildi işareti: "gün|kişi no" → true
@@ -4027,7 +4027,7 @@ function pageBugun() {
       <div class="row" style="margin:8px 0 14px"><button type="button" class="btn primary" data-pg="yolcu" ${dis}>Yolculara haber ver</button></div>
       <div class="form"><label>Yönetici telefonu <small>şoför sayfasında “Yöneticiyi ara” olur</small><input id="bg-mgr" inputmode="tel" placeholder="0532 123 45 67" value="${esc(OPT.mgr)}"></label>
         <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-pph" type="checkbox" ${OPT.pphone ? "checked" : ""}> Şoför sayfasına yolcunun telefonunu da koy <small>gelmeyeni aramak için</small></label>
-    <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-osm" type="checkbox" ${OPT.noOsm ? "checked" : ""}> Adresleri yurt dışındaki harita servisine (OpenStreetMap) gönderme <small>KVKK: açıksa yeni adresin konumunu elle girersin ya da Google anahtarı kullanırsın; kayıtlı konumlar çalışmaya devam eder</small></label></div>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-osm" type="checkbox" ${OPT.noOsm ? "checked" : ""}> Adresleri yurt dışındaki harita servisine (OpenStreetMap) gönderme <small>KVKK, varsayılan: işaretli. Yeni adreslerin konumu Excel'deki Enlem/Boylam sütunlarından ya da elle gelir; Google anahtarı varsa onunla çözülür. İşareti kaldırırsan yeni adresler OpenStreetMap'e gider.</small></label></div>
       <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bg-mgrsave">Kaydet</button><span class="msg" id="bg-omsg" role="status"></span></div></div>
     <div class="card"><h3>Günün özeti <small>yönetici için tek mesaj</small></h3>
       <pre class="assume" style="white-space:pre-wrap;margin:0 0 8px;font-family:inherit">${esc(hasPlan ? dayText() : "Plan yok. Önce personel listesini yükle.")}</pre>
