@@ -1871,7 +1871,7 @@ function fleetAction(kind, act, id) {
 }
 /* ---- Araç arızası / şoför yok: devir sihirbazı ----
    Arıza saatinden sonra BAŞLAYAN seferler başka araca (boşta ya da o saatte boş olan) verilir; ilgisiz zincirlerin plakası değişmez. Önce önizleme, sonra uygula. */
-let brk = { vid: "", from: "", did: "", rid: "", preview: null, msg: "" };
+let brk = { vid: "", from: "", did: "", rid: "", preview: null, msg: "", notice: "" };
 const downOf = (v) => (v.down && v.down.on === planDate ? v.down : null);
 const tripDesc = (v, t) => `${v.driver} · ${t.wp.name} ${t.out ? "çıkış" : "giriş"} ${t.shift} · kalkış ${clock(t.start)} · ${t.stops.length} kişi`;
 function breakdownRun(vid, fromHHMM, apply) {
@@ -1899,7 +1899,13 @@ function driverCover(did, rid) {
   logChange(`Şoför yok: ${d.name}; zincir ${to ? to + " şoföre verildi" : "sahipsiz kaldı"}`);
   return { name: d.name, to, hadChain: !!v, issues: [...(vehicles.fleetIssues || [])], idle: vehicles.idle || { vehicles: [], drivers: [] } };
 }
-function breakdownCard() {
+/** Arıza uygulandıktan sonra gruba/yolculara gidecek hazır duyuru (adres ve yolcu adı yok). */
+function breakdownNotice(r, from) {
+  const L = [`SERVİS DUYURUSU · ${trDate(planDate)}`, `Araç arızası nedeniyle ${r.plate} plakalı araç ${from ? from + " itibaren" : "bugün"} hizmet veremiyor.`];
+  if (r.rows.length) { L.push("Etkilenen seferler başka araçla yapılacak:"); r.rows.forEach((x) => L.push(`• ${x.text} → ${x.newPlate || "araç aranıyor"}`)); }
+  L.push("", "Güncel araç ve saat bilgisi ayrıca iletilecektir. Saatler yaklaşıktır." + (OPT.mgr ? ` Sorun olursa: ${OPT.mgr}` : ""));
+  return L.join("\n");
+}function breakdownCard() {
   if (!FL || !FL.vehicles.length) return "";
   const act = FL.vehicles.filter((v) => downOf(v)), p = brk.preview, dr = FL.drivers.filter((d) => !d.off), idleD = (vehicles.idle || { drivers: [] }).drivers;
   return `<div class="card" id="brk"><h3>Arıza / yok: seferleri devret <small>${esc(trDate(planDate))}</small></h3>
@@ -1911,6 +1917,7 @@ function breakdownCard() {
       ${p.collateral.length ? `<p class="assume" style="color:var(--wait)">Başka seferlerde de değişiklik olacak (${p.collateral.length}): ${esc(p.collateral[0])}</p>` : '<p class="assume">Başka hiçbir zincirin aracı değişmiyor.</p>'}
       ${p.issues.length ? `<p class="assume" style="color:var(--bad)">${esc(p.issues[0])}${p.idle.vehicles.length || p.idle.drivers.length ? ` Boşta: ${esc([...p.idle.vehicles.slice(0, 3), ...p.idle.drivers.slice(0, 3)].join(", "))}` : " Boşta uygun araç/şoför yok: yedek ekle ya da seferi başka zincire ver."}</p>` : ""}
       ${p.notify.length ? `<p class="assume"><b>Haber verilecek şoförler:</b> ${esc(p.notify.join(", "))} (Yolcu bilgilendirme ve şoför sayfasında “gönderildi” işareti kalktı)</p>` : ""}` : ""}
+    ${brk.notice ? `<h4 style="margin:10px 0 4px">Hazır duyuru <small>(yolcu/şoför grubuna)</small></h4><pre style="white-space:pre-wrap;font-size:12px;margin:4px 0">${esc(brk.notice)}</pre><div class="row"><a class="btn primary" href="https://wa.me/?text=${encodeURIComponent(brk.notice)}" target="servis-wa" rel="noopener">WhatsApp'ta aç</a><button type="button" class="btn" id="brk-copy">Kopyala</button></div>` : ""}
     ${act.length ? `<ul class="assume">${act.map((v) => `<li>${esc(v.plate)}: ${esc(downOf(v).from || "gün başından")} itibaren arızalı <button type="button" class="btn sm" data-brk-clear="${v.id}">Arızayı kaldır</button></li>`).join("")}</ul>` : ""}
     <h4 style="margin:12px 0 4px">Şoför gelemiyor</h4>
     <div class="form"><label>Şoför<select id="cov-d"><option value="">Seç…</option>${dr.map((d) => `<option value="${d.id}" ${String(d.id) === String(brk.did) ? "selected" : ""}>${esc(d.name)}</option>`).join("")}</select></label>
@@ -1920,7 +1927,8 @@ function breakdownCard() {
 function bindBreakdown() {
   const bid = (id) => document.getElementById(id), bv = () => ({ vid: bid("brk-v").value, from: bid("brk-t").value });
   if (bid("brk-show")) bid("brk-show").onclick = () => { const { vid, from } = bv(); brk.vid = vid; brk.from = from; if (!vid) { brk.msg = "Araç seç."; brk.preview = null; return render(); } brk.preview = breakdownRun(vid, from, false); brk.msg = ""; render(); };
-  if (bid("brk-do")) bid("brk-do").onclick = () => { const { vid, from } = bv(), r = breakdownRun(vid, from, true); brk.preview = null; flflash = r ? `${r.plate} arızalı olarak işlendi: ${r.rows.length} sefer devredildi${r.issues.length ? `, ${r.issues.length} eksik kaldı (${r.issues[0]})` : ""}.${r.notify.length ? ` Haber ver: ${r.notify.join(", ")}.` : ""}` : "Araç bulunamadı."; render(); };
+  if (bid("brk-do")) bid("brk-do").onclick = () => { const { vid, from } = bv(), r = breakdownRun(vid, from, true); brk.preview = null; brk.notice = r ? breakdownNotice(r, from) : ""; flflash = r ? `${r.plate} arızalı olarak işlendi: ${r.rows.length} sefer devredildi${r.issues.length ? `, ${r.issues.length} eksik kaldı (${r.issues[0]})` : ""}.${r.notify.length ? ` Haber ver: ${r.notify.join(", ")}.` : ""}` : "Araç bulunamadı."; render(); };
+  if (bid("brk-copy")) bid("brk-copy").onclick = async () => { const ok = await copyText(brk.notice); bid("brk-copy").textContent = ok ? "Kopyalandı" : "Kopyalanamadı"; };
   document.querySelectorAll("[data-brk-clear]").forEach((b) => b.onclick = () => { const v = FL.vehicles.find((x) => String(x.id) === b.dataset.brkClear); if (v) { delete v.down; saveFleet(); refresh(); logChange(`Araç arızası kaldırıldı: ${v.plate}`); flflash = `${v.plate} arızası kaldırıldı; plan yeniden atandı.`; } render(); });
   if (bid("cov-go")) bid("cov-go").onclick = () => { const did = bid("cov-d").value; if (!did) { flflash = "Şoför seç."; return render(); } const r = driverCover(did, bid("cov-r").value); flflash = r ? `${r.name} yok olarak işaretlendi. ${r.hadChain ? (r.to ? `Zinciri ${r.to} üstlendi.` : "Zinciri üstlenecek şoför bulunamadı.") : "Bugün zinciri yoktu."}${r.issues.length ? ` Eksik: ${r.issues[0]}` : ""}` : "Şoför bulunamadı."; render(); };
 }
@@ -2017,6 +2025,7 @@ async function geocodeAddr(address) {
     try { const p = await googleGeocode(address); if (p) return keep(p); }
     catch (e) { if (e.google) { googleGeoBroken = e.message; geoNote = `Google adres arama çalışmadı (${e.message}); OpenStreetMap kullanıldı. Anahtarın Geocoding API'ye izinli ve faturalandırmanın açık olduğunu kontrol et.`; } else throw e; }
   }
+  if (OPT.noOsm) { geoNote = "Adres çözümleme (OpenStreetMap) KVKK ayarıyla kapalı: bu adresin konumunu elle gir ya da Google anahtarı ekle."; return null; }
   for (const q of Planner.nominatimQueries(address)) {
     const wait = lastGeo + 1100 - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -2416,7 +2425,7 @@ const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
 /* ---- Ayarlar, yolcu bilgilendirme durumu, telefon yardımcıları ---- */
-let OPT = { mgr: "", pphone: false, gphone: false, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
+let OPT = { mgr: "", pphone: false, gphone: false, noOsm: false, role: "hepsi" }; // mgr: yönetici telefonu (şoför sayfasında "Yöneticiyi ara"), pphone: şoför sayfasına yolcu telefonu konsun mu
 try { Object.assign(OPT, JSON.parse(localStorage.getItem("opt-v1") || "{}")); } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem("opt-v1", JSON.stringify(OPT)); } catch (e) {} };
 let pwSent = {}; // yolcuya haber verildi işareti: "gün|kişi no" → true
@@ -4017,7 +4026,8 @@ function pageBugun() {
       <p style="margin:0 0 4px"><b>Yolcular:</b> ${sentP} / ${rows.length} haber verildi${hasPlan ? ` · ${phones} kişinin telefonu var` : ""}</p>${bar(sentP, rows.length)}
       <div class="row" style="margin:8px 0 14px"><button type="button" class="btn primary" data-pg="yolcu" ${dis}>Yolculara haber ver</button></div>
       <div class="form"><label>Yönetici telefonu <small>şoför sayfasında “Yöneticiyi ara” olur</small><input id="bg-mgr" inputmode="tel" placeholder="0532 123 45 67" value="${esc(OPT.mgr)}"></label>
-        <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-pph" type="checkbox" ${OPT.pphone ? "checked" : ""}> Şoför sayfasına yolcunun telefonunu da koy <small>gelmeyeni aramak için</small></label></div>
+        <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-pph" type="checkbox" ${OPT.pphone ? "checked" : ""}> Şoför sayfasına yolcunun telefonunu da koy <small>gelmeyeni aramak için</small></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input id="bg-osm" type="checkbox" ${OPT.noOsm ? "checked" : ""}> Adresleri yurt dışındaki harita servisine (OpenStreetMap) gönderme <small>KVKK: açıksa yeni adresin konumunu elle girersin ya da Google anahtarı kullanırsın; kayıtlı konumlar çalışmaya devam eder</small></label></div>
       <div class="row" style="margin-top:8px"><button type="button" class="btn" id="bg-mgrsave">Kaydet</button><span class="msg" id="bg-omsg" role="status"></span></div></div>
     <div class="card"><h3>Günün özeti <small>yönetici için tek mesaj</small></h3>
       <pre class="assume" style="white-space:pre-wrap;margin:0 0 8px;font-family:inherit">${esc(hasPlan ? dayText() : "Plan yok. Önce personel listesini yükle.")}</pre>
@@ -4087,6 +4097,7 @@ function afterBugun() {
   });
   fillRes();
   on("bg-tpl", "click", async () => msg("bg-msg", dlMsg(await downloadTemplate(), "Şablon")));
+  on("bg-osm", "change", (e) => { OPT.noOsm = e.target.checked; saveOpt(); msg("bg-omsg", e.target.checked ? "Adresler OpenStreetMap'e gönderilmeyecek." : "Adres araması OpenStreetMap kullanabilir."); });
   on("bg-pph", "change", (e) => { OPT.pphone = e.target.checked; saveOpt(); msg("bg-omsg", e.target.checked ? "Şoför sayfasına yolcu telefonu eklenecek." : "Şoför sayfasında yolcu telefonu olmayacak."); });
   on("bg-mgrsave", "click", () => {
     const raw = g("bg-mgr").value.trim(), p = raw ? Planner.normalizePhoneTR(raw) : "";
