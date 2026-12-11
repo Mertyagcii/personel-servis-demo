@@ -2378,6 +2378,7 @@ function qualityData() {
   const L = (a) => a.map((w) => `${w.name}${w.sicil ? " (" + w.sicil + ")" : ""}`);
   return [
     { k: "Adresi yok ya da yalnızca ilçe (konum TAHMİN, gerçek durak değil)", items: L(live.filter((w) => !w.noSvc && (!w.address || coarseAddr(w.address)))) },
+    { k: "Konumu yalnızca bölge düzeyinde bulunan (APPROXIMATE) ya da hiç bulunamayan; kapı numarasıyla doğrula", items: [...geoReport().approxList, ...geoReport().noneList] },
     { k: "Telefonu yok ya da geçersiz (yolcuya mesaj/arama olmaz)", items: L(live.filter((w) => !w.noSvc && !w.phone)) },
     { k: "Servis kullanmıyor (plana girmez)", items: L(live.filter((w) => w.noSvc)) },
     { k: "Servis sütunu BOŞ (şimdilik KULLANIYOR sayıldı, müşteriye sor)", items: L(live.filter((w) => w.svcBlank && !w.noSvc)) },
@@ -2390,8 +2391,9 @@ function qualityData() {
   ];
 }
 function qualityCard() {
-  const q = qualityData(); if (!W.length || q.every((x) => !x.items.length)) return "";
+  const q = qualityData(); if (!W.length) return "";
   return `<div class="card" id="qual"><h3>Veri kalitesi <small>neyi bilmiyorum</small></h3>
+    <p class="assume"><b>${esc(geoReportText())}</b></p>
     <p class="assume">Aşağıdakileri kendim düzeltmedim ve uydurmadım. Adresi eksik kişi plana ilçe merkezi olarak girer (tahmin); gerçek adresi gelince Excel'i yeniden yükle.</p>
     ${q.filter((x) => x.items.length).map((x) => `<details><summary><b>${x.items.length}</b> · ${esc(x.k)}</summary><p class="assume">${x.items.slice(0, 60).map(esc).join(", ")}${x.items.length > 60 ? " …" : ""}</p></details>`).join("")}
     <div class="row"><button type="button" class="btn sm" id="q-csv">Eksik bilgi listesini indir (CSV)</button>${FL && FL.vehicles.some((v) => v.pend) ? '<button type="button" class="btn sm" id="q-pend-off">Belirsiz araçlar serviste (onayla)</button><button type="button" class="btn sm" id="q-pend-on">Belirsiz araçlar çalışıyor</button>' : ""}${FL && FL.vehicles.some((v) => v.capAsk) ? '<button type="button" class="btn sm" id="q-cap-minus">Koltuk sayısı şoför dahil: 1 düşür</button><button type="button" class="btn sm" id="q-cap-ok">Yazılan sayı yolcu sayısı (onayla)</button>' : ""}${W.some((w) => w.svcBlank && !w.noSvc) ? '<button type="button" class="btn sm" id="q-svc-no">Servis sütunu boş olanlar servis KULLANMIYOR</button><button type="button" class="btn sm" id="q-svc-yes">Boş olanlar kullanıyor (onayla)</button>' : ""}</div></div>`;
@@ -2826,14 +2828,23 @@ function afterHazirla() {
   });
 }
 /** Tüm personel kaydı (ayrılanlar dahil): sicil, ad, firma, saatler, telefon, çalışma günleri, adres, durum. */
-function personExportCsv() {
+/** Konum çözüm raporu: kaç kişinin konumu kesin (kapı/cadde ya da dosyadan/elle), kaçı yalnızca bölge düzeyinde, kaçı hiç yok. */
+function geoReport() {
+  const live = W.filter((w) => !w.left && !w.noSvc), n = live.length;
+  const has = (w) => Number.isFinite(w.lat) && Number.isFinite(w.lng);
+  const approx = live.filter((w) => has(w) && w.geoQ === "APPROXIMATE"), none = live.filter((w) => !has(w));
+  const exact = live.filter((w) => has(w) && w.geoQ !== "APPROXIMATE");
+  const pct = n ? Math.round((exact.length / n) * 100) : 0;
+  return { n, exact: exact.length, approx: approx.length, none: none.length, pct, approxList: approx.map((w) => `${w.name}${w.sicil ? " (" + w.sicil + ")" : ""}`), noneList: none.map((w) => `${w.name}${w.sicil ? " (" + w.sicil + ")" : ""}`) };
+}
+const geoReportText = () => { const r = geoReport(); return r.n ? `Konum çözümü: ${r.n} kişiden ${r.exact} tanesi kesin (%${r.pct}), ${r.approx} tanesi yalnızca bölge düzeyinde (yaklaşık), ${r.none} tanesinin konumu yok. ${r.pct >= 90 ? "Eşik (%90) geçildi." : "Eşik (%90) altında: yaklaşık/eksik olanları aşağıdaki listeden düzelt."}` : ""; };function personExportCsv() {
   const st = (w) => (w.left ? `Ayrıldı (${trDate(w.left)})` : w.off ? "Bugün yok" : worksOn(w, planDate) ? "Aktif" : "Bu gün çalışmıyor");
-  return csvOf([["Sicil", "Ad Soyad", "Firma", "Giriş", "Çıkış", "Telefon", "Çalışma günleri", "Adres", "Durum"],
-    ...W.map((w) => [w.sicil || "", w.name, WP[w.wid] ? WP[w.wid].name : "", w.shift, w.exit || "", w.phone || "", w.days ? daysText(w.days) : "", w.address, st(w)])]);
+  return csvOf([["Sicil", "Ad Soyad", "Firma", "Giriş", "Çıkış", "Telefon", "Çalışma günleri", "Adres", "Durum", "Enlem", "Boylam", "Konum kalitesi"],
+    ...W.map((w) => [w.sicil || "", w.name, WP[w.wid] ? WP[w.wid].name : "", w.shift, w.exit || "", w.phone || "", w.days ? daysText(w.days) : "", w.address, st(w), Number.isFinite(w.lat) ? w.lat : "", Number.isFinite(w.lng) ? w.lng : "", w.geoQ === "APPROXIMATE" ? "yaklaşık" : w.geoQ ? "kesin" : Number.isFinite(w.lat) ? "elle/dosyadan" : "yok"])]);
 }
 function afterPersonel() {
   const ex = document.getElementById("p-export");
-  if (ex) ex.addEventListener("click", async () => { const m = document.getElementById("p-exmsg"); if (m) m.textContent = dlMsg(await downloadText(`personel-listesi-${todayIso()}.csv`, personExportCsv()), "Personel listesi") + " İçinde ad, adres ve telefon var; paylaşırken dikkat."; });
+  if (ex) ex.addEventListener("click", async () => { const m = document.getElementById("p-exmsg"); if (m) m.textContent = dlMsg(await downloadText(`personel-listesi-${todayIso()}.csv`, personExportCsv()), "Personel listesi") + " İçinde ad, adres, telefon ve konum (enlem/boylam) var; bir sonraki ay yalnızca yeni adresler çözülsün diye bu dosyayı geri yükleyebilirsin. Paylaşırken dikkat."; });
   const f = document.getElementById("pform");
   if (f) f.addEventListener("submit", (e) => { e.preventDefault(); submitPerson(); });
   const dov = (kind) => {
