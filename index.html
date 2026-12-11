@@ -1416,6 +1416,7 @@ function actAraclar(a) {
   refresh(); render();
 }
 /* ---------- Planlama ve veri yönetimi: Planlayıcı, Personel ekle/çıkar/yükle, Firmalar ---------- */
+try { document.addEventListener("invalid", (e) => { const d = e.target && e.target.closest && e.target.closest("details:not([open])"); if (d) d.open = true; }, true); } catch (_) {}
 const NEEDS_PLAN = new Set(["genel", "araclar", "sofor", "yolcu", "simulasyon", "bildirim", "maliyet", "hakedis", "sorun"]);
 let pflash = "", pfails = [], pconf = null, pedit = null, fedit = null, fflash = "", planflash = "";
 
@@ -2400,7 +2401,17 @@ const errCsv = () => {
   const u = hz.up; if (!u || !u.rows) return "";
   return csvOf([[...u.header, "Hata"], ...u.rows.filter((r) => r.err).map((r) => [...u.header.map((_, i) => r.raw[i] ?? ""), r.err])]);
 };
-const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok", "Telefon", "Çalışma Günleri"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", "", "0532 123 45 67", "Pzt-Cum"]];
+/** Gerçek .xlsx şablon (sicil/telefon METİN); SheetJS yüklenemezse CSV'ye düşer. */
+async function downloadTemplate() {
+  try {
+    await loadXlsx();
+    const rows = templateRows().map((r) => r.map((c) => String(c ?? "")));
+    const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = rows[0].map((h, i) => ({ wch: [10, 14, 14, 44, 20, 11, 11, 10, 14, 16][i] || 14 }));
+    for (let r = 1; r < rows.length; r++) for (const c of [0, 8]) { const a = XLSX.utils.encode_cell({ r, c }); if (ws[a]) ws[a].t = "s"; }
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Personel");
+    return downloadLink("personel-sablonu.xlsx", XLSX.write(wb, { bookType: "xlsx", type: "array" }), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") ? "saved" : "failed";
+  } catch (e) { return await downloadText("personel-sablonu.csv", csvOf(templateRows())); }
+}const templateRows = () => [["Sicil No", "Ad", "Soyad", "Adres", "Firma", "Giriş Saati", "Çıkış Saati", "Bugün Yok", "Telefon", "Çalışma Günleri"], ["1001", "Ayşe", "Yılmaz", "Caferağa Mah. Moda Cad. No:10, Kadıköy/İstanbul", WP[0] ? WP[0].name : "Firma adı", "08:00", "17:30", "", "0532 123 45 67", "Pzt-Cum"]];
 const personCsv = () => csvOf([["Ad Soyad", "Firma", "Giriş", "Alış saati", "Alış aracı", "Şoför", "Çıkış", "Dönüş saati"],
   ...tripRows().map((p) => [p.name, WP[p.wid].name, p.shift, clock(p.when), p.t.plate, p.v.driver, p.back ? p.back.t.shift : "", p.back ? clock(p.back.when) : ""])]);
 
@@ -2687,7 +2698,7 @@ function pageHazirla() {
         <label>Firma sütunu yoksa firma<select id="hz-wid">${wopts}</select></label>
         <label>Giriş sütunu yoksa saat<input id="hz-shift" type="time" value="${esc(hz.defShift || "08:00")}"></label></div>
       <details style="margin-top:8px"><summary>veya Excel'den kopyala-yapıştır</summary><textarea id="hz-paste" style="width:100%;box-sizing:border-box;min-height:90px;margin-top:6px" placeholder="Başlık satırıyla birlikte hücreleri kopyalayıp buraya yapıştır"></textarea><div class="row"><button class="btn" id="hz-read" type="button">Tabloyu oku</button></div></details>
-      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hz-tpl">Şablonu indir (CSV, Excel'de açılır)</button><span class="msg" id="hz-msg" role="status"></span></div>
+      <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hz-tpl">Excel şablonunu indir</button><span class="msg" id="hz-msg" role="status"></span></div>
       <p class="assume">Dosya bu tarayıcıda okunur, sunucuya gönderilmez. Yalnızca adresler konum bulmak için OpenStreetMap arama servisine gider.</p></div>
     ${unkCard}${diffCard}
     <div class="card"><h3>${u ? 3 : 2} · Bugün yok <small>${off.length} kişi</small></h3>
@@ -2760,7 +2771,7 @@ function afterHazirla() {
   on("sc-left", "click", () => { const ids = new Set(schedLeft); W.filter((w) => ids.has(w.id)).forEach((w) => { w.left = docToday(); w.off = true; }); logChange(`Çizelgede olmayan ${ids.size} personel ayrıldı olarak işaretlendi`); schedLeft = []; replan(); schedFlash = `${ids.size} personel ayrıldı olarak işaretlendi; plandan çıktılar (Personel sayfasından geri alınır).`; render(); });
   on("sc-clear", "click", () => { clearSchedule(); schedFlash = "Çizelge silindi; kişilerin kendi vardiyaları geçerli."; render(); });
   on("hz-read", "click", () => { const t = g("hz-paste").value; if (!t.trim()) return msg("hz-msg", "Yapıştırılacak bir şey yok."); setHz(parseDelimited(t), "yapıştırma"); });
-  on("hz-tpl", "click", async () => msg("hz-msg", dlMsg(await downloadText("personel-sablonu.csv", csvOf(templateRows())), "Şablon")));
+  on("hz-tpl", "click", async () => msg("hz-msg", dlMsg(await downloadTemplate(), "Şablon")));
   on("hz-go", "click", applyDiff);
   on("hz-cancel", "click", () => { hz.up = null; hz.diff = null; hz.srcRows = null; render(); });
   on("hz-err", "click", async () => msg("hz-say", dlMsg(await downloadText("hatali-satirlar.csv", errCsv()), "Hata raporu")));
@@ -3986,7 +3997,7 @@ function pageBugun() {
       <label class="field">Ad, sicil ya da telefon<input id="wh-q" type="search" aria-label="Yolcu ara" placeholder="örn. Ahmet Yılmaz / 2054 / 0532…" autocomplete="off" value="${esc(whQ)}"></label><div id="wh-res" aria-live="polite">${whereHtml(whQ)}</div></div>` : ""}
     <div class="card"><h3>1 · Personel listesi ${pill(has)}</h3>
       <p style="margin:0 0 10px">${has ? `<b>${act.length}</b> personel · ${WP.length} firma${off.length ? ` · <b>${off.length}</b> kişi bugün yok` : ""}` : "Henüz personel yok. Müşterinin Excel listesini yükle."}</p>
-      <div class="row"><button type="button" class="btn ${has ? "" : "primary"}" data-pg="hazirla" data-focus="hz-file">${has ? "Excel’i yükle / güncelle" : "Excel yükle"}</button><button type="button" class="btn" id="bg-tpl">Şablonu indir (CSV, Excel'de açılır)</button><span class="msg" id="bg-msg" role="status"></span></div>
+      <div class="row"><button type="button" class="btn ${has ? "" : "primary"}" data-pg="hazirla" data-focus="hz-file">${has ? "Excel’i yükle / güncelle" : "Excel yükle"}</button><button type="button" class="btn" id="bg-tpl">Excel şablonunu indir</button><span class="msg" id="bg-msg" role="status"></span></div>
       <div class="field" style="margin-top:14px"><label>Bugün gelmeyen biri mi var? Adını yaz<input id="bg-q" placeholder="Ad Soyad" autocomplete="off" value="${esc(bq)}"></label></div>
       <div id="bg-res"></div>
       <details style="margin-top:10px"><summary>Birden fazla kişi gelmiyor (listeyi yapıştır)</summary>
@@ -4075,7 +4086,7 @@ function afterBugun() {
     bflash = part.join(". ") + (r.marked.length ? `. ${planLine()}.` : "."); render();
   });
   fillRes();
-  on("bg-tpl", "click", async () => msg("bg-msg", dlMsg(await downloadText("personel-sablonu.csv", csvOf(templateRows())), "Şablon")));
+  on("bg-tpl", "click", async () => msg("bg-msg", dlMsg(await downloadTemplate(), "Şablon")));
   on("bg-pph", "change", (e) => { OPT.pphone = e.target.checked; saveOpt(); msg("bg-omsg", e.target.checked ? "Şoför sayfasına yolcu telefonu eklenecek." : "Şoför sayfasında yolcu telefonu olmayacak."); });
   on("bg-mgrsave", "click", () => {
     const raw = g("bg-mgr").value.trim(), p = raw ? Planner.normalizePhoneTR(raw) : "";
@@ -4364,6 +4375,7 @@ function runInvoice(sheets) {
 function pageFatura() {
   const r = inv.res, s = r && r.summary;
   return `<h1>Taşeron fatura denetimi</h1>
+    <p class="assume">Yalnızca fatura denetimi lazımsa: <a href="fatura-denetimi/" target="_blank" rel="noopener">bağımsız Fatura Denetimi uygulamasını aç</a> (plan paneli gerekmez; aynı kontrolü yapar).</p>
     <div class="card"><h3>Faturayı yükle <small>Excel</small></h3>
       <p class="assume">Taşeronun faturası, günlük sefer çizelgesi ve sözleşme özeti (üç sayfa) tek dosyada olmalı. Faturayı sözleşme km/tarifesi, günlük seferler, araç listesindeki bakım günleri ve Pazar kuralıyla karşılaştırır; her farkı TL ve gerekçesiyle gösteririm. Bakım günleri “Şoförler ve Araçlar” sayfasına yüklediğin araç listesinden gelir.</p>
       <div class="form"><label>Fatura dosyası<input id="iv-file" type="file" accept=".xlsx,.xls"></label>
