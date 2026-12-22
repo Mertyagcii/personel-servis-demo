@@ -4426,6 +4426,23 @@ const navPrimary = () => NAV_ROLES[OPT.role] || NAV_ROLES.hepsi;
 let navOpen = false;
 /** Tablo hücrelerine başlık metnini etiket olarak yazar (telefonda satır-kart görünümü için). Tabloya dokunulunca yeniden çalışır. */
 const MOBILE_HIDE = ["Sıra", "Konum"];
+/** Uzun açıklama paragrafları (p.assume > 220 karakter) kapalı karta sarılır: ilk cümle görünür, tıklayınca tamamı açılır.
+ *  Kırmızı uyarılar, form alanı içerenler ve zaten açılır kutu içindekiler dokunulmaz. Açık/kapalı durum yeniden çizimde korunur. */
+const openNotes = new Set();
+function foldNotes() {
+  try {
+    document.querySelectorAll("#page p.assume:not([data-fold])").forEach((p) => {
+      p.dataset.fold = "1";
+      const txt = (p.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt.length < 220 || p.closest("details, .help, .seqbox") || p.querySelector("input, textarea, select") || /var\(--bad\)/.test(p.getAttribute("style") || "") || p.querySelector('[style*="var(--bad)"], .pill.bad')) return;
+      const d = document.createElement("details"); d.className = "notecard"; const key = txt.slice(0, 60);
+      d.open = openNotes.has(key);
+      const s = document.createElement("summary"); s.innerHTML = `<span>${esc(shortText(p.innerHTML, 100))}</span>`; d.appendChild(s);
+      d.addEventListener("toggle", () => { if (d.open) openNotes.add(key); else openNotes.delete(key); });
+      p.replaceWith(d); d.appendChild(p); p.style.padding = "0 12px 12px"; p.style.margin = "0";
+    });
+  } catch (e) {}
+}
 function cardify() {
   document.querySelectorAll("#page table").forEach((tb) => {
     const heads = [...tb.querySelectorAll("thead th")].map((th) => th.textContent.trim());
@@ -4688,6 +4705,7 @@ function render() {
   if (!t.data) return;
   bindActions();
   cardify();
+  foldNotes();
   document.querySelectorAll("[data-m3t]").forEach((b) => b.addEventListener("click", () => { MAP3D = !MAP3D; try { localStorage.setItem("map3d", MAP3D ? "1" : "0"); } catch (e) {} render(); }));
   mount3d();
   if (page === "planla") afterPlanla();
@@ -4749,6 +4767,6 @@ document.getElementById("nav").addEventListener("click", (e) => { if (e.target.c
 document.getElementById("tenant").addEventListener("change", (e) => { tenant = e.target.value; render(); });
 render();
 aiDockInit();
-try { if (typeof MutationObserver !== "undefined") { let pend = false; new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; cardify(); }); } }).observe(document.getElementById("page"), { childList: true, subtree: true }); } } catch (e) {} // sonradan doldurulan tablolar (Personel, Maliyet, Hakediş...) da kart olur
+try { if (typeof MutationObserver !== "undefined") { let pend = false; new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; cardify(); foldNotes(); }); } }).observe(document.getElementById("page"), { childList: true, subtree: true }); } } catch (e) {} // sonradan doldurulan tablolar (Personel, Maliyet, Hakediş...) da kart olur
 if (!DRIVER_MODE) { try { bkAuto().catch(() => {}); } catch (e) {} } // günde bir otomatik yedek (hata verirse sessiz)
 </script>
