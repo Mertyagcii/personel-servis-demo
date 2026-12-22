@@ -313,6 +313,50 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   .msglist b { display: block; font-weight: 500; }
   .msglist b span { color: var(--muted); font-weight: 400; }
   .bubble { background: var(--panel); border-radius: 10px; padding: 8px 12px; margin-top: 4px; overflow-wrap: anywhere; }
+
+  /* ===== Görsel katman: derinlik, cam, ışıma, hareket (renk değişkenleri yukarıda kalır) ===== */
+  :root { --glow: rgba(31,95,191,.38); --grad: linear-gradient(135deg, #1f5fbf, #6a48d8); --sh1: 0 1px 2px rgba(16,24,40,.06), 0 10px 26px -12px rgba(16,24,40,.22); --sh2: 0 2px 6px rgba(16,24,40,.08), 0 22px 44px -14px rgba(16,24,40,.34); --orb1: rgba(31,95,191,.20); --orb2: rgba(123,63,160,.15); --orb3: rgba(0,128,92,.12); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glow: rgba(106,163,255,.35); --grad: linear-gradient(135deg, #4d8dff, #a06cf0); --sh1: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -12px rgba(0,0,0,.7); --sh2: 0 2px 6px rgba(0,0,0,.5), 0 24px 48px -14px rgba(0,0,0,.85); --orb1: rgba(77,141,255,.16); --orb2: rgba(160,108,240,.14); --orb3: rgba(53,199,154,.10); } }
+  :root[data-theme="dark"] { --glow: rgba(106,163,255,.35); --grad: linear-gradient(135deg, #4d8dff, #a06cf0); --sh1: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -12px rgba(0,0,0,.7); --sh2: 0 2px 6px rgba(0,0,0,.5), 0 24px 48px -14px rgba(0,0,0,.85); --orb1: rgba(77,141,255,.16); --orb2: rgba(160,108,240,.14); --orb3: rgba(53,199,154,.10); }
+  body { background: radial-gradient(1000px 560px at 8% -8%, var(--orb1), transparent 62%), radial-gradient(900px 520px at 104% 2%, var(--orb2), transparent 58%), radial-gradient(800px 500px at 50% 112%, var(--orb3), transparent 60%), var(--bg); background-attachment: fixed; }
+  body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; filter: blur(70px); opacity: .55; }
+  body::before { width: 340px; height: 340px; left: 18%; top: 22%; background: var(--orb1); animation: orbA 22s ease-in-out infinite alternate; }
+  body::after { width: 400px; height: 400px; right: 8%; bottom: 8%; background: var(--orb2); animation: orbB 28s ease-in-out infinite alternate; }
+  @keyframes orbA { to { transform: translate(120px, 60px) scale(1.2); } }
+  @keyframes orbB { to { transform: translate(-100px, -80px) scale(1.15); } }
+  nav { background: linear-gradient(185deg, rgba(255,255,255,.07), transparent 40%), var(--side); box-shadow: var(--sh2); border: 1px solid rgba(255,255,255,.06); }
+  nav .brand { background: linear-gradient(135deg, #9cc2ff, #d2b3ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: .01em; }
+  nav button { transition: background .2s, transform .2s, box-shadow .2s; }
+  nav button:hover:not([aria-current="page"]) { transform: translateX(3px); }
+  nav button[aria-current="page"] { background: linear-gradient(90deg, rgba(106,163,255,.30), rgba(106,163,255,0) 85%); box-shadow: inset 3px 0 0 var(--accent), 0 0 18px -6px var(--glow); }
+  .card { box-shadow: var(--sh1); background: linear-gradient(180deg, rgba(255,255,255,.05), transparent 120px), var(--surface); transition: box-shadow .3s, border-color .3s; }
+  .card:hover { box-shadow: var(--sh2); }
+  .tile { box-shadow: var(--sh1); position: relative; overflow: hidden; transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s; transform-style: preserve-3d; }
+  .tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--grad); opacity: .85; }
+  .tile:hover { transform: perspective(700px) translateY(-4px) rotateX(3deg); box-shadow: var(--sh2); }
+  .tile b:not(.bad):not(.ok) { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn { transition: transform .15s, box-shadow .2s, background .2s; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--sh1); }
+  .btn:active:not(:disabled) { transform: translateY(0) scale(.98); }
+  .btn.primary { background: var(--grad); border-color: transparent; box-shadow: 0 8px 18px -8px var(--glow), inset 0 1px 0 rgba(255,255,255,.28); }
+  .btn.primary:hover:not(:disabled) { box-shadow: 0 12px 24px -8px var(--glow), inset 0 1px 0 rgba(255,255,255,.28); background: var(--grad); }
+  .avatar { background-image: linear-gradient(145deg, rgba(255,255,255,.28), rgba(0,0,0,.12)); box-shadow: 0 4px 10px -3px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35); }
+  .pill { box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); }
+  details.help { background: linear-gradient(135deg, var(--accent-bg), transparent 140%), var(--accent-bg); border: 1px solid var(--line); box-shadow: var(--sh1); }
+  #ai-fab { background: var(--grad); box-shadow: 0 10px 24px -6px var(--glow); transition: transform .2s; }
+  #ai-fab:hover { transform: translateY(-3px) scale(1.06); }
+  table tr.click { transition: background .15s; }
+  #page.enter > * { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+  #page.enter > *:nth-child(2) { animation-delay: .05s; } #page.enter > *:nth-child(3) { animation-delay: .1s; } #page.enter > *:nth-child(4) { animation-delay: .15s; } #page.enter > *:nth-child(n+5) { animation-delay: .2s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+
+  /* 3B hat haritası */
+  .mapbar { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+  .mapbox canvas.m3 { display: block; width: 100%; border-radius: 8px; touch-action: none; cursor: grab; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--map) 82%, #ffffff), var(--map)); }
+  .mapbox canvas.m3:active { cursor: grabbing; }
+  .m3hint { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  @media print { body { background: #fff !important; } body::before, body::after { display: none; } .card, .tile, nav { box-shadow: none !important; } .tile b { -webkit-text-fill-color: currentColor !important; background: none !important; } .mapbar { display: none; } }
 </style>
 
 <div class="app" id="app">
@@ -1228,6 +1272,107 @@ function mapSvg(items, numbered) {
   s += `<line x1="${PAD}" y1="${H - 12}" x2="${PAD + km5}" y2="${H - 12}" stroke="var(--fg)" stroke-width="2"/><text x="${PAD + km5 + 6}" y="${H - 8}" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono, monospace">5 km</text>`;
   return s + "</svg>";
 }
+/* ---------- 3B hat haritası (kütüphanesiz Canvas; ağ isteği yok) ---------- */
+let MAP3D = false; try { MAP3D = localStorage.getItem("map3d") === "1"; } catch (e) {}
+const M3 = []; let m3stop = null;
+function mapBox(items, numbered) {
+  const i = M3.push({ items, numbered }) - 1;
+  return `<div class="mapbar"><button type="button" class="btn sm ${MAP3D ? "primary" : ""}" data-m3t="1" aria-pressed="${MAP3D}" title="Haritayı 3 boyutlu göster / düz göster">${MAP3D ? "2B harita" : "3B harita"}</button></div><div class="mapbox" data-m3="${i}">${MAP3D ? "" : mapSvg(items, numbered)}</div>${MAP3D ? '<p class="m3hint">Sürükle: döndür · tekerlek / iki parmak: yakınlaştır · çift tıkla: sıfırla</p>' : ""}`;
+}
+function mount3d() {
+  if (m3stop) { m3stop(); m3stop = null; }
+  if (!MAP3D || typeof document === "undefined") return;
+  const boxes = [...document.querySelectorAll(".mapbox[data-m3]")]; if (!boxes.length) return;
+  const stops = boxes.map((b) => { try { return map3d(b, M3[Number(b.dataset.m3)]); } catch (e) { b.innerHTML = mapSvg(M3[Number(b.dataset.m3)].items, M3[Number(b.dataset.m3)].numbered); return null; } }).filter(Boolean);
+  m3stop = () => stops.forEach((f) => f());
+}
+function map3d(box, { items, numbered }) {
+  const cv = document.createElement("canvas"); cv.className = "m3"; cv.setAttribute("role", "img");
+  const ctx = cv.getContext && cv.getContext("2d"); if (!ctx) throw new Error("canvas yok");
+  box.innerHTML = ""; box.appendChild(cv);
+  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wids = [...new Set(items.map((x) => x.trip.wid))];
+  const all = [...items.flatMap((x) => x.trip.stops), ...wids.map((w) => WP[w])];
+  const cLat = all.reduce((s, p) => s + p.lat, 0) / all.length, cLng = all.reduce((s, p) => s + p.lng, 0) / all.length, k = Math.cos(rad(cLat));
+  const P = (p) => ({ x: (p.lng - cLng) * 111.32 * k, y: (p.lat - cLat) * 111.32 });
+  let R = 0.6; all.forEach((p) => { const q = P(p); R = Math.max(R, Math.hypot(q.x, q.y)); }); R *= 1.12;
+  const css = getComputedStyle(document.documentElement), cv_ = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
+  const cMap = cv_("--map", "#e6ecf1"), cGrid = cv_("--grid", "#cfd9e2"), cFg = cv_("--fg", "#17212b"), cMuted = cv_("--muted", "#627080");
+  const realCol = (c) => { const m = /^var\((--[\w-]+)\)$/.exec(String(c).trim()); return m ? cv_(m[1], "#0072b2") : c; };
+  const routes = items.map(({ trip, color: col0 }) => { const color = realCol(col0); const wp = WP[trip.wid], pts = (trip.out ? [wp, ...trip.stops] : [...trip.stops, wp]).map(P); let len = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); cum.push(len); } return { trip, color, pts, cum, len: len || 1 }; });
+  const cam = { yaw: -0.6, pitch: 0.95, zoom: 1 }, cam0 = { ...cam };
+  let W = 0, H = 0, drag = null, raf = 0, alive = true;
+  const size = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.max(280, box.clientWidth - 8); H = W < 520 ? 320 : 420; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const proj = (x, y, z) => { const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), x1 = x * cy - y * sy, y1 = x * sy + y * cy, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch); const sx = x1, sY = y1 * sp + z * cp, d = y1 * cp - z * sp, D = R * 4, f = D / (D - d), s = (Math.min(W, H * 1.5) / (R * 2.9)) * cam.zoom * f; return { X: W / 2 + sx * s, Y: H * 0.56 - sY * s, d, s }; };
+  const poly = (pts, fill, stroke, lw) => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.X, p.Y) : ctx.moveTo(p.X, p.Y))); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } };
+  const at = (r, t) => { const target = t * r.len; let i = 1; while (i < r.cum.length - 1 && r.cum[i] < target) i++; const a = r.pts[i - 1], b = r.pts[i], seg = (r.cum[i] - r.cum[i - 1]) || 1, u = Math.min(1, Math.max(0, (target - r.cum[i - 1]) / seg)); return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; };
+  const shade = (hex, a) => { const m = /^#([0-9a-f]{6})$/i.exec(hex); if (!m) return hex; const n = parseInt(m[1], 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * a))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  function frame(now) {
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(120,150,200,.10)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // zemin levhası + ızgara (5 km)
+    const E = R * 1.02, c = [[-E, -E], [E, -E], [E, E], [-E, E]].map(([x, y]) => proj(x, y, 0));
+    poly(c.map((p, i) => ({ X: p.X, Y: p.Y + 14 })), "rgba(0,0,0,.18)"); poly(c, cMap, cGrid, 1.2);
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1; ctx.globalAlpha = .75;
+    const step = R > 40 ? 10 : R > 15 ? 5 : R > 6 ? 2 : 1;
+    for (let v = -Math.floor(E / step) * step; v <= E; v += step) { const a = proj(v, -E, 0), b = proj(v, E, 0), c2 = proj(-E, v, 0), d = proj(E, v, 0); ctx.beginPath(); ctx.moveTo(a.X, a.Y); ctx.lineTo(b.X, b.Y); ctx.moveTo(c2.X, c2.Y); ctx.lineTo(d.X, d.Y); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    const tm = (now || 0) / 1000;
+    // rotalar: gölge + parlayan şerit
+    routes.forEach((r) => {
+      const h = R * 0.035;
+      const line = (z, lw, col, blur) => { ctx.beginPath(); r.pts.forEach((p, i) => { const q = proj(p.x, p.y, z); i ? ctx.lineTo(q.X, q.Y) : ctx.moveTo(q.X, q.Y); }); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.shadowColor = blur ? col : "transparent"; ctx.shadowBlur = blur || 0; ctx.stroke(); ctx.shadowBlur = 0; };
+      line(0, 3, "rgba(0,0,0,.22)"); line(h, 4.5, r.color, 10); line(h, 1.4, "rgba(255,255,255,.75)");
+    });
+    // nesneler derinliğe göre (uzaktan yakına)
+    const objs = [];
+    routes.forEach((r) => { const gm = new Map(); r.trip.stops.forEach((st, n) => { const key = ptKey(st); if (!gm.has(key)) gm.set(key, { st, seqs: [] }); gm.get(key).seqs.push(n + 1); }); for (const { st, seqs } of gm.values()) { const q = P(st); objs.push({ t: "s", x: q.x, y: q.y, color: r.color, seqs, d: proj(q.x, q.y, 0).d }); } });
+    wids.forEach((w) => { const q = P(WP[w]); objs.push({ t: "f", x: q.x, y: q.y, name: WP[w].name, d: proj(q.x, q.y, 0).d }); });
+    routes.forEach((r, i) => { const u = reduce ? 0.35 + i * 0.07 : (tm / (14 + (r.len % 7)) + i * 0.17) % 1; const q = at(r, u); objs.push({ t: "v", x: q.x, y: q.y, color: r.color, u, d: proj(q.x, q.y, 0).d }); });
+    objs.sort((a, b) => b.d - a.d).forEach((o) => {
+      if (o.t === "s") {
+        const top = R * 0.07, a = proj(o.x, o.y, 0), b = proj(o.x, o.y, top), rad_ = Math.max(4, b.s * R * 0.022 + 3);
+        ctx.strokeStyle = shade(o.color, .7); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(a.X, a.Y); ctx.lineTo(b.X, b.Y); ctx.stroke();
+        ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(a.X, a.Y, rad_ * 0.9, rad_ * 0.4, 0, 0, 7); ctx.fill();
+        const gr = ctx.createRadialGradient(b.X - rad_ * .35, b.Y - rad_ * .35, rad_ * .1, b.X, b.Y, rad_); gr.addColorStop(0, "#fff"); gr.addColorStop(.25, o.color); gr.addColorStop(1, shade(o.color, .55));
+        ctx.fillStyle = gr; ctx.shadowColor = o.color; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(b.X, b.Y, rad_, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+        if (numbered) { const lab = o.seqs.length > 1 ? `${o.seqs[0]}–${o.seqs[o.seqs.length - 1]}` : `${o.seqs[0]}`; ctx.font = "600 11px IBM Plex Mono, monospace"; ctx.textAlign = "center"; ctx.fillStyle = cFg; ctx.strokeStyle = cMap; ctx.lineWidth = 3; ctx.strokeText(lab, b.X, b.Y - rad_ - 4); ctx.fillText(lab, b.X, b.Y - rad_ - 4); }
+      } else if (o.t === "f") {
+        const s = R * 0.05, hh = R * 0.2, X0 = o.x - s, X1 = o.x + s, Y0 = o.y - s, Y1 = o.y + s;
+        const B = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([x, y]) => proj(x, y, 0)), T = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([x, y]) => proj(x, y, hh));
+        const faces = [[0, 1], [1, 2], [2, 3], [3, 0]].map(([i, j]) => ({ i, j, d: (B[i].d + B[j].d) / 2 })).sort((p, q) => q.d - p.d);
+        faces.slice(2).forEach((f, n) => poly([B[f.i], B[f.j], T[f.j], T[f.i]], n ? "#2a3a4d" : "#3a5068", "rgba(255,255,255,.15)", 1));
+        poly(T, "#5b7ea3", "rgba(255,255,255,.35)", 1.2);
+        const tp = proj(o.x, o.y, hh * 1.25); ctx.font = "600 12px IBM Plex Sans, sans-serif"; ctx.textAlign = "center"; ctx.strokeStyle = cMap; ctx.lineWidth = 4; ctx.strokeText(o.name, tp.X, tp.Y); ctx.fillStyle = cFg; ctx.fillText(o.name, tp.X, tp.Y);
+      } else {
+        const lift = R * 0.045, a = proj(o.x, o.y, lift), rr = Math.max(5, a.s * R * 0.026);
+        ctx.fillStyle = "rgba(0,0,0,.25)"; const gnd = proj(o.x, o.y, 0); ctx.beginPath(); ctx.ellipse(gnd.X, gnd.Y, rr * 1.3, rr * .55, 0, 0, 7); ctx.fill();
+        ctx.shadowColor = o.color; ctx.shadowBlur = 16; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(a.X, a.Y, rr, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(a.X, a.Y, rr * .62, 0, 7); ctx.fill();
+      }
+    });
+    ctx.font = "11px IBM Plex Mono, monospace"; ctx.textAlign = "left"; ctx.fillStyle = cMuted; ctx.fillText(`ızgara ${step} km`, 10, H - 10);
+  }
+  const loop = (now) => { if (!alive) return; if (!cv.isConnected) { alive = false; return; } frame(now); raf = requestAnimationFrame(loop); };
+  const redraw = () => { if (reduce || !raf) frame(performance.now()); };
+  size(); frame(0);
+  if (!reduce) raf = requestAnimationFrame(loop);
+  cv.setAttribute("aria-label", `3 boyutlu rota haritası: ${routes.length} sefer, ${wids.map((w) => WP[w].name).join(", ")}`);
+  const pts = new Map();
+  cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture && cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, pinch: 0, zoom: cam.zoom }; });
+  cv.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if (pts.size >= 2) { const [a, b] = [...pts.values()], dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (!drag.pinch) drag.pinch = dist; cam.zoom = Math.min(4, Math.max(.5, drag.zoom * dist / drag.pinch)); }
+    else if (drag) { cam.yaw = drag.yaw + (e.clientX - drag.x) * 0.008; cam.pitch = Math.min(1.45, Math.max(0.25, drag.pitch + (e.clientY - drag.y) * 0.006)); }
+    redraw();
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2 && drag) { drag.pinch = 0; drag.zoom = cam.zoom; } if (!pts.size) drag = null; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); cam.zoom = Math.min(4, Math.max(.5, cam.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); redraw(); }, { passive: false });
+  cv.addEventListener("dblclick", () => { Object.assign(cam, cam0); redraw(); });
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (box.clientWidth && Math.abs(box.clientWidth - 8 - W) > 2) { size(); redraw(); } }) : null; if (ro) ro.observe(box);
+  return () => { alive = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); };
+}
 function legChart(t, color) {
   const Wd = 520, H = 190, L = 34, B = 24, T = 10, n = t.legs.length;
   const max = Math.max(...t.legs, 1), top = Math.ceil(max / 5) * 5 || 5;
@@ -1336,7 +1481,7 @@ function pageGenel() {
     <div class="grid2">
       <div class="card"><h3>Araçlar <small>Satıra tıkla</small></h3><div class="tablewrap"><table><thead><tr><th>Araç</th><th>Şoför</th><th class="n">Sefer</th><th class="n">Yolcu</th><th class="n">Çalışma</th><th>Durum</th></tr></thead><tbody>
         ${vehicles.map((v) => { const [c, l] = status(v); return `<tr class="click" data-go="${v.idx}"><td><span class="sw" style="background:${v.color}"></span>${v.plate}<small>${v.model}</small></td><td>${esc(v.driver)}</td><td class="n">${v.trips.length}</td><td class="n">${v.people}</td><td class="n">${clock(v.trips[0].start)}–${clock(v.trips[v.trips.length - 1].arrive)}</td><td><span class="pill ${c}">${l}</span></td></tr>`; }).join("")}</tbody></table></div></div>
-      <div class="card"><h3>Tüm seferler <small>${WP.length} firma</small></h3><div class="mapbox">${mapSvg(vehicles.flatMap((v) => v.trips.map((t) => ({ trip: t, color: v.color }))), false)}</div>
+      <div class="card"><h3>Tüm seferler <small>${WP.length} firma</small></h3>${mapBox(vehicles.flatMap((v) => v.trips.map((t) => ({ trip: t, color: v.color }))), false)}
         <div class="legend">${vehicles.map((v) => `<span><i class="sw" style="background:${v.color}"></i>${v.plate}</span>`).join("")}<span>◆ Firma</span></div></div>
     </div>`;
 }
@@ -1362,7 +1507,7 @@ function pageAraclar() {
       <div class="seats-wrap"><span>Koltuk doluluğu</span><div class="seats">${seats}</div></div>
     </div>
     <div class="grid2">
-      <div class="card"><h3>Rota <small>${esc(t.wp.name)} ${out ? "çıkışlı" : "varışlı"}</small></h3><div class="mapbox">${mapSvg([{ trip: t, color: v.color }], true)}</div>
+      <div class="card"><h3>Rota <small>${esc(t.wp.name)} ${out ? "çıkışlı" : "varışlı"}</small></h3>${mapBox([{ trip: t, color: v.color }], true)}
         <div class="metrics"><div><span>Mesafe</span><b>${t.km.toFixed(1)} km</b></div><div><span>Tahmini süre</span><b>${fmtMin(t.total)}</b></div><div><span>Yolcu</span><b>${t.stops.length}</b></div><div><span>Otomatik sıraya göre</span><b>${delta > 0.05 ? "+" + delta.toFixed(1) + " km" : "aynı"}</b></div></div>
         <div class="row" style="margin-bottom:8px"><button type="button" class="btn sm ${editMode ? "primary" : ""}" data-do="edit">${editMode ? "Düzenlemeyi bitir" : "Düzenle"}</button>
           <button type="button" class="btn sm" data-do="auto">Otomatik sırala</button><button type="button" class="btn sm" data-do="undo" ${planUndo.length ? "" : "disabled"} title="Personel değişince geri alma sıfırlanır">Son değişikliği geri al</button><button type="button" class="btn sm" data-do="reset">Başlangıç düzeni</button>
@@ -4475,11 +4620,15 @@ function render() {
   const rs = document.getElementById("role"); if (rs) { rs.value = NAV_ROLES[OPT.role] ? OPT.role : "hepsi"; rs.onchange = () => { OPT.role = rs.value; saveOpt(); navOpen = false; render(); }; }
   document.querySelector("nav").classList.toggle("open", navOpen);
   document.querySelector("nav").classList.toggle("roled", OPT.role === "fabrika" || OPT.role === "taseron");
+  M3.length = 0;
   document.getElementById("page").innerHTML = !t.data ? pageBos() : NEEDS_PLAN.has(page) && !groups.length ? pageNoPlan() : PAGEFN[page]();
+  try { const pg = document.getElementById("page"); if (pg.dataset.cur !== page) { pg.dataset.cur = page; pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter"); } } catch (e) {} // sayfa değişince giriş animasyonu (her çizimde değil)
   document.querySelectorAll("details.help").forEach((d) => d.addEventListener("toggle", () => { try { localStorage.setItem("help-" + d.dataset.help, d.open ? "open" : "closed"); } catch (e) {} }));
   if (!t.data) return;
   bindActions();
   cardify();
+  document.querySelectorAll("[data-m3t]").forEach((b) => b.addEventListener("click", () => { MAP3D = !MAP3D; try { localStorage.setItem("map3d", MAP3D ? "1" : "0"); } catch (e) {} render(); }));
+  mount3d();
   if (page === "planla") afterPlanla();
   if (page === "firma") afterFirma();
   if (page === "hazirla") afterHazirla();
