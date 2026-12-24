@@ -27,7 +27,6 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <title>Servis Yönetim Paneli</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
   /* Yerleşim: solda koyu gezinme çubuğu (dar ekranda üstte kaydırmalı sekmeler), sağda sayfa; her sayfa bir yardım kartıyla açılır. */
   :root {
@@ -232,6 +231,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .facts span { display: block; color: var(--muted); font-size: 12px; }
   .facts b { font-family: var(--font-data); font-weight: 500; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .field input:not([type=checkbox]):not([type=radio]), .field select { font: inherit; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
   .toolbar input, .toolbar select, .field textarea, .form input, .form select, .form textarea { font: inherit; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
   .plate { display: inline-block; margin-top: 14px; border: 2px solid var(--fg); border-radius: 4px; padding: 1px 10px; font-family: var(--font-data); font-weight: 500; letter-spacing: .06em; }
   .seats-wrap span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
@@ -373,6 +373,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   /* 3B hat haritası */
   .mapwrap { position: relative; }
+  .mapwrap.full { position: fixed; inset: 0; z-index: 90; background: var(--bg, #0b1020); padding: 8px; overflow: auto; }
+  .mapwrap.full .mapbox { height: calc(100vh - 16px); }
   .mapbar { position: absolute; top: 10px; right: 10px; z-index: 2; }
   /* görsel denetim düzeltmeleri */
   nav { scrollbar-width: thin; scrollbar-color: #3a4756 transparent; }
@@ -1043,11 +1045,18 @@ const logOutbox = (rec) => { outbox.push({ t: Date.now(), ...rec }); if (outbox.
    hemen silinir ve yalnızca bu cihazda (sync-v1, çalışma dosyasına GİRMEZ) saklanır. Her olayın benzersiz kimliği vardır;
    sunucu aynı kimliği iki kez yazmaz, bu yüzden bağlantı kopup yeniden gönderse bile çift kayıt oluşmaz.
    IndexedDB yoksa (özel pencere vb.) kuyruk localStorage'a düşer. */
-let SYNC = null;
-try { SYNC = JSON.parse(localStorage.getItem("sync-v1") || "null"); } catch (e) {}
+/* PİLOT KİLİDİ: eşitleme yalnızca sayfanın yüklendiği sunucuya (aynı köken) ve https ya da yerel adrese açılır.
+   Tek dosya/yerel pilotta (file://) ve herkese açık demoda köken farklı olduğundan bağlantıdaki #api=... yok sayılır,
+   kayıtlı eski ayar da silinir; yani olaylar başka bir sunucuya GİTMEZ. */
+const syncAllowed = (api) => { try { const u = new URL(api), local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); return (u.protocol === "https:" || (u.protocol === "http:" && local)) && u.origin === location.origin; } catch (e) { return false; } };
+let SYNC = null, syncBlocked = false;
+try { SYNC = JSON.parse(localStorage.getItem("sync-v1") || "null"); if (SYNC && !syncAllowed(SYNC.api)) { SYNC = null; localStorage.removeItem("sync-v1"); } } catch (e) {}
 try {
   const h = new URLSearchParams((location.hash || "").replace(/^#/, "")), api = h.get("api"), token = h.get("token");
-  if (api && token && /^https?:\/\//i.test(api)) { SYNC = { api, token }; localStorage.setItem("sync-v1", JSON.stringify(SYNC)); history.replaceState(null, "", location.pathname + location.search); }
+  if (api && token) {
+    if (syncAllowed(api)) { SYNC = { api, token }; localStorage.setItem("sync-v1", JSON.stringify(SYNC)); } else syncBlocked = true;
+    history.replaceState(null, "", location.pathname + location.search);
+  }
 } catch (e) {}
 let syncStatus = "", evPending = 0, evFlushing = false, evDb = null, evSeq = 0;
 const evUid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
@@ -1060,7 +1069,7 @@ const idbReq = (mode, fn) => new Promise((res, rej) => { try { const tx = evDb.t
 async function evAll() { await evReady; if (!evDb) return evMemLoad(); return (await idbReq("readonly", (s) => s.getAll())) || []; }
 async function evAdd(rec) { await evReady; if (!evDb) { const a = evMemLoad(); a.push(rec); evMemSave(a.slice(-500)); return; } await idbReq("readwrite", (s) => s.put(rec)); }
 async function evDel(ids) { await evReady; if (!evDb) { const set = new Set(ids); evMemSave(evMemLoad().filter((x) => !set.has(x.id))); return; } await idbReq("readwrite", (s) => { ids.forEach((id) => s.delete(id)); return null; }); }
-const syncText = () => (!SYNC ? "Sunucu eşitlemesi kapalı (yöneticinin verdiği şoför bağlantısıyla açılır)." : (evPending ? `${evPending} işlem sunucuya gönderilmeyi bekliyor.` : "Tüm işlemler sunucuya iletildi.")) + (syncStatus ? " " + syncStatus : "");
+const syncText = () => (!SYNC ? (syncBlocked ? "Sunucu eşitlemesi pilot kilidiyle engellendi: bağlantıdaki sunucu bu sayfanın sunucusu değil. Veri gönderilmedi." : "Sunucu eşitlemesi kapalı (yalnızca bu sayfayı sunan sunucuya, şoför bağlantısıyla açılır).") : (evPending ? `${evPending} işlem sunucuya gönderilmeyi bekliyor.` : "Tüm işlemler sunucuya iletildi.")) + (syncStatus ? " " + syncStatus : "");
 async function refreshEvq() { try { evPending = (await evAll()).length; } catch (e) {} const el = typeof document !== "undefined" ? document.getElementById("evq") : null; if (el) el.textContent = syncText(); }
 function evEnqueue(rec) {
   // n: yerel sıra numarası. IndexedDB kayıtları anahtara (rastgele kimliğe) göre döndürür; gönderimi zaman sırasında tutmak için gerekir.
@@ -1221,7 +1230,7 @@ function buildFrom(gs) {
     const gaps = dh.map((d) => Math.max(0, d.slack)), idle = gaps.reduce((a, x) => a + x, 0), maxGap = gaps.length ? Math.max(...gaps) : 0;
     const duty = { drive: drv, span, first, last, maxC, idle, maxGap, split: maxGap > Planner.SPLIT_SHIFT_WARN_MIN, driveOver: drv > MAX_DRIVE, spanOver: span > MAX_SPAN, contOver: maxC > MAX_CONT };
     duty.over = duty.driveOver || duty.spanOver || duty.contOver;
-    return { g, trips, dh, km, duty, garage: G ? { out: g0, back: g1 } : null, people: new Set(trips.flatMap((t) => t.stops.map((s) => s.id))).size, color: COLORS[i % COLORS.length], idx: i };
+    return { g, trips, dh, km, duty, garage: G ? { out: g0, back: g1 } : null, people: new Set(trips.flatMap((t) => t.stops.map((s) => s.id))).size, color: i < COLORS.length ? COLORS[i] : `hsl(${Math.round((i * 137.508) % 360)} 62% ${i % 2 ? 46 : 58}%)`, idx: i };
   });
   const asg = fleetAssign(base);
   const out = base.map((b, i) => {
@@ -1258,9 +1267,19 @@ const tripRows = () => {
 const sharedMap = () => { const m = new Map(); activeW().forEach((p) => m.set(ptKey(p), (m.get(ptKey(p)) || 0) + 1)); return m; };
 
 /* ---------- Ortak bileşenler ---------- */
+const helpFirst = new Set();
 function help(id, { title, purpose, steps, note, collapsed }) {
   let closed = !!collapsed || (typeof window !== "undefined" && window.innerWidth < 860); // telefonda yardım kartı kapalı başlar: iş ilk ekranda görünsün
-  try { const v = localStorage.getItem("help-" + id); if (v === "closed") closed = true; else if (v === "open") closed = false; } catch (e) {}
+  // İlk ziyarette (o sayfa için) açık gelir, sonraki ziyaretlerde kapalı başlar; kullanıcı açarsa hatırlanır.
+  try {
+    const v = localStorage.getItem("help-" + id);
+    if (v === "closed") closed = true; else if (v === "open") closed = false;
+    else if (!collapsed && typeof window !== "undefined" && window.innerWidth >= 860) {
+      if (helpFirst.has(id)) closed = false;
+      else if (!localStorage.getItem("help-seen-" + id)) { helpFirst.add(id); localStorage.setItem("help-seen-" + id, "1"); closed = false; }
+      else closed = true;
+    }
+  } catch (e) {}
   return `<details class="help" data-help="${id}" ${closed ? "" : "open"}><summary>${esc(title)}</summary>
     <div class="help-body"><div><h4>Ne işe yarar</h4><p>${purpose}</p></div>
     <div><h4>Nasıl kullanılır</h4><ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol></div>
@@ -1313,10 +1332,11 @@ function mapSvg(items, numbered) {
 }
 /* ---------- 3B hat haritası (kütüphanesiz Canvas; ağ isteği yok) ---------- */
 let MAP3D = false; try { MAP3D = localStorage.getItem("map3d") === "1"; } catch (e) {}
-const M3 = []; let m3stop = null;
+const M3 = []; let m3stop = null, MAPFULL = null; // MAPFULL: {pg, i} tam ekran harita (yalnız o sayfada)
 function mapBox(items, numbered) {
   const i = M3.push({ items, numbered }) - 1;
-  return `<div class="mapwrap"><div class="mapbar"><button type="button" class="btn sm ${MAP3D ? "primary" : ""}" data-m3t="1" aria-pressed="${MAP3D}" title="Haritayı 3 boyutlu göster / düz göster">${MAP3D ? "2B" : "3B"}</button></div><div class="mapbox" data-m3="${i}">${MAP3D ? "" : mapSvg(items, numbered)}</div></div>${MAP3D ? '<p class="m3hint">Sürükle: döndür · tekerlek / iki parmak: yakınlaştır · çift tıkla: sıfırla</p>' : ""}`;
+  const full = MAPFULL && MAPFULL.pg === page && MAPFULL.i === i;
+  return `<div class="mapwrap${full ? " full" : ""}"><div class="mapbar"><button type="button" class="btn sm" data-m3f="${i}" title="Haritayı tam ekran yap / küçült">${full ? "Kapat ✕" : "Tam ekran"}</button> <button type="button" class="btn sm ${MAP3D ? "primary" : ""}" data-m3t="1" aria-pressed="${MAP3D}" title="Haritayı 3 boyutlu göster / düz göster">${MAP3D ? "2B" : "3B"}</button></div><div class="mapbox" data-m3="${i}">${MAP3D ? "" : mapSvg(items, numbered)}</div></div>${MAP3D ? '<p class="m3hint">Sürükle: döndür · tekerlek / iki parmak: yakınlaştır · çift tıkla: sıfırla</p>' : ""}`;
 }
 function mount3d() {
   if (m3stop) { m3stop(); m3stop = null; }
@@ -1342,7 +1362,7 @@ function map3d(box, { items, numbered }) {
   const fx = routes.length <= 8; // ışıma (shadowBlur) pahalı: çok rota varsa kapalı, akıcılık öncelikli
   const cam = { yaw: -0.6, pitch: 0.95, zoom: 1, ox: 0, oy: 0 }; let cam0 = { ...cam };
   let W = 0, H = 0, drag = null, raf = 0, alive = true;
-  const size = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.max(280, box.clientWidth - 8); H = W < 520 ? 320 : 420; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const size = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.max(280, box.clientWidth - 8); H = box.closest(".mapwrap.full") ? Math.max(300, window.innerHeight - 24) : W < 520 ? 320 : 420; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   const proj = (x, y, z) => { const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), x1 = x * cy - y * sy, y1 = x * sy + y * cy, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch); const sx = x1, sY = y1 * sp + z * cp, d = y1 * cp - z * sp, D = R * 4, f = D / (D - d), s = (Math.min(W, H * 1.5) / (R * 2.9)) * cam.zoom * f; return { X: W / 2 + cam.ox + sx * s, Y: H * 0.56 + cam.oy - sY * s, d, s }; };
   /** Sahneyi kutuya sığdır: tüm durak ve firmalar (kule yüksekliği dahil) görünür, ortalanır. */
   const fit = () => {
@@ -1511,7 +1531,7 @@ function pageGenel() {
   return `${help("genel", {
       title: "Bu sayfayı nasıl kullanırım?",
       purpose: "Günün tüm servislerini tek bakışta gösterir: kaç personel, kaç firma, kaç araç gerekiyor ve dikkat etmen gereken noktalar. Plan, personelin firmaya giriş ve çıkış saatlerine göre kurulur: sabah evden firmaya, çıkışta firmadan eve.",
-      steps: ["Üstteki kutulardan günün özetine bak.", "“Dikkat gerekenler” listesini oku. Kırmızı etiket müdahale ister, sarı etiket kontrol ister.", "Tablodan bir araca tıkla, o aracın gün zincirini gör.", "Haritada tüm seferleri karşılaştır. Elmaslar firmalardır."],
+      steps: ["Üstteki kutulardan günün özetine bak.", "“Dikkat gerekenler” listesini oku. Kırmızı etiket müdahale ister, sarı etiket kontrol ister.", "Tablodan bir araca tıkla, o aracın gün zincirini gör.", "Haritada tüm seferleri karşılaştır. Küpler firmalardır."],
       note: "Her giriş saati için personel sayısına göre gerekli araç sayısı bulunur ve o saatte firmada olunacak şekilde alışlar hesaplanır. Bir araç sabah bitirdiği seferden sonra, yetişebiliyorsa başka firmanın seferine geçer. Çıkış saatlerinde aynı yolcular firmadan eve bırakılır.",
     })}
     <h1>Genel Bakış</h1>
@@ -3925,13 +3945,14 @@ function pageHakedis() {
       steps: ["Firmalar sayfasında her firmanın sözleşme fiyatlarını (km, sefer, araç-gün, KDV, gecikme cezası) gir.", "Aşağıya aylık çalışma gününü yaz.", "Tabloda her firmanın seferi, km'si ve tutarı çıkar; fiyatı girilmeyen firma ayrıca uyarılır.", "“Firma ekstresi taslağını indir” ile Excel'de açılan dosyayı al."],
       note: "Bu bir TAHMİN: bugünkü planın tüm çalışma günlerinde aynı olduğu varsayılır, gecikme cezası hesaba katılmaz ve gerçekleşen km yerine planlanan km kullanılır. Araç-gün bedeli şoför zinciri (plandaki her şoför-araç) başına sayılır; aynı zincir bir gün birden fazla firmaya hizmet veriyorsa seferlerin payına göre bölünür. Sözleşmen farklı sayıyorsa (örn. fiziksel araç başına) rakam farklı çıkar. Gerçek hakediş, gerçekleşen km ve varış saatleriyle (şoför işaretleri) yapılmalıdır; bu panelde o veri henüz akmıyor.",
     })}
-    <h1>Hakediş (tahmin)</h1>
+    <h1>Hakediş <span class="pill wait">TAHMİN</span></h1>
     <div class="card"><div class="form">
       <label>Aylık çalışma günü<input type="number" id="hk-days" min="1" max="31" value="${hk.days}"></label>
       <label style="flex-direction:row;align-items:center;gap:8px"><input id="hk-dh" type="checkbox" ${hk.deadhead ? "checked" : ""}> Boş geçiş km'sini de hakedişe kat <small>sözleşmen boş km'yi ödüyorsa</small></label>
       <label>KDV tevkifatı <small>taşımada çoğunlukla yok; sözleşmene göre</small><select id="hk-tevk">${[0, 2, 3, 4, 5, 7, 9].map((x) => `<option value="${x}" ${hk.tevk === x ? "selected" : ""}>${x ? `${x}/10` : "Yok"}</option>`).join("")}</select></label>
       <label>Ek kalem adı <small>isteğe bağlı</small><input id="hk-xl" maxlength="40" value="${esc(hk.extraLabel)}" placeholder="Örn. ek sefer, fark"></label>
       <label>Ek kalem tutarı (TL) <small>kesinti için eksi yaz</small><input id="hk-x" inputmode="decimal" value="${hk.extra ? String(hk.extra / 100).replace(".", ",") : ""}" placeholder="0"></label></div></div>
+    <div id="hk-sum"></div>
     <div class="card"><h3>Firma bazında hakediş <small>Tahmini · bugünkü plan × gün</small></h3><div class="tablewrap" id="hk-tbl"></div><div id="hk-notes"></div>
       <div class="row" style="margin-top:8px"><button class="btn" type="button" id="hk-csv">Excel/CSV indir (firma ekstresi taslağı)</button><button class="btn" type="button" id="hk-print">Yazdır / PDF</button><span class="msg" id="hk-msg" role="status"></span></div></div>`;
 }
@@ -3951,6 +3972,17 @@ function fillHakedis() {
   document.getElementById("hk-tbl").innerHTML = (ok.length ? `<table><thead><tr><th>Firma</th><th class="n" title="Plandaki şoför zinciri sayısı (araç-gün bedeli zincir başına sayılır)">Zincir</th><th class="n">Sefer</th><th class="n">Km</th><th class="n">Km bedeli</th><th class="n">Sefer bedeli</th><th class="n">Araç-gün</th><th class="n">Ara toplam</th><th class="n">KDV</th><th class="n">Toplam</th></tr></thead><tbody>
     ${ok.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${r.vehicles}</td><td class="n">${r.trips}</td><td class="n">${r.km.toLocaleString("tr-TR")}</td><td class="n">${kt(r.kmK)}</td><td class="n">${kt(r.tripK)}</td><td class="n">${kt(r.dayK)}</td><td class="n">${kt(r.sub)}</td><td class="n">${kt(r.vat)}</td><td class="n"><b>${kt(r.total)}</b></td></tr>`).join("")}</tbody>
     <tfoot><tr><td>Toplam</td><td class="n"></td><td class="n">${sum((r) => r.trips)}</td><td class="n">${sum((r) => r.km).toLocaleString("tr-TR")}</td><td class="n">${kt(sum((r) => r.kmK))}</td><td class="n">${kt(sum((r) => r.tripK))}</td><td class="n">${kt(sum((r) => r.dayK))}</td><td class="n">${kt(sum((r) => r.sub))}</td><td class="n">${kt(sum((r) => r.vat))}</td><td class="n">${kt(sum((r) => r.total))}</td></tr></tfoot></table>` : `<p class="assume">Henüz hiçbir firmanın fiyatı girilmedi. Firmalar sayfasında “Sözleşme ve fiyat” bölümünü doldur.</p>`);
+  // Özet kartları: toplam hakediş (KDV dahil), en büyük firma payı, tahmini kâr (Maliyet sayfasıyla aynı dağıtım)
+  const sumEl = document.getElementById("hk-sum");
+  if (sumEl) {
+    if (!ok.length) sumEl.innerHTML = "";
+    else {
+      const tot = sum((r) => r.total), top = ok.reduce((a, r) => (r.total > a.total ? r : a), ok[0]), ct = costTotals(), totalKm = vehicles.reduce((a, v) => a + v.km, 0) || 1;
+      const kmBy = new Map(); vehicles.forEach((v) => v.trips.forEach((t, k) => kmBy.set(t.wid, (kmBy.get(t.wid) || 0) + t.km + (k > 0 ? v.dh[k - 1].km : 0))));
+      const profit = ok.reduce((a, r) => a + r.sub - ct.grand * ((kmBy.get(r.wi) || 0) / totalKm) * 100, 0);
+      sumEl.innerHTML = `<div class="tiles"><div class="tile"><span>Toplam hakediş (KDV dahil, tahmin)</span><b>${kt(sum((r) => r.total))}</b></div><div class="tile"><span>En büyük pay: ${esc(top.name)}</span><b>%${Math.round((top.total / (tot || 1)) * 100)}</b></div><div class="tile"><span>Tahmini aylık kâr${ct.incomplete ? " (maliyet eksik)" : ""}</span><b style="color:var(${profit >= 0 ? "--ok" : "--bad"})">${kt(profit)}</b></div></div>`;
+    }
+  }
   // Uyarılar tablonun kaydırma alanının dışında (kaydırma çubuğu yazıyı kapatmasın)
   document.getElementById("hk-notes").innerHTML = hakedisNetHtml(ok) + profitTable(ok) +(WP.some((w) => w.contract && w.contract.sample) ? `<p class="assume" style="color:var(--wait)"><b>Örnek fiyatlar:</b> bu tablodaki birim fiyatlar gösterim içindir, gerçek bir sözleşmeden değildir. Kendi fiyatlarını Firmalar sayfasında gir.</p>` : "") + (noContract.length ? `<p class="assume" style="color:var(--bad)">Fiyatı girilmediği için hakedişe GİRMEYEN firmalar: ${noContract.map(({ w }) => esc(w.name)).join(", ")}. Firmalar sayfasından fiyat gir.</p>` : "")
     + c.issues.map((x) => `<p class="assume">${esc(x)}</p>`).join("");
@@ -4756,6 +4788,8 @@ function render() {
   bindActions();
   cardify();
   foldNotes();
+  document.querySelectorAll("[data-m3f]").forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.m3f); MAPFULL = MAPFULL && MAPFULL.pg === page && MAPFULL.i === i ? null : { pg: page, i }; render(); }));
+  if (typeof window !== "undefined" && !window.__m3esc) { window.__m3esc = 1; window.addEventListener("keydown", (e) => { if (e.key === "Escape" && MAPFULL) { MAPFULL = null; render(); } }); }
   document.querySelectorAll("[data-m3t]").forEach((b) => b.addEventListener("click", () => { MAP3D = !MAP3D; try { localStorage.setItem("map3d", MAP3D ? "1" : "0"); } catch (e) {} render(); }));
   mount3d();
   if (page === "planla") afterPlanla();
